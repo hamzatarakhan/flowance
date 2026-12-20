@@ -1,10 +1,10 @@
 {
   "/home/runner/work/flowance/flowance/src/styles.css": {
-    "file": "assets/styles-BcLwT9Qw.css",
+    "file": "assets/styles-C90ju0sx.css",
     "src": "/home/runner/work/flowance/flowance/src/styles.css"
   },
   "node_modules/@tanstack/react-start/dist/plugin/default-entry/client.tsx": {
-    "file": "assets/index-CE9PFU_3.js",
+    "file": "assets/index-CXVP6I09.js",
     "name": "index",
     "src": "node_modules/@tanstack/react-start/dist/plugin/default-entry/client.tsx",
     "isEntry": true,
@@ -15,11 +15,11 @@
       "assets/index-B6ZmQ-7B.css"
     ],
     "assets": [
-      "assets/styles-BcLwT9Qw.css"
+      "assets/styles-C90ju0sx.css"
     ]
   },
   "src/routes/index.tsx?tsr-split=component": {
-    "file": "assets/routes-CJLIejS2.js",
+    "file": "assets/routes-BmxePi88.js",
     "name": "routes",
     "src": "src/routes/index.tsx?tsr-split=component",
     "isDynamicEntry": true,
