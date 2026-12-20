@@ -858,8 +858,10 @@ function _recalcNow() {
   const pc    = paidCount();
   const tc    = totalCount();
   const bgt   = S.budget ?? 0;
-  const pct   = Math.min(100, (grand/bgt)*100);
-  const pctP  = Math.min(100, (paid/bgt)*100);
+  const daily = dailyMonthTotal();
+  const spent = grand + daily;
+  const pct   = bgt > 0 ? Math.min(100, (spent/bgt)*100) : 0;
+  const pctP  = bgt > 0 ? Math.min(100, ((paid+daily)/bgt)*100) : 0;
 
   updateFilteredTotal();
   updateInsights();
@@ -877,13 +879,13 @@ function _recalcNow() {
   if (bar)  { bar.style.width = pct+'%'; bar.style.background = pct>90?'linear-gradient(90deg,#E05454,#F0A030)':'linear-gradient(90deg,var(--c-ess),var(--c-per))'; }
   if (barP) { barP.style.width = pctP+'%'; }
 
-  const ul = document.getElementById('budgetUsed'); if(ul) ul.textContent = fJOD(grand)+' مستخدم';
+  const ul = document.getElementById('budgetUsed'); if(ul) ul.textContent = fJOD(spent)+' مستخدم';
   const bgt2 = S.budget ?? 0;
-  const remain = bgt2 - grand;
+  const remain = bgt2 - spent;
   const rl = document.getElementById('budgetRemain');
   if (rl) {
-    rl.textContent = remain >= 0 ? 'متبقي '+fJOD(remain) : 'تجاوز '+fJOD(Math.abs(remain));
-    rl.className = 'budget-remain' + (remain < 0 ? ' over' : '');
+    rl.textContent = bgt2 <= 0 ? '' : remain >= 0 ? 'متبقي '+fJOD(remain) : 'تجاوز '+fJOD(Math.abs(remain));
+    rl.className = 'budget-remain' + (bgt2 > 0 && remain < 0 ? ' over' : '');
   }
 
   // Hero: big remaining number + daily allowance
@@ -893,7 +895,7 @@ function _recalcNow() {
   if (bhN) {
     if (bgt2 <= 0) {
       if (bhL) bhL.textContent = 'المصروف هذا الشهر';
-      bhN.textContent = f(grand, 3);
+      bhN.textContent = f(spent, 3);
       bhN.className = 'budget-hero-num';
       if (bhD) bhD.textContent = 'اضغط على القلم لتحديد ميزانية شهرية';
     } else {
@@ -1574,34 +1576,38 @@ function editCatTitle(catId) {
 
 let _scanData = null;
 
+// A key saved here stays on this device; one bundled into the public build gets flagged as leaked and disabled.
+async function geminiGenerate(contents, generationConfig) {
+  const call = key => fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({ contents, generationConfig })
+  });
+  const saved = localStorage.getItem('flowance_gemini_key') || window.__GEMINI_KEY__;
+  let r = saved ? await call(saved) : null;
+  let d = r && await r.json();
+  if (!r || r.status === 401 || r.status === 403 || /api key/i.test(d?.error?.message)) {
+    const key = prompt('مفتاح Gemini مش موجود أو مرفوض.\nالصق مفتاح جديد من aistudio.google.com/apikey (بينحفظ على هذا الجهاز بس):')?.trim();
+    if (!key) throw new Error('الذكاء الاصطناعي بده مفتاح Gemini شغّال');
+    r = await call(key);
+    d = await r.json();
+    if (r.ok) localStorage.setItem('flowance_gemini_key', key);
+  }
+  if (!r.ok) throw new Error(d?.error?.message || `خطأ ${r.status}`);
+  return d.candidates?.[0]?.content?.parts?.[0]?.text || '';
+}
+
 async function transcribeVoice(blob) {
-  const key = window.__GEMINI_KEY__;
   const mime = (blob.type || 'audio/webm').split(';')[0];
   const base64 = await new Promise((res) => {
     const reader = new FileReader();
     reader.onload = () => res(reader.result.split(',')[1]);
     reader.readAsDataURL(blob);
   });
-  const isOAuth = key && key.startsWith('AQ.');
-  const voiceUrl = isOAuth
-    ? 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent'
-    : `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${key}`;
-  const voiceHeaders = { 'Content-Type': 'application/json' };
-  if (isOAuth) voiceHeaders['Authorization'] = `Bearer ${key}`;
-  const r = await fetch(voiceUrl, {
-    method: 'POST',
-    headers: voiceHeaders,
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [
-        { inlineData: { mimeType: mime, data: base64 } },
-        { text: 'استمع إلى هذا التسجيل الصوتي وحوّله إلى نص بالعربية فقط. اكتب كل ما تسمعه بدقة دون أي تعليق إضافي.' }
-      ]}],
-      generationConfig: { temperature: 0 }
-    })
-  });
-  const d = await r.json();
-  if (!r.ok) throw new Error(d?.error?.message || `خطأ ${r.status}`);
-  return d.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  return geminiGenerate([{ role: 'user', parts: [
+    { inlineData: { mimeType: mime, data: base64 } },
+    { text: 'استمع إلى هذا التسجيل الصوتي وحوّله إلى نص بالعربية فقط. اكتب كل ما تسمعه بدقة دون أي تعليق إضافي.' }
+  ]}], { temperature: 0 });
 }
 
 let _voiceTranscriptDirty = false;
@@ -1875,25 +1881,11 @@ async function runScan() {
   }
   setStep(1);
 
-  const aiCall = async (prompt, imgData) => {
-    const key = window.__GEMINI_KEY__;
+  const aiCall = async (text, imgData) => {
     const parts = [];
     if (imgData) parts.push({ inlineData: { mimeType: imgData.mime, data: imgData.base64 } });
-    parts.push({ text: prompt });
-    const isOAuth = key && key.startsWith('AQ.');
-    const url = isOAuth
-      ? 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent'
-      : `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${key}`;
-    const headers = { 'Content-Type': 'application/json' };
-    if (isOAuth) headers['Authorization'] = `Bearer ${key}`;
-    const r = await fetch(url, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0.1, maxOutputTokens: 2048 } })
-    });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d?.error?.message || `خطأ ${r.status}`);
-    return d.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    parts.push({ text });
+    return geminiGenerate([{ role: 'user', parts }], { temperature: 0.1, maxOutputTokens: 2048 });
   };
 
   try {
@@ -2214,8 +2206,9 @@ function exportCSV() {
   const grand    = grandTotal();
   const paid     = grandPaid();
   const ms       = miscTotal();
-  const rem      = bgt - grand;
-  const pct      = bgt > 0 ? (grand / bgt * 100) : 0;
+  const daily    = dailyMonthTotal();
+  const rem      = bgt - grand - daily;
+  const pct      = bgt > 0 ? ((grand + daily) / bgt * 100) : 0;
 
   const sumRows = [
     [ C('Flowance — تقرير مالي شهري', true, '0D0D1C', 'EEEEF5'), C(''), C('') ],
@@ -2226,6 +2219,7 @@ function exportCSV() {
     [ C('إجمالي المصاريف'), C(grand), C('JOD') ],
     [ C('المدفوع حتى الآن'), C(paid, false, '0C2A1F', '2DC9A2'), C('JOD') ],
     [ C('غير المدفوع'), C(grand - paid, false, '2A0C0C', 'FF7070'), C('JOD') ],
+    [ C('المصاريف اليومية'), C(daily), C('JOD') ],
     [ C('المتبقي من الميزانية'), C(rem, false, rem >= 0 ? '0C2A1F' : '2A0C0C', rem >= 0 ? '2DC9A2' : 'FF7070'), C('JOD') ],
     [ C('إجمالي المتغير (USD)'), C(ms, false, null, '111126', '#,##0.00'), C('USD') ],
     [ C(''), C(''), C('') ],
@@ -2468,17 +2462,18 @@ function openSnapshotView(snap) {
 
   // ── Budget bar ────────────────────────────────────────────────────
   if (bgt > 0) {
-    const bgtPct  = Math.min(grandTot / bgt * 100, 100).toFixed(1);
-    const bgtOver = grandTot > bgt;
+    const bgtUsed = grandTot + dailyTotalFor(snap.key);
+    const bgtPct  = Math.min(bgtUsed / bgt * 100, 100).toFixed(1);
+    const bgtOver = bgtUsed > bgt;
     const bgtCard = document.createElement('div');
     bgtCard.className = 'budget-card';
     bgtCard.innerHTML = `
       <div class="budget-top">
         <span class="budget-title">الميزانية الشهرية</span>
-        <span class="budget-amt" style="color:${bgtOver?'var(--c-danger)':'var(--t-mid)'}">${f(grandTot,3)} / ${f(bgt,3)} JOD</span>
+        <span class="budget-amt" style="color:${bgtOver?'var(--c-danger)':'var(--t-mid)'}">${f(bgtUsed,3)} / ${f(bgt,3)} JOD</span>
       </div>
       <div class="budget-track"><div class="budget-fill" style="width:${bgtPct}%;background:${bgtOver?'var(--c-danger)':'var(--c-ess)'}"></div></div>
-      <div class="budget-sub">${bgtOver?'⚠ تجاوزت الميزانية بـ '+f(grandTot-bgt,3)+' JOD':'متبقي '+f(bgt-grandTot,3)+' JOD'}</div>`;
+      <div class="budget-sub">${bgtOver?'⚠ تجاوزت الميزانية بـ '+f(bgtUsed-bgt,3)+' JOD':'متبقي '+f(bgt-bgtUsed,3)+' JOD'}</div>`;
     body.appendChild(bgtCard);
   }
 
@@ -3119,7 +3114,7 @@ function exportPDF() {
   <div class="summary">
     <div class="sum-box"><div class="sum-label">الإجمالي</div><div class="sum-val">${f(grand,3)} JOD</div></div>
     <div class="sum-box"><div class="sum-label">المدفوع</div><div class="sum-val" style="color:#17A880">${f(paid,3)} JOD</div></div>
-    ${bgt>0?`<div class="sum-box"><div class="sum-label">الميزانية</div><div class="sum-val" style="${grand>bgt?'color:#E84040':''}">${f(bgt,3)} JOD</div></div>`:''}
+    ${bgt>0?`<div class="sum-box"><div class="sum-label">الميزانية</div><div class="sum-val" style="${grand+dailyTotalFor(key)>bgt?'color:#E84040':''}">${f(bgt,3)} JOD</div></div>`:''}
   </div>
   <table><thead><tr><th width="28"></th><th>البند</th><th width="22"></th><th width="130">المبلغ</th></tr></thead>
   <tbody>${rows}</tbody></table>
@@ -3284,8 +3279,12 @@ function dailyMonthItems() {
   return dailyItems().filter(it => String(it.date || '').startsWith(mk));
 }
 
+function dailyTotalFor(monthKey) {
+  return dailyItems().reduce((a, r) => String(r.date || '').startsWith(monthKey) ? a + (+r.amount || 0) : a, 0);
+}
+
 function dailyMonthTotal() {
-  return dailyMonthItems().reduce((a, r) => a + (+r.amount || 0), 0);
+  return dailyTotalFor(currentMonthKey());
 }
 
 let _dailyRange = (() => { try { return localStorage.getItem('flowance_daily_range') || 'month'; } catch(e){ return 'month'; } })();
@@ -3321,6 +3320,7 @@ function _dailyRangeItems() {
 }
 
 function renderDaily() {
+  recalc(); // daily expenses count against the monthly budget
   const el = document.getElementById('dailyArea');
   if (!el || !window.FlowanceUI) return;
   const items = _dailyRangeItems();
