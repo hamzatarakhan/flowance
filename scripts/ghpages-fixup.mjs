@@ -104,11 +104,12 @@ console.log('index.html + 404.html written.');
 // We replace it with createRoot(document.body).render(...) so React mounts fresh.
 const bundlePath = join(OUT, entryJs);
 const bundleSource = readFileSync(bundlePath, 'utf-8');
-const HYDRATE_RE = /\(0,(\w+)\.hydrateRoot\)\(document,/;
+// Matches both `(0,x.hydrateRoot)(document,` and `x.hydrateRoot(document,` (bundler output varies by version).
+const HYDRATE_RE = /(?:\(0,([\w$]+)\.hydrateRoot\)|(?<![\w$.])([\w$]+)\.hydrateRoot)\(document,/;
 if (HYDRATE_RE.test(bundleSource)) {
   const patched = bundleSource.replace(
     HYDRATE_RE,
-    '((a,b)=>{$1.createRoot(a).render(b)})(document.body,'
+    '((a,b)=>{$1$2.createRoot(a).render(b)})(document.body,'
   );
   writeFileSync(bundlePath, patched);
   console.log('Patched hydrateRoot -> createRoot(document.body) in bundle.');

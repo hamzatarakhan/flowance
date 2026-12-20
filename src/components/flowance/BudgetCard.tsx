@@ -16,7 +16,8 @@ export function BudgetCard() {
         </div>
       </div>
 
-      <div className="budget-hero">
+      {/* With no budget yet, the whole number area opens the editor, not just the small pencil. */}
+      <div className="budget-hero" onClick={h(`if (!(S.budget > 0)) editBudget()`)}>
         <span className="budget-hero-lbl" id="budgetHeroLbl">المتبقي من الميزانية</span>
         <div className="budget-hero-row">
           <span className="budget-hero-num" id="budgetHeroNum">0.000</span>

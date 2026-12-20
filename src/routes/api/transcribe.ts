@@ -6,7 +6,7 @@ export const Route = createFileRoute("/api/transcribe")({
       POST: async ({ request }) => {
         try {
           const key = process.env["GOOGLE_API_KEY"];
-          if (!key) return Response.json({ error: "AI key not configured" }, { status: 500 });
+          if (!key) return Response.json({ error: "الذكاء الاصطناعي لسا مش مفعّل: المفتاح مش مضاف على السيرفر" }, { status: 500 });
 
           const incoming = await request.formData();
           const file = incoming.get("file");
@@ -23,10 +23,10 @@ export const Route = createFileRoute("/api/transcribe")({
           const prompt = "استمع إلى هذا التسجيل الصوتي وحوّله إلى نص بالعربية فقط. اكتب كل ما تسمعه بدقة دون أي تعليق إضافي.";
 
           const res = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${key}`,
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent`,
             {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              headers: { "Content-Type": "application/json", "x-goog-api-key": key },
               body: JSON.stringify({
                 contents: [{ role: "user", parts: [{ inlineData: { mimeType: mime, data: audioBase64 } }, { text: prompt }] }],
                 generationConfig: { temperature: 0 },
@@ -35,11 +35,13 @@ export const Route = createFileRoute("/api/transcribe")({
           );
 
           if (!res.ok) {
-            const detail = await res.text().catch(() => "");
-            return Response.json(
-              { error: `فشل تحويل الصوت (${res.status}) ${detail.slice(0, 300)}` },
-              { status: res.status }
-            );
+            console.error("Gemini", res.status, await res.text().catch(() => ""));
+            const msg = res.status === 429
+              ? "تم تجاوز حد الطلبات، حاول بعد قليل"
+              : res.status === 401 || res.status === 403
+                ? "مفتاح الذكاء الاصطناعي مرفوض، لازم يتغيّر"
+                : `تعذّر تحويل الصوت (${res.status})، حاول مرة ثانية`;
+            return Response.json({ error: msg }, { status: res.status });
           }
 
           const data = await res.json() as { candidates?: { content?: { parts?: { text?: string }[] } }[] };

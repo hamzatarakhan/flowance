@@ -897,7 +897,7 @@ function _recalcNow() {
       if (bhL) bhL.textContent = 'المصروف هذا الشهر';
       bhN.textContent = f(spent, 3);
       bhN.className = 'budget-hero-num';
-      if (bhD) bhD.textContent = 'اضغط على القلم لتحديد ميزانية شهرية';
+      if (bhD) bhD.textContent = 'اضغط هون لتحديد ميزانيتك الشهرية';
     } else {
       if (bhL) bhL.textContent = remain >= 0 ? 'المتبقي من الميزانية' : 'تجاوزت الميزانية';
       bhN.textContent = f(Math.abs(remain), 3);
@@ -996,8 +996,7 @@ function updateThemeIcon(isDark) {
   else ico.innerHTML=`<path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/>`;
 }
 function initTheme() {
-  const t = localStorage.getItem('ftheme_ar');
-  if (t) { document.documentElement.dataset.theme = t; updateThemeIcon(t==='dark'); }
+  updateThemeIcon(document.documentElement.dataset.theme === 'dark');
 }
 
 /* ════════════════════════════════════════
@@ -1576,38 +1575,18 @@ function editCatTitle(catId) {
 
 let _scanData = null;
 
-// A key saved here stays on this device; one bundled into the public build gets flagged as leaked and disabled.
-async function geminiGenerate(contents, generationConfig) {
-  const call = key => fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({ contents, generationConfig })
-  });
-  const saved = localStorage.getItem('flowance_gemini_key') || window.__GEMINI_KEY__;
-  let r = saved ? await call(saved) : null;
-  let d = r && await r.json();
-  if (!r || r.status === 401 || r.status === 403 || /api key/i.test(d?.error?.message)) {
-    const key = prompt('مفتاح Gemini مش موجود أو مرفوض.\nالصق مفتاح جديد من aistudio.google.com/apikey (بينحفظ على هذا الجهاز بس):')?.trim();
-    if (!key) throw new Error('الذكاء الاصطناعي بده مفتاح Gemini شغّال');
-    r = await call(key);
-    d = await r.json();
-    if (r.ok) localStorage.setItem('flowance_gemini_key', key);
-  }
-  if (!r.ok) throw new Error(d?.error?.message || `خطأ ${r.status}`);
-  return d.candidates?.[0]?.content?.parts?.[0]?.text || '';
+// The Gemini key stays on the server; the browser only talks to our own API.
+async function aiRequest(path, init) {
+  const r = await fetch(path, { method: 'POST', ...init });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || `خطأ ${r.status}`);
+  return d.text || '';
 }
 
 async function transcribeVoice(blob) {
-  const mime = (blob.type || 'audio/webm').split(';')[0];
-  const base64 = await new Promise((res) => {
-    const reader = new FileReader();
-    reader.onload = () => res(reader.result.split(',')[1]);
-    reader.readAsDataURL(blob);
-  });
-  return geminiGenerate([{ role: 'user', parts: [
-    { inlineData: { mimeType: mime, data: base64 } },
-    { text: 'استمع إلى هذا التسجيل الصوتي وحوّله إلى نص بالعربية فقط. اكتب كل ما تسمعه بدقة دون أي تعليق إضافي.' }
-  ]}], { temperature: 0 });
+  const form = new FormData();
+  form.append('file', blob, 'voice');
+  return aiRequest('/api/transcribe', { body: form });
 }
 
 let _voiceTranscriptDirty = false;
@@ -1815,14 +1794,29 @@ function onScanFileSelected(input) {
   const file = input.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = e => {
+  const use = (url, mime) => {
     const img = document.getElementById('scanPreviewImg');
-    img.src = e.target.result;
+    img.src = url;
     document.getElementById('scanPreviewWrap').style.display = 'block';
     document.getElementById('scanDropZone').style.display = 'none';
-    img._base64 = e.target.result.split(',')[1];
-    img._mime  = file.type || 'image/jpeg';
+    img._base64 = url.split(',')[1];
+    img._mime  = mime;
     updateScanBtn();
+  };
+  reader.onload = e => {
+    // Vercel rejects request bodies over 4.5MB, so phone photos are scaled down first.
+    const src = new Image();
+    src.onload = () => {
+      const k = Math.min(1, 2000 / Math.max(src.width, src.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(src.width * k); c.height = Math.round(src.height * k);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(src, 0, 0, c.width, c.height);
+      use(c.toDataURL('image/jpeg', 0.85), 'image/jpeg');
+    };
+    src.onerror = () => use(e.target.result, file.type || 'image/jpeg');
+    src.src = e.target.result;
   };
   reader.readAsDataURL(file);
 }
@@ -1882,10 +1876,13 @@ async function runScan() {
   setStep(1);
 
   const aiCall = async (text, imgData) => {
-    const parts = [];
-    if (imgData) parts.push({ inlineData: { mimeType: imgData.mime, data: imgData.base64 } });
-    parts.push({ text });
-    return geminiGenerate([{ role: 'user', parts }], { temperature: 0.1, maxOutputTokens: 2048 });
+    const content = imgData
+      ? [{ type: 'image_url', image_url: { url: `data:${imgData.mime};base64,${imgData.base64}` } }, { type: 'text', text }]
+      : text;
+    return aiRequest('/api/chat', {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'user', content }] })
+    });
   };
 
   try {

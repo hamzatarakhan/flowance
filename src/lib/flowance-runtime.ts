@@ -45,9 +45,9 @@ export async function bootFlowance() {
 
   document.documentElement.setAttribute("dir", "rtl");
   document.documentElement.setAttribute("lang", "ar");
-  if (!document.documentElement.hasAttribute("data-theme")) {
-    document.documentElement.setAttribute("data-theme", "dark");
-  }
+  // Set before the scripts load so light-mode users don't see a dark flash.
+  const system = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", localStorage.getItem("ftheme_ar") || system);
 
   await loadScript(
     "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js",
