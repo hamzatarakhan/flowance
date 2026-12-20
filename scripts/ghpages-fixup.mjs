@@ -96,6 +96,8 @@ ${cssLinks}
 
 writeFileSync(join(OUT, 'index.html'), html);
 writeFileSync(join(OUT, '404.html'), html);
+// Stops Vercel from trying to build the published gh-pages branch.
+writeFileSync(join(OUT, 'vercel.json'), JSON.stringify({ git: { deploymentEnabled: false } }));
 
 console.log('index.html + 404.html written.');
 
