@@ -1579,6 +1579,8 @@ let _scanData = null;
 async function aiRequest(path, init) {
   const r = await fetch(path, { method: 'POST', ...init });
   const d = await r.json().catch(() => ({}));
+  // Static hosting (GitHub Pages) has no /api routes.
+  if (r.status === 404 || r.status === 405) throw new Error('الذكاء الاصطناعي متوفر بنسخة Vercel: flowance-mocha.vercel.app');
   if (!r.ok) throw new Error(d.error || `خطأ ${r.status}`);
   return d.text || '';
 }
