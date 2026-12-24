@@ -3550,4 +3550,13 @@ function applyScanAsDaily() {
   toast(`سجّلت ${items.length} بمصاريفك`, 'var(--c-paid)');
 }
 
+// how much of the screen the phone keyboard covers, so bottom sheets can sit above it
+function setKeyboardInset() {
+  const v = window.visualViewport; // offsetTop: iOS also pans the page when the keyboard opens
+  document.documentElement.style.setProperty('--kb', Math.max(0, window.innerHeight - v.height - v.offsetTop) + 'px');
+}
+window.visualViewport?.addEventListener('resize', setKeyboardInset);
+window.visualViewport?.addEventListener('scroll', setKeyboardInset);
+document.addEventListener('gesturestart', e => e.preventDefault()); // iOS pinch zoom
+
 boot();
