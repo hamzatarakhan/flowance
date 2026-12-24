@@ -18,53 +18,16 @@ export interface DailyDay {
   total: number;
 }
 
-function Composer() {
-  const w = g();
-  const [name, setName] = useState('');
-  const [amount, setAmount] = useState('');
-
-  const submit = () => {
-    const amt = parseFloat(String(amount).replace(',', '.'));
-    if (!name.trim() && !amt) return;
-    w.dailyAdd(name.trim(), isNaN(amt) ? 0 : amt);
-    setName('');
-    setAmount('');
-  };
-
-  return (
-    <div className="daily-composer">
-      <input
-        className="dc-name"
-        value={name}
-        placeholder="على شو صرفت؟"
-        onChange={(e) => setName(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Enter') submit(); }}
-      />
-      <input
-        className="dc-amt"
-        value={amount}
-        type="number"
-        inputMode="decimal"
-        step="0.001"
-        placeholder="0.000"
-        onChange={(e) => setAmount(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Enter') submit(); }}
-      />
-      <button className="dc-add" onClick={submit} title="إضافة">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
-          <path d="M8 3v10M3 8h10" />
-        </svg>
-      </button>
-    </div>
-  );
-}
-
 function DailyRow({ item }: { item: DailyItem }) {
   const w = g();
   const [openDate, setOpenDate] = useState(false);
+  const [open, setOpen] = useState(false);
 
   return (
-    <div className="daily-item">
+    <div className={'daily-item' + (open ? ' open' : '')}>
+      <span className="daily-item-tile" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6" /></svg>
+      </span>
       <div className="daily-item-main">
         <input
           className="daily-item-name"
@@ -85,6 +48,10 @@ function DailyRow({ item }: { item: DailyItem }) {
         <span className="daily-item-cur">JOD</span>
       </div>
 
+      <button className="lv-more" aria-label="خيارات المصروف" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></svg>
+      </button>
+
       <div className="daily-item-actions">
         <button
           className={'daily-icon-btn' + (openDate ? ' on' : '')}
@@ -95,12 +62,14 @@ function DailyRow({ item }: { item: DailyItem }) {
             <rect x="3" y="5" width="18" height="16" rx="3" />
             <path d="M8 3v4M16 3v4M3 10h18" />
           </svg>
+          التاريخ
         </button>
         <button className="daily-icon-btn del" title="حذف" onClick={() => w.dailyDelete(item.id)}>
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <polyline points="2 4 14 4" />
             <path d="M12 4l-.8 9H4.8L4 4" />
           </svg>
+          حذف
         </button>
       </div>
 
@@ -119,10 +88,8 @@ function DailyRow({ item }: { item: DailyItem }) {
 
 const RANGES: { k: string; label: string }[] = [
   { k: 'today', label: 'اليوم' },
-  { k: 'week', label: 'هذا الأسبوع' },
-  { k: 'month', label: 'هذا الشهر' },
-  { k: 'last30', label: 'آخر ٣٠ يوم' },
-  { k: 'year', label: 'هذه السنة' },
+  { k: 'week', label: 'الأسبوع' },
+  { k: 'month', label: 'الشهر' },
   { k: 'all', label: 'الكل' },
 ];
 
@@ -152,12 +119,9 @@ export function DailyView({ days, total, count, range = 'month', rangeLabel = '�
         <span className="daily-top-count">{count} عملية</span>
       </div>
 
-
-      <Composer />
-
       {days.length === 0 && (
         <div className="daily-empty">
-          اكتب اسم المصروف والمبلغ فوق واضغط ＋ — أو استخدم الزر العائم للمايك
+          اضغط ＋ تحت وسجّل أول مصروف
         </div>
       )}
 

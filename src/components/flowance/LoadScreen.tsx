@@ -12,7 +12,6 @@ export function LoadScreen() {
         <div className="load-dot"></div>
         <div className="load-dot"></div>
       </div>
-      <div className="load-credit">POWERED BY <span>HAMZA TARAKHAN</span></div>
     </div>
   );
 }

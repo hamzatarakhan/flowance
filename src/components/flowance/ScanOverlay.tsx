@@ -124,7 +124,8 @@ export function ScanOverlay() {
         <div className="scan-results" id="scanResults">
           <div className="scan-results-title">النتائج — راجع قبل الإضافة</div>
           <div id="scanResultsBody"></div>
-          <button className="scan-apply-btn" onClick={h(`applyScanResults()`)}>إضافة للتطبيق</button>
+          <button className="scan-apply-btn" onClick={h(`applyScanAsDaily()`)}>صرفتهم، سجّلهم بمصاريفي</button>
+          <button className="scan-apply-btn alt" onClick={h(`applyScanResults()`)}>لسا عليّ، حطهم بالالتزامات</button>
         </div>
       </div>
     </div>

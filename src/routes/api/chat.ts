@@ -7,7 +7,7 @@ function toGeminiParts(content: string | OAIPart[]) {
   if (typeof content === 'string') return [{ text: content }];
   return content.map(p => {
     if (p.type === 'text') return { text: p.text };
-    const [header, data] = p.image_url.url.split(',');
+    const [header = "", data] = p.image_url.url.split(',');
     const mimeType = header.replace('data:', '').replace(';base64', '');
     return { inlineData: { mimeType, data } };
   });

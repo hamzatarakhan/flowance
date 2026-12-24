@@ -15,8 +15,10 @@ export function Header() {
     <header className="header">
       <div className="brand">
         <div className="brand-text">
-          <span className="brand-name">Flowance</span>
-          <span className="brand-month" id="monthLbl"></span>
+          <span className="brand-name">مرحبا</span>
+          <span className="brand-month" suppressHydrationWarning>
+            {new Date().toLocaleDateString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long" })}
+          </span>
         </div>
       </div>
 
@@ -53,25 +55,6 @@ export function Header() {
 
           {menu && (
             <div className="more-menu" role="menu">
-              <button className="more-item" role="menuitem" onClick={h(`openScanSheet()`)}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z" />
-                  <path d="m14 7 3 3" /><path d="M5 6v4" /><path d="M19 14v4" />
-                </svg>
-                استيراد ذكي
-              </button>
-              <button className="more-item" role="menuitem" onClick={h(`openHistorySheet()`)}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
-                </svg>
-                سجل الشهور
-              </button>
-              <button className="more-item" role="menuitem" onClick={h(`openYearAnalysis()`)}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" />
-                </svg>
-                تحليل السنة
-              </button>
               <button className="more-item" role="menuitem" onClick={h(`exportCSV()`)}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />

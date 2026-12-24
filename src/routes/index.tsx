@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import "@/styles/flowance.css";
-import { bootFlowance } from "@/lib/flowance-runtime";
+import "@/styles/redesign.css";
+import { bootFlowance, h } from "@/lib/flowance-runtime";
 import { registerFlowanceUI } from "@/lib/flowance-ui";
 import { LoadScreen } from "@/components/flowance/LoadScreen";
 import { Onboarding } from "@/components/flowance/Onboarding";
@@ -12,14 +13,14 @@ import { MonthBar } from "@/components/flowance/MonthBar";
 import { StatsGrid } from "@/components/flowance/StatsGrid";
 import { BudgetCard } from "@/components/flowance/BudgetCard";
 import { InsightsCard } from "@/components/flowance/InsightsCard";
-import { ModeTabs } from "@/components/flowance/ModeTabs";
+import { BottomNav } from "@/components/flowance/BottomNav";
+import { QuickActions } from "@/components/flowance/QuickActions";
 import { DailyArea } from "@/components/flowance/DailyArea";
 import { TodayCard } from "@/components/flowance/TodayCard";
 
-import { GroupTabsBar, ViewToggle } from "@/components/flowance/GroupTabsBar";
+import { GroupTabsBar } from "@/components/flowance/GroupTabsBar";
 import { ListViewArea } from "@/components/flowance/ListViewArea";
 import { Panels } from "@/components/flowance/Panels";
-import { PageCredit } from "@/components/flowance/PageCredit";
 import { QuickAdd } from "@/components/flowance/QuickAdd";
 import { StickyBar } from "@/components/flowance/StickyBar";
 import { Toasts } from "@/components/flowance/Toasts";
@@ -69,33 +70,40 @@ function FlowancePage() {
       <Onboarding />
 
       <div className="app">
-        <Header />
         <div className="scroll-body">
+          <div className="app-hero">
+            <Header />
+            <div className="summary-card">
+              <BudgetCard />
+              <TodayCard />
+              <StickyBar />
+            </div>
+          </div>
+          <QuickActions />
+        {/* filled by renderRecent() */}
+        <button type="button" className="recent" id="recent" hidden onClick={h(`setMode('daily')`)} />
           <HeroCard />
           <MonthBar />
           {/* <StatsGrid /> hidden for now */}
-          <BudgetCard />
-          <InsightsCard />
           <div className="control-stack">
-            <ModeTabs />
-            <div className="tools-row" id="toolsRow">
-              <div className="tools-right" id="toolsRight"></div>
-              <div className="group-tabs-actions" id="groupTabsActions"></div>
-              <ViewToggle />
+            <div className="sec-head">
+              <h2 className="sec-title">الالتزامات الشهرية</h2>
+              <div className="tools-row" id="toolsRow">
+                <div className="tools-right" id="toolsRight"></div>
+                <div className="group-tabs-actions" id="groupTabsActions"></div>
+              </div>
             </div>
             <GroupTabsBar />
           </div>
           <ListViewArea />
           <Panels />
-          <TodayCard />
           <DailyArea />
-
-          <PageCredit />
+          <InsightsCard />
         </div>
+        <BottomNav />
       </div>
 
       <QuickAdd />
-      <StickyBar />
       <Toasts />
       <ScanOverlay />
       <HistoryOverlay />

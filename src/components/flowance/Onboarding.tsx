@@ -14,8 +14,8 @@ export function Onboarding() {
                 <polyline points="16 7 22 7 22 13" />
               </svg>
             </div>
-            <h2 className="ob-title">أهلاً في Flowance 👋</h2>
-            <p className="ob-desc">تطبيقك الشخصي لتنظيم مصاريفك الشهرية وتتبّع ما دفعته — بكل سهولة وبدون تعقيد</p>
+            <h2 className="ob-title">أهلاً فيك</h2>
+            <p className="ob-desc">اعرف قديش صرفت، وقديش باقي معك لآخر الشهر</p>
           </div>
 
           {/* Slide 2: Groups */}
@@ -26,12 +26,8 @@ export function Onboarding() {
                 <rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
               </svg>
             </div>
-            <h2 className="ob-title">نظّم مصاريفك بمجموعات</h2>
-            <p className="ob-desc">أنشئ مجموعات لكل نوع من مصاريفك مثل الفواتير، الاشتراكات، المصاريف الشخصية</p>
-            <div className="ob-hint">
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M8 3v10M3 8h10" /></svg>
-              اضغط "إضافة مجموعة" للبدء
-            </div>
+            <h2 className="ob-title">سجّل بثواني</h2>
+            <p className="ob-desc">اضغط ＋ تحت، اكتب المبلغ وعلى شو، وخلص</p>
           </div>
 
           {/* Slide 3: Items & Check */}
@@ -41,12 +37,8 @@ export function Onboarding() {
                 <polyline points="20 6 9 17 4 12" />
               </svg>
             </div>
-            <h2 className="ob-title">تتبّع ما دفعته ✓</h2>
-            <p className="ob-desc">أضف بنود المصاريف داخل كل مجموعة، ثم اضغط الدائرة بجانب البند لتحديده كمدفوع</p>
-            <div className="ob-hint">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /></svg>
-              التطبيق يحسب المتبقي تلقائيًا
-            </div>
+            <h2 className="ob-title">اللي لسا عليك</h2>
+            <p className="ob-desc">الإيجار والفواتير سجّلهم «لسا عليّ»، وعلّم الدائرة لما تدفعهم</p>
           </div>
 
           {/* Slide 4: Budget */}
@@ -57,12 +49,8 @@ export function Onboarding() {
                 <path d="M12 6v6l4 2" />
               </svg>
             </div>
-            <h2 className="ob-title">راقب ميزانيتك</h2>
-            <p className="ob-desc">اضغط أيقونة التعديل ✏️ بجانب الميزانية لتحديدها، والشريط يعكس نسبة ما أنفقته لحظة بلحظة</p>
-            <div className="ob-hint">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4z" /></svg>
-              اضغط ✏️ لتعديل الميزانية
-            </div>
+            <h2 className="ob-title">حط راتبك</h2>
+            <p className="ob-desc">اضغط على الرقم الكبير فوق، وبنحسبلك قديش بتقدر تصرف باليوم</p>
           </div>
 
         </div>
