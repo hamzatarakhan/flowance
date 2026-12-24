@@ -335,6 +335,7 @@ function render() {
   if (_viewMode === 'list') {
     document.getElementById('panelsArea').style.display = 'none';
     document.getElementById('listViewArea').style.display = 'block';
+    renderGroupTabs();
     requestAnimationFrame(initLvSortables);
   } else {
     document.getElementById('panelsArea').style.display = 'block';
@@ -897,9 +898,9 @@ function _recalcNow() {
       if (bhL) bhL.textContent = 'المصروف هذا الشهر';
       bhN.textContent = f(spent, 3);
       bhN.className = 'budget-hero-num';
-      if (bhD) bhD.textContent = 'اضغط هون لتحديد ميزانيتك الشهرية';
+      if (bhD) bhD.textContent = 'اضغط هون وحط راتبك';
     } else {
-      if (bhL) bhL.textContent = remain >= 0 ? 'المتبقي من الميزانية' : 'تجاوزت الميزانية';
+      if (bhL) bhL.textContent = remain >= 0 ? 'باقي معك' : 'صرفت زيادة عن راتبك';
       bhN.textContent = f(Math.abs(remain), 3);
       bhN.className = 'budget-hero-num' + (remain < 0 ? ' over' : '');
       if (bhD) {
@@ -907,7 +908,7 @@ function _recalcNow() {
         const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
         const daysLeft = Math.max(1, lastDay - now.getDate() + 1);
         bhD.textContent = remain >= 0
-          ? `تقدر تصرف ${f(remain / daysLeft, 3)} JOD باليوم لآخر الشهر (${daysLeft} يوم)`
+          ? `بتقدر تصرف ${f(remain / daysLeft, 3)} JOD باليوم لآخر الشهر (${daysLeft} يوم)`
           : `تجاوزت بمقدار ${fJOD(Math.abs(remain))}`;
       }
     }
@@ -940,7 +941,7 @@ function _recalcNow() {
 
   // Sticky bar: today / month-to-date / still owed
   try {
-    const tk = new Date().toISOString().slice(0,10);
+    const tk = todayKey(); // local date, not UTC
     const dItems = (typeof dailyItems === 'function') ? dailyItems() : [];
     const dToday = dItems.filter(it => String(it.date||'').startsWith(tk))
                          .reduce((a,r)=>a+(+r.amount||0),0);
@@ -950,8 +951,24 @@ function _recalcNow() {
     const st = document.getElementById('stickyToday');  if(st) st.textContent = f(dToday,3);
     const sm = document.getElementById('stickyMonth');  if(sm) sm.textContent = f(spentMonth,3);
     const sr = document.getElementById('stickyRemain'); if(sr) sr.textContent = f(owed,3);
+    renderRecent(dItems);
   } catch(e) {}
 
+}
+
+/* the last three things you paid for, on the home screen */
+function renderRecent(items) {
+  const el = document.getElementById('recent');
+  if (!el) return;
+  const last = items.map((it, i) => [it, i])
+    .sort((a, b) => String(b[0].date).localeCompare(String(a[0].date)) || b[1] - a[1])
+    .slice(0, 3);
+  el.hidden = !last.length;
+  el.innerHTML = last.length
+    ? '<span class="recent-head"><b>آخر مصاريفك</b><span>الكل</span></span><span class="recent-list">'
+      + last.map(([it]) => `<span class="recent-row"><span class="recent-name">${esc(it.name || 'مصروف')}<small>${it.date === todayKey() ? 'اليوم' : dayLabel(it.date)}</small></span><b>${f(it.amount, 3)}</b></span>`).join('')
+      + '</span>'
+    : '';
 }
 
 /* ════════════════════════════════════════
@@ -1084,7 +1101,7 @@ function switchTab(tab, btn) {
    ════════════════════════════════════════ */
 let _activeGroup = 'all';
 let _manageMode = false;
-let _viewMode = 'cards';
+let _viewMode = 'list';
 
 function toggleManageMode() {
   _manageMode = !_manageMode;
@@ -1102,6 +1119,7 @@ function deleteAllCategories() {
     _manageMode = false;
     renderMain();
     renderGroupTabs();
+    renderListView();
     recalc();
     toast('تم حذف جميع المجموعات', 'var(--c-danger)');
   });
@@ -1339,6 +1357,7 @@ function lvTogglePaid(itemId, catId) {
   DB.save(S);
   const lvRow = document.getElementById('lv-item-' + itemId);
   if (lvRow) lvRow.classList.toggle('paid', item.paid);
+  renderListView(); // keeps the group's "paid x of y" line current
   const cardRow = document.querySelector(`[data-id="${itemId}"]`);
   if (cardRow) {
     const chk = cardRow.querySelector('.check-wrap');
@@ -1352,8 +1371,9 @@ function lvDeleteItem(itemId, catId) {
   showConfirm('حذف البند؟', 'حذف', () => {
     S.cats[catId] = (S.cats[catId] || []).filter(r => r.id !== itemId);
     DB.save(S);
-    document.getElementById('lv-item-' + itemId)?.remove();
     document.querySelector(`[data-id="${itemId}"]`)?.remove();
+    commitEdit(); // an open inline edit would block the re-render
+    renderListView(); // React owns the list rows, so let it remove them
     recalc();
   });
 }
@@ -1411,30 +1431,27 @@ function lvSaveEdit(itemId, catId) {
    Budget Edit
    ════════════════════════════════════════ */
 function editBudget() {
-  const lbl = document.getElementById('budgetLbl');
-  if (!lbl || lbl.querySelector('input')) return;
-  const orig = fJOD(S.budget ?? 0);
-  const inp = document.createElement('input');
-  inp.type = 'text'; inp.inputMode = 'decimal';
-  inp.value = S.budget ?? 0;
-  inp.className = 'i-input num';
-  inp.style.cssText = 'width:110px;font-size:16px;';
-  applyArabicNums(inp);
-  inp.dir = 'ltr';
-  lbl.textContent = '';
-  lbl.appendChild(inp);
+  const overlay = document.createElement('div');
+  overlay.className = 'confirm-overlay';
+  overlay.innerHTML = `
+    <form class="confirm-sheet add-sheet">
+      <p class="confirm-msg">قديش راتبك بالشهر؟</p>
+      <label class="add-amount"><input inputmode="decimal" dir="ltr" placeholder="0" value="${S.budget > 0 ? S.budget : ''}"><span>JOD</span></label>
+      <button class="scan-apply-btn" type="submit">حفظ</button>
+    </form>`;
+  document.body.appendChild(overlay);
+  const inp = overlay.querySelector('input');
   inp.focus(); inp.select();
-  function commit() {
-    const n = parseFloat(toWestern(inp.value));
-    if (!isNaN(n) && n > 0) { S.budget = n; DB.save(S); }
-    lbl.textContent = fJOD(S.budget ?? 0);
+  overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
+  overlay.querySelector('form').onsubmit = e => {
+    e.preventDefault();
+    const n = parseFloat(toWestern(inp.value).replace(',', '.'));
+    if (!(n > 0)) return;
+    S.budget = n; DB.save(S);
+    document.getElementById('budgetLbl').textContent = fJOD(n);
+    overlay.remove();
     recalc();
-  }
-  inp.addEventListener('blur', commit);
-  inp.addEventListener('keydown', e => {
-    if (e.key === 'Enter')  { e.preventDefault(); inp.blur(); }
-    if (e.key === 'Escape') { e.preventDefault(); lbl.textContent = orig; }
-  });
+  };
 }
 
 /* ════════════════════════════════════════
@@ -1759,8 +1776,6 @@ async function stopVoiceRecording() {
   if (_voiceBlob.size < 16000) {
     _voiceBlob = null;
     toast('التسجيل فارغ أو قصير جداً، حاول مرة أخرى', 'var(--c-danger)');
-    _voiceAutoRun = false;
-    document.getElementById('quickAddMic')?.classList.remove('recording');
     updateScanBtn();
     return;
   }
@@ -1769,7 +1784,6 @@ async function stopVoiceRecording() {
   document.getElementById('scanVoiceIdle').style.display = 'none';
   document.getElementById('scanVoicePreview').style.display = 'flex';
   updateScanBtn();
-  _voiceAfterStop();
 }
 
 function clearVoiceRecording(reRecord) {
@@ -2365,7 +2379,7 @@ async function openHistorySheet() {
         <div class="history-month-name">${monthKeyToLabel(snap.key)}</div>
         <div class="history-month-meta">${itemCnt} بند · ${f(catPaid,3)} JOD مدفوع</div>
       </div>
-      <div class="history-month-total">${f(catTot,3)}</div>
+      <div class="history-month-total">${f(catTot + dailyTotalFor(snap.key),3)}</div>
       <button class="history-month-del" title="حذف" onclick="deleteHistorySnap('${snap.key}',event)">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2 4 14 4"/><path d="M12 4l-.8 9H4.8L4 4"/><path d="M6 4V3h4v1"/></svg>
       </button>`;
@@ -2431,7 +2445,7 @@ function openSnapshotView(snap) {
         </span>
       </div>
     </div>`;
-  body.appendChild(hero);
+  if (sal > 0) body.appendChild(hero); // an empty salary card says nothing
 
   // ── Stats grid ────────────────────────────────────────────────────
   const stats = document.createElement('div');
@@ -2472,7 +2486,7 @@ function openSnapshotView(snap) {
         <span class="budget-amt" style="color:${bgtOver?'var(--c-danger)':'var(--t-mid)'}">${f(bgtUsed,3)} / ${f(bgt,3)} JOD</span>
       </div>
       <div class="budget-track"><div class="budget-fill" style="width:${bgtPct}%;background:${bgtOver?'var(--c-danger)':'var(--c-ess)'}"></div></div>
-      <div class="budget-sub">${bgtOver?'⚠ تجاوزت الميزانية بـ '+f(bgtUsed-bgt,3)+' JOD':'متبقي '+f(bgt-bgtUsed,3)+' JOD'}</div>`;
+      <div class="budget-sub">${bgtOver?'تجاوزت الميزانية بـ '+f(bgtUsed-bgt,3)+' JOD':'متبقي '+f(bgt-bgtUsed,3)+' JOD'}</div>`;
     body.appendChild(bgtCard);
   }
 
@@ -2594,13 +2608,15 @@ async function _yaGetMonthData(key) {
   return await HISTORY_DB.loadSnapshot(key);
 }
 
-function _yaTotals(data) {
+function _yaTotals(data, key) {
   if (!data) return null;
   let total = 0, paid = 0;
   (data.cats_order||[]).forEach(cat => (data.cats[cat.id]||[]).forEach(r => {
     total += (+r.amount||0); if (r.paid) paid += (+r.amount||0);
   }));
   (data.cats?.misc||[]).forEach(r => { total += (+r.amount||0); if (r.paid) paid += (+r.amount||0); });
+  const spent = dailyTotalFor(key);
+  total += spent; paid += spent;
   const salary = +data.salary || 0;
   const budget = +data.budget || 0;
   const saved  = salary > 0 ? salary - total : null;
@@ -2618,7 +2634,7 @@ async function renderYearAnalysis() {
   for (let m = 1; m <= 12; m++) {
     const key = `${_yaYear}-${String(m).padStart(2,'0')}`;
     const data = await _yaGetMonthData(key);
-    months.push({ key, m, data, tot: _yaTotals(data) });
+    months.push({ key, m, data, tot: _yaTotals(data, key) });
   }
   const withData = months.filter(x => x.tot);
   const body = document.getElementById('yaBody');
@@ -2875,6 +2891,7 @@ async function rolloverMonth(curKey, newKey) {
     cats_order: newCatsOrder,
     cats: newCats,
     labels: {...(S.labels||{})},
+    daily: S.daily || [], // dated entries: totals filter by month, so keep the history
   };
   await DB.save(S);
 }
@@ -2885,10 +2902,22 @@ function nextMonthKey(curKey) {
   return `${ny}-${String(nm).padStart(2,'0')}`;
 }
 
+async function restoreDaily() {
+  if (localStorage.getItem('flowance_daily_restored')) return;
+  const have = new Set(dailyItems().map(it => it.id));
+  for (const snap of await HISTORY_DB.listSnapshots()) {
+    for (const it of snap.daily || []) {
+      if (!have.has(it.id)) { have.add(it.id); dailyItems().push(it); }
+    }
+  }
+  await DB.save(S);
+  localStorage.setItem('flowance_daily_restored', '1');
+}
+
 async function checkMonthRollover() {
   if (activeEdit) return; // don't yank the state out from under an in-progress edit
   const nowKey = currentMonthKey();
-  if (S.month_key && S.month_key !== nowKey) {
+  if (S.month_key && S.month_key < nowKey) {
     const endedLabel = monthKeyToLabel(S.month_key);
     await rolloverMonth(S.month_key, nowKey);
     updateMonthLabel();
@@ -2923,7 +2952,7 @@ async function startNewMonth() {
       updateMonthLabel();
       render();
       const carried = Object.values(S.cats).reduce((a,arr)=>a+arr.length,0);
-      toast(`✓ شهر ${monthKeyToLabel(newKey)} — ${carried} بند متكرر`, 'var(--c-day-bd)');
+      toast(`✓ بلّش شهر ${monthKeyToLabel(newKey)}`, 'var(--c-day-bd)');
     }
   );
 }
@@ -3027,6 +3056,10 @@ function onSearchInput(val) {
     const hits  = (S.cats[catId]||[]).filter(item=>item.name.toLowerCase().includes(q.toLowerCase()));
     if (hits.length) groups.push({label, color, catId, hits, dec, cur});
   });
+  // the things already paid for, newest first
+  const spent = dailyItems().filter(it => String(it.name || '').toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  if (spent.length) groups.unshift({label: 'مصاريفي', color: 'var(--brand)', catId: 'daily', hits: spent, dec: 3, cur: 'JOD'});
 
   if (!groups.length) { resultsEl.innerHTML=`<div class="search-empty">لا نتائج لـ "<strong>${esc(q)}</strong>"</div>`; return; }
 
@@ -3037,7 +3070,7 @@ function onSearchInput(val) {
       <div class="search-hit-dot" style="background:${g.color}"></div>
       <div class="search-hit-body">
         <div class="search-hit-name">${hl(item.name,q)}</div>
-        <div class="search-hit-cat">${esc(g.label)}${item.recurring?' · ↺':''}</div>
+        <div class="search-hit-cat">${item.date ? dayLabel(item.date) : esc(g.label)}${item.recurring?' · ↺':''}</div>
       </div>
       <div class="search-hit-amt">${f(item.amount,g.dec)} ${g.cur}</div>
     </div>`).join('')}
@@ -3046,6 +3079,8 @@ function onSearchInput(val) {
 
 function jumpToItem(itemId, catId) {
   closeSearch();
+  if (catId==='daily') { setDailyRange('all'); setMode('daily'); return; }
+  setMode('monthly');
   if (catId==='misc') { filterGroup('misc'); }
   else {
     filterGroup(catId);
@@ -3153,6 +3188,7 @@ async function boot() {
     await DB.save(S);
   }
 
+  await restoreDaily();
   await checkMonthRollover();
   await _purgeDevSeed();
 
@@ -3194,8 +3230,8 @@ function obNext() {
   setTimeout(() => slides[prev].classList.remove('ob-out'), 400);
   slides[_obCur].classList.add('ob-active');
   dots.forEach((d, i) => d.classList.toggle('active', i === _obCur));
-  document.getElementById('obNextBtn').textContent = _obCur === _obTotal - 1 ? 'ابدأ الآن 🚀' : 'التالي';
-  document.getElementById('obSkip').style.visibility = _obCur === _obTotal - 1 ? 'hidden' : 'visible';
+  document.getElementById('obNextBtn').textContent = _obCur === _obTotal - 1 ? 'ابدأ الآن' : 'التالي';
+  document.getElementById('obSkip').style.display = _obCur === _obTotal - 1 ? 'none' : '';
 }
 
 function finishOnboarding() {
@@ -3227,7 +3263,6 @@ function setMode(mode) {
   const listA   = document.getElementById('listViewArea');
   const dailyA  = document.getElementById('dailyArea');
   const sticky  = document.getElementById('stickyBar');
-  const qaInput = document.getElementById('quickAddInput');
 
   const todayC = document.getElementById('todayCard');
 
@@ -3239,7 +3274,6 @@ function setMode(mode) {
     if (dailyA) dailyA.style.display = 'block';
     if (todayC) todayC.style.display = 'flex';
     if (sticky) sticky.style.display = 'none';
-    if (qaInput) qaInput.placeholder = 'مصروف اليوم: 3.5 قهوة';
     renderDaily();
   } else {
     if (gtBar)  gtBar.style.display  = '';
@@ -3247,7 +3281,6 @@ function setMode(mode) {
     if (dailyA) dailyA.style.display = 'none';
     if (todayC) todayC.style.display = 'none';
     if (sticky) sticky.style.display = 'flex';
-    if (qaInput) qaInput.placeholder = 'اكتب بسرعة: 25 بنزين';
     switchView(_viewMode);
   }
 
@@ -3394,18 +3427,6 @@ function dailyDelete(id) {
   });
 }
 
-function _qaParse(raw) {
-  let txt = toWestern(String(raw || '')).replace(/[,،]/g, ' ').trim();
-  if (!txt) return null;
-  const m = txt.match(/(\d+(?:\.\d+)?)/);
-  const amount = m ? parseFloat(m[1]) : 0;
-  let name = (m ? (txt.slice(0, m.index) + ' ' + txt.slice(m.index + m[1].length)) : txt)
-    .replace(/\b(دينار|jod|شيكل|ريال|دولار|usd|\$)\b/gi, ' ')
-    .replace(/\s+/g, ' ').trim();
-  if (!name) name = 'بند جديد';
-  return { name, amount };
-}
-
 function _qaGuessCat(name) {
   const n = name.toLowerCase();
   const cats = (S.cats_order || []);
@@ -3489,74 +3510,44 @@ function _qaPickGroup(itemName, suggestedId, onPick) {
   setTimeout(() => { if (!cats.length) inp.focus(); }, 60);
 }
 
-function quickAddSubmit() {
-  const inp = document.getElementById('quickAddInput');
-  if (!inp) return;
-  const parsed = _qaParse(inp.value);
-  if (!parsed) { toast('اكتب مثلاً: 25 بنزين', 'var(--c-danger)'); return; }
+function addExpense(rawName, rawAmount, due, monthly) {
+  const amount = parseFloat(toWestern(String(rawAmount || '')).replace(',', '.'));
+  if (!(amount > 0)) { toast('اكتب المبلغ', 'var(--c-danger)'); return false; }
+  const name = String(rawName || '').trim() || (due ? 'التزام' : 'مصروف');
+  if (navigator.vibrate) navigator.vibrate(12);
 
-  if (_mode === 'daily') {
-    dailyAdd(parsed.name, parsed.amount);
-    inp.value = '';
-    toast(`تمت إضافة "${parsed.name}" لمصاريف اليوم`, '#2DC9A2');
-    if (navigator.vibrate) navigator.vibrate(12);
-    return;
+  if (!due) {
+    dailyAdd(name, amount);
+    const left = S.budget - grandTotal() - dailyMonthTotal();
+    toast(`سجّلت "${name}"` + (S.budget > 0 ? ` · باقي معك ${f(left, 3)}` : ''), '#2DC9A2');
+    return true;
   }
 
-  const commit = (catId) => {
+  _qaPickGroup(name, _qaGuessCat(name), (catId) => {
     if (!S.cats[catId]) S.cats[catId] = [];
-    S.cats[catId].push({ id: _id(), name: parsed.name, amount: parsed.amount, paid: false });
+    S.cats[catId].push({ id: _id(), name, amount, paid: false, recurring: !!monthly });
     DB.save(S);
-    inp.value = '';
     render();
     renderGroupTabs();
     recalc();
     const label = (S.labels && S.labels[catId]) || (S.cats_order || []).find(c => c.id === catId)?.name || 'المجموعة';
-    toast(`تمت إضافة "${parsed.name}" إلى ${label}`, '#2DC9A2');
-    if (navigator.vibrate) navigator.vibrate(12);
-  };
-
-  // If a specific group tab is active, add straight into it
-  if (_activeGroup && _activeGroup !== 'all' && _activeGroup !== 'misc' && S.cats[_activeGroup]) {
-    commit(_activeGroup);
-    return;
-  }
-
-  _qaPickGroup(parsed.name, _qaGuessCat(parsed.name), commit);
+    toast(`تمت إضافة "${name}" إلى ${label}`, '#2DC9A2');
+  });
+  return true;
 }
 
-
-/* One-tap voice: start recording immediately, analyze automatically on stop */
-let _voiceAutoRun = false;
-
-async function quickAddVoice() {
-  const mic = document.getElementById('quickAddMic');
-  if (_voiceRecorder && _voiceRecorder.state === 'recording') {
-    mic?.classList.remove('recording');
-    await stopVoiceRecording();
-    return;
-  }
-  openScanSheet('voice');
-  document.getElementById('scanOverlay').style.display = 'none'; // stay on main screen while recording
-  _voiceAutoRun = true;
-  await toggleVoiceRecording();
-  if (_voiceRecorder && _voiceRecorder.state === 'recording') {
-    mic?.classList.add('recording');
-    toast('جاري التسجيل… اضغط المايك للإيقاف', '#4F8EF7');
-  } else {
-    _voiceAutoRun = false;
-  }
+/* imported items the user already paid for go to the daily list */
+function applyScanAsDaily() {
+  if (!_scanData?.groups) return;
+  const items = _scanData.groups.flatMap(g => g.items || []);
+  items.forEach(it => dailyItems().push({
+    id: _id(), name: it.name || 'مصروف',
+    amount: parseFloat(toWestern(String(it.amount))) || 0, date: todayKey()
+  }));
+  DB.save(S);
+  closeScanSheet();
+  setMode('daily');
+  toast(`سجّلت ${items.length} بمصاريفك`, 'var(--c-paid)');
 }
-
-async function _voiceAfterStop() {
-  document.getElementById('quickAddMic')?.classList.remove('recording');
-  if (!_voiceAutoRun) return;
-  _voiceAutoRun = false;
-  if (!_voiceBlob) return;
-  document.getElementById('scanOverlay').style.display = 'flex';
-  setScanMode('voice');
-  try { await runScan(); } catch (e) { /* runScan handles its own errors */ }
-}
-
 
 boot();
