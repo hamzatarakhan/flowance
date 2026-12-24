@@ -364,3 +364,13 @@ body, .history-view, .search-overlay { background: linear-gradient(180deg, var(-
 .gtab-manage-btn { width: 32px; }
 #insightsCard { display: none; } /* the donut repeats التحليل and made the home long */
 .group-tabs-bar .gtab-empty, .gtab-empty { padding: 12px 16px; border: 1px solid var(--border); border-radius: 22px; background: var(--bg-card); }
+
+/* ── Behaves like an app on a phone ── */
+html, body { overflow-x: hidden; overscroll-behavior: none; touch-action: pan-x pan-y; } /* no side drag, no pinch or double-tap zoom */
+.scroll-body, .history-view, .history-view-body, .scan-sheet, .history-sheet { overflow-x: hidden; } /* the corner circles stick out on purpose */
+/* iOS zooms into any field under 16px */
+html body input:not([type="checkbox"]), html body textarea, html body select { font-size: 16px !important; }
+html body .add-amount input { font-size: 48px !important; }
+/* sheets sit above the keyboard (--kb is set in flowance-app.js) */
+.confirm-overlay, .scan-overlay, .history-overlay { bottom: var(--kb, 0px) !important; }
+.confirm-sheet { max-height: 100%; overflow-y: auto; }
