@@ -138,6 +138,7 @@ body, .history-view, .search-overlay { background: linear-gradient(180deg, var(-
 
 .group-tabs, .daily-ranges { gap: 2px; padding: 3px; border-radius: 99px; background: color-mix(in srgb, var(--t-hi) 6%, transparent); }
 .group-tabs:empty { display: none; }
+.group-tabs:has(.gtab-empty) { padding: 0; background: none; } /* the empty card is its own box: no segmented track around it */
 .gtab-wrap { flex: 1 0 auto; display: flex; }
 .daily-range { flex: 1 0 auto; justify-content: center; border: none; border-radius: 99px; padding: 8px 8px; font-size: 12px; font-weight: 600; background: transparent; color: var(--t-mid); }
 .gtab { flex: 1 0 auto; justify-content: center; border: none; border-radius: 99px; padding: 8px 12px; font-size: 13px; font-weight: 600; background: transparent; color: var(--t-mid); }

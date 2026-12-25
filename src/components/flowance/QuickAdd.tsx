@@ -1,7 +1,19 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from "react";
 
-const CHIPS = ["قهوة", "أكل", "بنزين", "سوبرماركت", "مواصلات", "فواتير"];
+// Name suggestions, not categories: anything can be typed. These only fill the gap for a new user.
+const COMMON = ["قهوة", "أكل", "بنزين", "سوبرماركت", "مواصلات", "فواتير"];
+const BILLS = ["الإيجار", "كهرباء", "مي", "إنترنت", "قسط"];
+
+// the user's own most used names first
+function suggestions() {
+  const uses = new Map<string, number>();
+  for (const it of (window as any).dailyItems()) {
+    if (it.name) uses.set(it.name, (uses.get(it.name) ?? 0) + 1);
+  }
+  const mine = [...uses].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+  return [...new Set([...mine, ...COMMON])].slice(0, 6);
+}
 
 // The + button: one sheet for every way of recording money.
 export function QuickAdd() {
@@ -78,12 +90,12 @@ export function QuickAdd() {
 
             <input
               className="add-name"
-              placeholder="على شو؟"
+              placeholder="على شو؟ اكتب أي إشي"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
             <div className="add-chips">
-              {CHIPS.map((c) => (
+              {(due ? BILLS : suggestions()).map((c) => (
                 <button
                   type="button"
                   key={c}
