@@ -107,13 +107,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        {/* the theme before the first paint: the splash and the status bar take its colour */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "document.documentElement.dataset.theme=localStorage.getItem('ftheme_ar')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')",
+          }}
+        />
         {/* local preview only: a wide window shows the app inside a phone, at real phone width */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "if(top===self&&innerWidth>=600&&/^(localhost|127[.]0[.]0[.]1)$/.test(location.hostname))location.replace('/frame.html')",
+              "if(top===self&&innerWidth>=600&&/^(localhost|127[.]0[.]0[.]1)$/.test(location.hostname))location.replace('/frame.html'+location.search)",
           }}
         />
         <HeadContent />

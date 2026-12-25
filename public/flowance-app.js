@@ -1,4 +1,52 @@
 /* ════════════════════════════════════════
+   Demo: /?demo shows a year of made-up spending, in its own databases so real data is never touched
+   ════════════════════════════════════════ */
+const DEMO = /[?&]demo\b/.test(location.search);
+
+async function seedDemo() {
+  let seed = 7; // fixed, so the demo looks the same every time
+  const rnd = (a, b) => { seed = (seed * 48271) % 2147483647; return a + (seed % 1000) / 999 * (b - a); };
+  const jd = (a, b) => Math.round(rnd(a, b) * 4) / 4;
+  const cats_order = ['البيت', 'التزامات', 'أكل وشرب', 'مواصلات', 'متفرقات']
+    .map((name, i) => ({ id: 'demo' + i, name, dec: 3, colorIdx: i }));
+  const labels = Object.fromEntries(cats_order.map(c => [c.id, c.name]));
+  const now = new Date(), all = [];
+  for (let back = 11; back >= 0; back--) {
+    const first = new Date(now.getFullYear(), now.getMonth() - back, 1);
+    const month = first.getMonth();
+    const key = first.getFullYear() + '-' + String(month + 1).padStart(2, '0');
+    const last = back ? new Date(first.getFullYear(), month + 1, 0).getDate() : now.getDate();
+    const heavy = [0, 1, 6, 7, 11].includes(month); // heating and air conditioning
+    const bill = (name, amount, paid = true) => ({ id: _id(), name, amount, paid, recurring: true });
+    const cats = {
+      demo0: [bill('الإيجار', 220), bill('كهرباء', heavy ? jd(32, 46) : jd(18, 28)), bill('مي', jd(7, 13)), bill('إنترنت', 20, back > 0)],
+      demo1: [bill('قسط السيارة', 120), bill('خط الموبايل', 12)],
+      demo2: [], demo3: [], demo4: [], misc: [],
+    };
+    const daily = [];
+    const spend = (day, name, amount, group) => {
+      if (day <= last) daily.push({ id: _id(), name, amount, group, date: key + '-' + String(day).padStart(2, '0') });
+    };
+    for (let day = 1; day <= last; day++) {
+      if (rnd(0, 1) < 0.65) spend(day, 'قهوة', jd(1, 2), 'demo2');
+      if (rnd(0, 1) < 0.3) spend(day, 'غدا', jd(3, 5.5), 'demo2');
+      if (rnd(0, 1) < 0.08) spend(day, 'تكسي', jd(2, 4), 'demo3');
+      if (day % 7 === 2) spend(day, 'سوبرماركت', jd(18, 30), 'demo2');
+      if (day % 8 === 4) spend(day, 'بنزين', jd(14, 20), 'demo3');
+      if (day === 6 || day === 19) spend(day, 'عشا برا', jd(8, 16), 'demo2');
+    }
+    spend(11, ['صيدلية', 'حلاق', 'هدية', 'ملابس'][month % 4], jd(6, 30), 'demo4');
+    if (month === 2 || month === 4) { spend(18, 'عيدية', 60, 'demo4'); spend(17, 'ملابس العيد', jd(55, 75), 'demo4'); }
+    if (month === 7) spend(14, 'طلعة العطلة', 90, 'demo4');
+    all.push(...daily);
+    const data = { budget: 800, salary: 800, onboarded: true, month_key: key, cats_order, cats, labels };
+    if (back) await HISTORY_DB.saveSnapshot(key, { ...data, daily });
+    else S = { ...data, daily: all };
+  }
+  await DB.save(S);
+}
+
+/* ════════════════════════════════════════
    IndexedDB — real browser database
    ════════════════════════════════════════ */
 const DB = {
@@ -6,7 +54,7 @@ const DB = {
 
   open() {
     return new Promise((res, rej) => {
-      const req = indexedDB.open('flowance_v5', 1);
+      const req = indexedDB.open('flowance_v5' + (DEMO ? '_demo' : ''), 1);
       req.onupgradeneeded = e => {
         const db = e.target.result;
         if (!db.objectStoreNames.contains('state')) {
@@ -47,7 +95,7 @@ const HISTORY_DB = {
 
   open() {
     return new Promise((res, rej) => {
-      const req = indexedDB.open('flowance_history_v2', 1);
+      const req = indexedDB.open('flowance_history_v2' + (DEMO ? '_demo' : ''), 1);
       req.onupgradeneeded = e => {
         const db = e.target.result;
         if (!db.objectStoreNames.contains('history')) {
@@ -1446,7 +1494,7 @@ function editBudget() {
     </form>`;
   document.body.appendChild(overlay);
   const inp = overlay.querySelector('input');
-  inp.focus(); inp.select();
+  inp.focus({ preventScroll: true }); inp.select();
   overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
   overlay.querySelector('form').onsubmit = e => {
     e.preventDefault();
@@ -3196,9 +3244,10 @@ async function boot() {
     await DB.save(S);
   }
 
-  await restoreDaily();
+  if (DEMO && !saved) await seedDemo();
+  if (!DEMO) await restoreDaily(); // its "done" flag belongs to the real data
   await checkMonthRollover();
-  await _purgeDevSeed();
+  if (!DEMO) await _purgeDevSeed();
 
   document.getElementById('budgetLbl').textContent = fJOD(S.budget ?? 0);
   updateMonthLabel();
@@ -3212,6 +3261,7 @@ async function boot() {
   window.dispatchEvent(new Event('flowance:capture')); // under the splash, so home never flashes
   ls.classList.add('hide');
   setTimeout(() => ls.remove(), 600);
+  if (DEMO) toast('بيانات تجريبية، وبياناتك ما بتنلمس', 'var(--c-day-bd)');
 }
 
 /* ════════════════════════════════════════
@@ -3676,7 +3726,7 @@ function captureSummary() {
     today,
     firstTime: !S.onboarded,
     left: S.budget > 0 ? S.budget - grandTotal() - dailyMonthTotal() : null,
-    due: unpaidBills().slice(0, 3).map(({ item }) => ({ id: item.id, name: item.name, amount: +item.amount || 0 })),
+    due: unpaidBills().filter(({ item }) => +item.amount > 0).slice(0, 3).map(({ item }) => ({ id: item.id, name: item.name, amount: +item.amount || 0 })),
   };
 }
 
@@ -3797,11 +3847,53 @@ function applyScanAsDaily() {
 
 // how much of the screen the phone keyboard covers, so bottom sheets can sit above it
 function setKeyboardInset() {
-  const v = window.visualViewport; // offsetTop: iOS also pans the page when the keyboard opens
-  document.documentElement.style.setProperty('--kb', Math.max(0, window.innerHeight - v.height - v.offsetTop) + 'px');
+  const v = window.visualViewport, root = document.documentElement; // offsetTop: iOS also pans the page when the keyboard opens
+  root.style.setProperty('--kb', Math.max(0, window.innerHeight - v.height - v.offsetTop) + 'px');
+  root.style.setProperty('--vv-top', v.offsetTop + 'px');
+  root.classList.toggle('ios-kb', /iP(hone|ad|od)/.test(navigator.userAgent) && window.innerHeight - v.height > 120);
 }
+// iOS can leave the page shifted after the keyboard closes: put it back
+document.addEventListener('focusout', () => setTimeout(() => {
+  if (!document.activeElement?.matches('input, textarea')) window.scrollTo(0, 0);
+}, 60));
 window.visualViewport?.addEventListener('resize', setKeyboardInset);
 window.visualViewport?.addEventListener('scroll', setKeyboardInset);
 document.addEventListener('gesturestart', e => e.preventDefault()); // iOS pinch zoom
+
+// phone sheets: pull down to close (mouse too, for the desktop preview)
+(() => {
+  let sheet, startY, startT, dy;
+  const y = e => (e.touches ? e.touches[0] : e).clientY;
+  const scrolled = (el, stop) => { for (; el && el !== stop.parentElement; el = el.parentElement) if (el.scrollTop > 0) return true; return false; };
+  const start = e => {
+    const s = e.target.closest?.('.confirm-sheet, .scan-sheet, .history-sheet');
+    sheet = s && !e.target.closest('input, textarea, select') && !scrolled(e.target, s) ? s : null;
+    if (sheet) { startY = y(e); startT = e.timeStamp; dy = 0; }
+  };
+  const move = e => {
+    if (!sheet || (!e.touches && !e.buttons)) return;
+    dy = y(e) - startY;
+    if (dy <= 0 || sheet.scrollTop > 0) { sheet.style.transform = ''; return; }
+    if (e.cancelable) e.preventDefault();
+    sheet.style.animation = sheet.style.transition = 'none';
+    sheet.style.transform = 'translateY(' + dy + 'px)';
+  };
+  const end = e => {
+    if (!sheet) return;
+    const s = sheet; sheet = null;
+    if (dy <= 0) return;
+    const close = dy > 110 || (dy > 30 && dy / (e.timeStamp - startT) > 0.5);
+    s.style.transition = 'transform 0.22s ease';
+    s.style.transform = close ? 'translateY(105%)' : '';
+    if (!close) return;
+    setTimeout(() => { s.parentElement.click(); s.style.transform = s.style.transition = ''; }, 220);
+  };
+  document.addEventListener('touchstart', start, { passive: true });
+  document.addEventListener('touchmove', move, { passive: false });
+  document.addEventListener('touchend', end);
+  document.addEventListener('mousedown', start);
+  document.addEventListener('mousemove', move);
+  document.addEventListener('mouseup', end);
+})();
 
 boot();

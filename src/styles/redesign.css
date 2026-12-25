@@ -6,6 +6,7 @@
 
 /* ── Tokens ── */
 :root {
+  --safe-b: env(safe-area-inset-bottom, 0px); /* frame.html overrides it to act like an iPhone */
   --bg: #0b101a; --bg-card: #151d2b; --bg-row: #151d2b; --bg-hover: #222c3e; --bg-input: #101722;
   --border: #243041; --border-md: #2c3a50; --border-hi: #3b4a66; --seg-on: #34435e;
   --t-hi: #f1f5f9; --t-mid: #b4c0d3; --t-low: #8c9ab0; --t-dim: #8c9ab0;
@@ -228,7 +229,7 @@ body, .history-view, .search-overlay, .capture, .report { background: linear-gra
 
 /* ── Tab bar: glass capsule, with the + as its own round button ── */
 .bottom-nav {
-  position: fixed; z-index: 100; bottom: calc(14px + env(safe-area-inset-bottom));
+  position: fixed; z-index: 100; bottom: max(8px, calc(var(--safe-b) - 12px)); /* low, like a phone tab bar */
   left: max(16px, calc(50% - 199px)); width: calc(min(100%, 430px) - 32px - 72px); height: 64px; padding: 4px;
   display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 999px;
 }
@@ -245,7 +246,7 @@ body, .history-view, .search-overlay, .capture, .report { background: linear-gra
 .nav-tab:active { transform: scale(0.94); }
 
 .quickadd-fab {
-  position: fixed; z-index: 100; bottom: calc(14px + env(safe-area-inset-bottom)); right: max(16px, calc(50% - 199px)); /* under the right thumb */
+  position: fixed; z-index: 100; bottom: max(8px, calc(var(--safe-b) - 12px)); right: max(16px, calc(50% - 199px)); /* under the right thumb */
   display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; color: #fff;
 }
 .quickadd-fab { border: none; background: var(--brand-solid); }
@@ -320,11 +321,13 @@ body, .history-view, .search-overlay, .capture, .report { background: linear-gra
 .history-month-meta { font-size: 11.5px; }
 .history-month-total { font-size: 15px; font-weight: 700; }
 
-/* ── Bottom sheets: floating, rounded ── */
+/* ── Bottom sheets, as on a phone: on the bottom edge, with a grabber, pulled down to close ── */
 .scan-sheet, .history-sheet, .confirm-sheet {
-  width: calc(100% - 12px); border: none; border-radius: 32px; background: var(--bg);
-  margin-bottom: calc(6px + env(safe-area-inset-bottom)); padding: 16px 16px 18px;
+  width: 100%; margin-bottom: 0; border: none; border-radius: 28px 28px 0 0; background: var(--bg); overscroll-behavior: contain;
+  padding: 0 16px calc(16px + max(0px, var(--safe-b) - var(--kb, 0px))) !important;
 }
+.scan-sheet::before, .history-sheet::before, .confirm-sheet::before { content: ''; display: block; flex: none; width: 36px; height: 5px; margin: 8px auto 10px; border-radius: 9px; background: var(--border-hi); }
+.scan-handle { display: none; }
 .scan-title, .history-title { font-size: 18px; }
 .history-new-btn { border: none; border-radius: 99px; background: var(--brand-tint); color: var(--brand); }
 .history-current-badge { background: transparent; border: none; padding: 0 4px; font-size: 12px; font-weight: 600; color: var(--t-low); }
@@ -368,32 +371,46 @@ html, body { overflow-x: hidden; overscroll-behavior: none; touch-action: pan-x 
 html body input:not([type="checkbox"]), html body textarea, html body select { font-size: 16px !important; }
 html body .add-amount input { font-size: 48px !important; }
 /* sheets sit above the keyboard (--kb is set in flowance-app.js) */
-.confirm-overlay, .scan-overlay, .history-overlay { bottom: var(--kb, 0px) !important; }
+/* the dim always covers the whole page; only the sheet moves above the keyboard */
+.confirm-overlay, .scan-overlay, .history-overlay { bottom: 0 !important; padding: var(--vv-top, 0px) 0 var(--kb, 0px); }
 .confirm-sheet { max-height: 100%; overflow-y: auto; }
+.scan-sheet, .history-sheet { max-height: min(90vh, 100%); }
+/* iOS floats its arrows-and-tick bar over the page: keep clear of it */
+html.ios-kb .confirm-sheet, html.ios-kb .scan-sheet { padding-bottom: 64px !important; }
+
+/* add sheet: the action is in the top row, as in an iOS sheet, so the keyboard can never cover it */
+.add-sheet { animation: sheet-rise 0.22s ease-out; } /* a full slide makes iOS scroll the page to find the focused field */
+@keyframes sheet-rise { from { transform: translateY(40px); opacity: 0.3; } }
+.add-head { display: flex; align-items: center; gap: 8px; }
+.add-head .scan-tabs { flex: 1; }
+.add-head > button { flex: none; height: 40px; padding: 0 14px; border: 0; border-radius: 99px; background: none; color: var(--brand); font-size: 15px; font-weight: 700; cursor: pointer; }
+.add-head > .add-save { background: var(--brand-solid); color: #fff; }
+.add-head > .add-save:disabled { opacity: 0.45; }
 
 /* ── Splash ── */
+html { background: var(--top); } /* Safari 26 paints the status bar from this, not from theme-color */
 #loadScreen {
   position: fixed; inset: 0; z-index: 9999;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-  background: radial-gradient(120% 70% at 50% 38%, #1b3566 0%, #0d1830 48%, #070c18 100%);
-  color: #fff;
+  background: radial-gradient(90% 45% at 50% 42%, color-mix(in srgb, var(--brand) 24%, var(--top)) 0%, var(--top) 100%); /* same top colour as the app */
+  color: var(--t-hi);
   transition: opacity 0.6s ease, transform 0.6s ease;
 }
 #loadScreen.hide { opacity: 0; transform: scale(1.05); pointer-events: none; }
 .sp-mark { width: 84px; height: 84px; }
 .sp-mark path {
-  stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round;
+  stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round;
   stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0;
   animation: sp-draw 0.9s 0.15s cubic-bezier(0.6, 0, 0.2, 1) forwards;
 }
 .sp-mark path + path { animation: sp-draw 0.45s 0.95s ease-out forwards; }
 .sp-name { font-size: 27px; font-weight: 300; letter-spacing: 0.34em !important; padding-left: 0.34em; opacity: 0; animation: sp-rise 0.9s 0.7s ease-out forwards; }
-.sp-tag { font-size: 14px; color: rgba(255, 255, 255, 0.55); opacity: 0; animation: sp-rise 0.8s 1.1s ease-out forwards; }
+.sp-tag { font-size: 14px; color: var(--t-low); opacity: 0; animation: sp-rise 0.8s 1.1s ease-out forwards; }
 @keyframes sp-draw { 0% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
 @keyframes sp-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 /* ── Guided tour ── */
-.tour { position: fixed; inset: 0; z-index: 9500; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.tour { position: fixed; inset: 0; z-index: 9500; padding: env(safe-area-inset-top) 0 var(--safe-b); }
 .tour-hole {
   position: absolute; padding: 0; background: transparent; cursor: pointer;
   border: 3px solid #5b8cff;
@@ -447,7 +464,7 @@ html body .add-amount input { font-size: 48px !important; }
 .capture {
   position: fixed; inset: 0; z-index: 9000; overflow-y: auto; overflow-x: hidden;
   display: flex; flex-direction: column; gap: 14px; margin-inline: auto; max-width: 430px;
-  padding: calc(18px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom) + var(--kb, 0px));
+  padding: calc(18px + env(safe-area-inset-top) + var(--vv-top, 0px)) 20px calc(16px + var(--safe-b) + var(--kb, 0px));
   color: var(--t-hi);
 }
 .capture::before { content: ''; position: fixed; inset: 0; z-index: -1; background: radial-gradient(120% 55% at 50% 42%, color-mix(in srgb, var(--brand) 14%, transparent), transparent 70%); }
@@ -456,12 +473,16 @@ html body .add-amount input { font-size: 48px !important; }
 .capture-head p { font-size: 14px; color: var(--t-mid); margin-top: 6px; }
 .capture-head b { color: var(--t-hi); }
 .capture-skip { flex: none; margin-top: auto; height: 46px; border: 1px solid var(--border); border-radius: 99px; background: var(--bg-card); color: var(--t-hi); font: 600 15px 'IBM Plex Sans Arabic', sans-serif; cursor: pointer; }
+.capture-skip.done { border-color: transparent; background: var(--brand-solid); color: #fff; }
+html.ios-kb .capture { padding-bottom: calc(var(--kb, 0px) + 64px); }
+.capture.has-saved .capture-saved { flex: 0 1 auto; min-height: 140px; overflow-y: auto; overscroll-behavior: contain; } /* the list scrolls, the buttons stay put */
 .capture-stage { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding-block: 14px; }
 .capture-stage p { font-size: 15px; color: var(--t-mid); text-align: center; }
 .capture-stage .capture-heard { font-size: 22px; font-weight: 700; line-height: 1.6; color: var(--t-hi); }
 .orb-wrap { --d: clamp(132px, 27vh, 210px); position: relative; width: var(--d); height: var(--d); animation: orb-float 5s ease-in-out infinite; }
 .capture.has-saved .orb-wrap { --d: 112px; }
 .capture.has-saved .capture-stage { flex-grow: 0; }
+@media (max-height: 640px) { .capture.has-saved .orb-wrap { --d: 80px; } .capture.has-saved .capture-saved { min-height: 100px; } }
 .orb-glow { position: absolute; inset: -6%; border-radius: 50%; background: conic-gradient(#2fd7ff, #2f7bff, #7a5cff, #2fd7ff); filter: blur(34px); opacity: calc(0.45 + var(--lvl, 0) * 0.45); animation: orb-swirl 8s linear infinite; }
 .orb {
   position: relative; width: 100%; height: 100%; border: 0; padding: 0; border-radius: 50%; cursor: pointer; color: #fff;
@@ -513,7 +534,7 @@ html body .add-amount input { font-size: 48px !important; }
 @media (prefers-reduced-motion: reduce) { .orb-wrap, .orb-glow, .orb i { animation: none !important; } }
 
 /* ── Where did it go ── */
-.report { position: fixed; inset: 0; z-index: 90; overflow-y: auto; overflow-x: hidden; margin-inline: auto; max-width: 430px; color: var(--t-hi); padding: calc(18px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+.report { position: fixed; inset: 0; z-index: 90; overflow-y: auto; overflow-x: hidden; margin-inline: auto; max-width: 430px; color: var(--t-hi); padding: calc(18px + env(safe-area-inset-top)) 16px calc(110px + var(--safe-b)); display: flex; flex-direction: column; gap: 14px; }
 .report > * { flex: none; }
 .report h1 { font-size: 28px; font-weight: 700; }
 .report h2 { font-size: 18px; font-weight: 700; margin-top: 4px; }

@@ -112,6 +112,7 @@ export function Capture() {
     setMic("idle");
     setText("");
     setOpen(false);
+    if (saved.length) w().toast("✓ انسجلوا", "var(--c-day-bd)");
     if (sum?.firstTime) window.dispatchEvent(new Event("flowance:tour"));
   };
 
@@ -193,7 +194,7 @@ export function Capture() {
             <li key={entry.id ?? entry.name + entry.amount}>
               <div>
                 <span>
-                  ✓ {entry.name} <b>{money(entry.amount)}</b>
+                  {entry.name} <b>{money(entry.amount)}</b>
                 </span>
                 <button
                   type="button"
@@ -263,12 +264,12 @@ export function Capture() {
           enterKeyHint="done"
         />
         <button type="submit" disabled={!text.trim()}>
-          سجّل
+          أضف
         </button>
       </form>
 
-      <button type="button" className="capture-skip" onClick={close}>
-        {saved.length ? "خلصت" : "ادخل التطبيق"}
+      <button type="button" className={"capture-skip" + (saved.length ? " done" : "")} onClick={close}>
+        {saved.length > 1 ? "سجّلهم" : saved.length ? "سجّله" : "ادخل التطبيق"}
       </button>
     </div>
   );
