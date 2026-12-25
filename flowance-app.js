@@ -1,7 +1,7 @@
 /* ════════════════════════════════════════
    Demo: /?demo shows a year of made-up spending, in its own databases so real data is never touched
    ════════════════════════════════════════ */
-const DEMO = /[?&]demo\b/.test(location.search);
+const DEMO = window.FlowanceDemo; // sample data, in its own databases
 
 async function seedDemo() {
   let seed = 7; // fixed, so the demo looks the same every time
@@ -2141,6 +2141,7 @@ async function boot() {
   if (!DEMO) await _purgeDevSeed();
 
   render();
+  window.dispatchEvent(new Event('flowance:data')); // which data, and whose name
 
   setInterval(checkMonthRollover, 5 * 60 * 1000); // catches rollover if tab stays open across midnight
 
@@ -2215,6 +2216,36 @@ function renderDaily() {
   renderListView(); // group cards carry their daily spends
   window.dispatchEvent(new Event('flowance:changed'));
 }
+function dailyAdd(name, amount, date) {
+  const item = {
+    id: _id(),
+    name: name || '',
+    amount: +amount || 0,
+    date: date || todayKey()
+  };
+  const guess = item.name && suggestGroup(item.name);
+  if (guess && !guess.startsWith('new:')) item.group = guess;
+  dailyItems().push(item);
+  DB.save(S);
+  renderDaily();
+  setTimeout(() => {
+    const wrap = document.getElementById('dailyArea');
+    const inp = wrap?.querySelector('.daily-item input.daily-item-name');
+    if (inp && !item.name) { inp.focus(); inp.select?.(); }
+  }, 30);
+  return item;
+}
+
+function dailyUpdate(id, field, value) {
+  const it = dailyItems().find(r => r.id === id);
+  if (!it) return;
+  if (field === 'name') it.name = String(value || '').trim();
+  else if (field === 'amount') { const v = parseFloat(toWestern(String(value))); it.amount = isNaN(v) ? 0 : v; }
+  else if (field === 'date') { if (value) it.date = value; }
+  DB.save(S);
+  renderDaily();
+}
+
 function dailyDelete(id) {
   const arr = dailyItems();
   const idx = arr.findIndex(r => r.id === id);
