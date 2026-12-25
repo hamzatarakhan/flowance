@@ -1,12 +1,22 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
-type Entry = { name: string; amount: number; bill: boolean; undo: () => void };
+type Entry = {
+  id?: string;
+  name: string;
+  amount: number;
+  bill: boolean;
+  group?: string;
+  suggest?: string | null;
+  undo: () => void;
+};
 type Summary = {
   today: number;
+  firstTime: boolean;
   left: number | null;
   due: { id: string; name: string; amount: number }[];
 };
+type Choice = { key: string; name: string; color: string };
 
 const money = (n: number) => n.toFixed(3);
 const w = () => window as any;
@@ -16,6 +26,7 @@ export function Capture() {
   const [open, setOpen] = useState(false);
   const [mic, setMic] = useState<"idle" | "listening" | "thinking">("idle");
   const [text, setText] = useState("");
+  const [heard, setHeard] = useState("");
   const [saved, setSaved] = useState<Entry[]>([]);
   const [error, setError] = useState("");
   const [sum, setSum] = useState<Summary | null>(null);
@@ -24,6 +35,7 @@ export function Capture() {
   useEffect(() => {
     const show = () => {
       setSaved([]);
+      setHeard("");
       setError("");
       refresh();
       setOpen(true);
@@ -59,21 +71,40 @@ export function Capture() {
     if (!items.length) return setError("اكتب المبلغ مع الاسم، مثلاً: قهوة 2.5");
     add(w().captureSave(items));
     setText("");
+    setHeard("");
+    (document.activeElement as HTMLElement | null)?.blur(); // the group question must not sit under the keyboard
   };
 
   const talk = async () => {
     setError("");
     if (mic === "idle") {
-      if (await w().captureRecordStart()) setMic("listening");
+      setHeard("");
+      const started = await w().captureRecordStart(setHeard, () => {
+        setMic("idle");
+        setError("الكتابة المباشرة مش شغالة على هالجهاز. اكبس كمان مرة وسجّل");
+      });
+      if (started) setMic("listening");
       return;
     }
     setMic("thinking");
     try {
-      add(await w().captureRecordStop());
+      add(await w().captureRecordStop(setHeard));
     } catch (e) {
       setError((e as Error).message);
     }
     setMic("idle");
+  };
+
+  // one tap files everything that was waiting for the same group (coffee and juice)
+  const assign = (entry: Entry, choice: Choice) => {
+    const group = w().setDailyGroup(entry.id, choice.key);
+    setSaved((old) =>
+      old.map((x) => {
+        if (x.id === entry.id) return { ...x, group };
+        if (x.bill || x.group || x.suggest !== "new:" + choice.name) return x;
+        return { ...x, group: w().setDailyGroup(x.id, group) };
+      }),
+    );
   };
 
   const close = () => {
@@ -81,40 +112,42 @@ export function Capture() {
     setMic("idle");
     setText("");
     setOpen(false);
+    if (sum?.firstTime) window.dispatchEvent(new Event("flowance:tour"));
   };
 
-  return (
-    <div className="capture" role="dialog" aria-label="تسجيل مصروف">
-      <div className="capture-head">
-        <div>
-          <span>
-            {new Date().toLocaleDateString("ar-EG-u-nu-latn", {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-            })}
-          </span>
-          <h1>شو صرفت اليوم؟</h1>
-        </div>
-        <button type="button" className="capture-skip" onClick={close}>
-          {saved.length ? "خلصت" : "ادخل التطبيق"}
-        </button>
-      </div>
+  const choices: Choice[] = saved.some((e) => !e.bill) ? w().groupChoices() : [];
 
-      {sum && (
-        <p className="capture-sum">
-          صرفت اليوم <b>{money(sum.today)}</b>
-          {sum.left !== null && (
-            <>
-              {" "}
-              · باقي معك <b>{money(sum.left)}</b>
-            </>
-          )}
-        </p>
-      )}
+  return (
+    <div
+      className={"capture" + (saved.length ? " has-saved" : "")}
+      role="dialog"
+      aria-label="تسجيل مصروف"
+    >
+      <div className="capture-head">
+        <span>
+          {new Date().toLocaleDateString("ar-EG-u-nu-latn", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+          })}
+        </span>
+        <h1>شو صرفت اليوم؟</h1>
+        {sum && (
+          <p>
+            صرفت اليوم <b>{money(sum.today)}</b>
+            {sum.left !== null && (
+              <>
+                {" "}
+                · باقي معك <b>{money(sum.left)}</b>
+              </>
+            )}
+          </p>
+        )}
+      </div>
 
       <div className={"capture-stage " + mic}>
         <div className="orb-wrap">
+          <span className="orb-glow" />
           <button
             type="button"
             className="orb"
@@ -122,6 +155,9 @@ export function Capture() {
             disabled={mic === "thinking"}
             aria-label={mic === "listening" ? "إيقاف التسجيل" : "احكي مصروفك"}
           >
+            <i />
+            <i />
+            <i />
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -141,8 +177,9 @@ export function Capture() {
             </svg>
           </button>
         </div>
+        {heard && <p className="capture-heard">{heard}</p>}
         <p aria-live="polite">
-          {mic === "idle" && "اكبس واحكي: «قهوة دينارين»"}
+          {mic === "idle" && !heard && "اكبس واحكي: «قهوة دينارين»"}
           {mic === "listening" && "بسمعك… اكبس لما تخلص"}
           {mic === "thinking" && "عم بفهم عليك…"}
         </p>
@@ -152,22 +189,53 @@ export function Capture() {
 
       {saved.length > 0 && (
         <ul className="capture-saved">
-          {saved.slice(0, 3).map((entry, i) => (
-            <li key={saved.length - i}>
-              <span>
-                ✓ {entry.name} <b>{money(entry.amount)}</b>
-                {entry.bill && <small>انحسب من التزاماتك</small>}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  entry.undo();
-                  setSaved((old) => old.filter((x) => x !== entry));
-                  refresh();
-                }}
-              >
-                تراجع
-              </button>
+          {saved.map((entry) => (
+            <li key={entry.id ?? entry.name + entry.amount}>
+              <div>
+                <span>
+                  ✓ {entry.name} <b>{money(entry.amount)}</b>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    entry.undo();
+                    setSaved((old) => old.filter((x) => x !== entry));
+                    refresh();
+                  }}
+                >
+                  تراجع
+                </button>
+              </div>
+              {entry.bill ? (
+                <small>انحسب من التزاماتك</small>
+              ) : (
+                <>
+                  <small>{entry.group ? "المجموعة" : "بأي مجموعة بدك إياه؟"}</small>
+                  <p className="capture-groups">
+                    {choices.map((c) => (
+                      <button
+                        type="button"
+                        key={c.key}
+                        className={
+                          entry.group === c.key
+                            ? "on"
+                            : !entry.group && entry.suggest === c.key
+                              ? "hint"
+                              : ""
+                        }
+                        style={{ "--c": c.color || "var(--brand)" } as CSSProperties}
+                        aria-pressed={entry.group === c.key}
+                        onClick={() => assign(entry, c)}
+                      >
+                        {c.name}
+                      </button>
+                    ))}
+                    <button type="button" onClick={() => w().pickDailyGroup(entry.id)}>
+                      ＋ غيرها
+                    </button>
+                  </p>
+                </>
+              )}
             </li>
           ))}
         </ul>
@@ -198,6 +266,10 @@ export function Capture() {
           سجّل
         </button>
       </form>
+
+      <button type="button" className="capture-skip" onClick={close}>
+        {saved.length ? "خلصت" : "ادخل التطبيق"}
+      </button>
     </div>
   );
 }

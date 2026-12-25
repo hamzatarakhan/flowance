@@ -36,17 +36,17 @@ const STEPS: {
   },
   {
     target: ".sec-head, .group-tabs-bar, #listViewArea .lv-item",
-    title: "الإيجار والفواتير",
-    text: "حطهم هون بمجموعات. ولما تدفع إشي، اكبس الدائرة اللي جنبه.",
+    title: "مجموعاتك",
+    text: "هون مجموعاتك، وكل مجموعة إلها مجموع: التزاماتها ومصاريفها. ولما تدفع التزام، اكبس الدائرة اللي جنبه.",
   },
   {
     target: ".bottom-nav",
-    title: "وين راح الراتب؟",
-    text: "«مصاريفي» فيها كل اللي سجّلته، و«التحليل» و«الشهور» الصورة كاملة. وكل ما تفتح التطبيق بيسألك «شو صرفت؟». زر «؟» بيعيد الجولة.",
+    title: "وين راحت مصاريك؟",
+    text: "«وين راحت» بتورجيك على شو صرفت. وكل ما تفتح التطبيق بيسألك «شو صرفت؟»، احكي وبيسألك بأي مجموعة. زر «؟» بيعيد الجولة.",
   },
 ];
 
-const GAP = 12;
+const GAP = 16;
 type Step = (typeof STEPS)[number];
 type Box = {
   top: number;
@@ -54,7 +54,9 @@ type Box = {
   width: number;
   height: number;
   radius: string;
-  atTop: boolean;
+  cardTop: number;
+  caret: number;
+  side: "under" | "over" | "none";
 };
 
 const parts = (step: Step) =>
@@ -112,24 +114,36 @@ export function Tour() {
       const bottom = screen - parseFloat(style.paddingBottom) - GAP; // home bar
       const height = card.current?.offsetHeight ?? 230;
       let r = around(els);
-      const fitsUnder = () => r.bottom + GAP <= bottom - height && r.top >= 0;
+      // the card sits right against what it explains: under it, else over it
+      const under = () => r.top >= 0 && r.bottom + GAP + height <= bottom;
+      const over = () => r.bottom <= screen && r.top - GAP - height >= top;
       const body = document.querySelector(".scroll-body");
-      if (!fitsUnder() && body?.contains(els[0]!)) {
-        body.scrollBy({ top: r.top - top, behavior: "instant" }); // bring it up, above the card
+      if (!under() && !over() && body?.contains(els[0]!)) {
+        body.scrollBy({ top: r.top - top, behavior: "instant" });
         r = around(els);
       }
-      const atTop = !fitsUnder() && r.top - GAP >= top + height;
-      // never under the card, even on a very short screen
-      const from = atTop ? r.top : Math.max(r.top, 0);
-      const to = atTop ? Math.min(r.bottom, screen) : Math.min(r.bottom, bottom - height - GAP);
+      const side = under() ? "under" : over() ? "over" : "none";
+      const cardTop =
+        side === "under"
+          ? r.bottom + GAP
+          : side === "over"
+            ? r.top - GAP - height
+            : bottom - height;
+      // neither fits (a phone on its side): card at the bottom, light only what shows above it
+      const from = Math.max(r.top, 0);
+      const to = side === "none" ? Math.min(r.bottom, cardTop - GAP) : r.bottom;
       const radius = els.length === 1 ? parseFloat(getComputedStyle(els[0]!).borderRadius) : 0;
+      const cardLeft = card.current?.offsetLeft ?? 16;
+      const cardWidth = card.current?.offsetWidth ?? 340;
       const next: Box = {
         top: from,
         left: r.left,
         width: r.right - r.left,
         height: to - from,
         radius: radius ? `${radius + 6}px` : "22px",
-        atTop,
+        cardTop,
+        caret: Math.min(Math.max((r.left + r.right) / 2 - cardLeft, 30), cardWidth - 30),
+        side,
       };
       const key = JSON.stringify(next);
       if (key === seen) return;
@@ -182,53 +196,65 @@ export function Tour() {
             : { top: "50%", left: "50%", width: 0, height: 0 }
         }
       />
-      <div key={step} ref={card} className={"tour-card" + (box?.atTop ? " at-top" : "")}>
-        <div className="tour-head">
-          <span className="tour-num">{step + 1}</span>
-          <h3>{s.title}</h3>
-        </div>
-        <p>{s.text}</p>
-        <div className="tour-dots">
-          {steps.map((_, i) => (
-            <span key={i} className={i === step ? "on" : ""}>
-              {i === step && (
-                <i
-                  className={timed ? "run" : ""}
-                  style={
-                    { "--dur": `${Math.max(6, s.text.split(" ").length / 2.5)}s` } as CSSProperties
-                  }
-                  onAnimationEnd={next}
-                />
-              )}
-            </span>
-          ))}
-        </div>
-        <div className="tour-btns">
-          {s.action && (
-            <button type="button" className="tour-main" onClick={act}>
-              {s.action.label}
+      <div
+        ref={card}
+        className={"tour-card " + (box?.side ?? "none")}
+        style={
+          box
+            ? ({ top: box.cardTop, "--caret": `${box.caret}px` } as CSSProperties)
+            : { top: "40%", visibility: "hidden" }
+        }
+      >
+        <div className="tour-body" key={step}>
+          <div className="tour-head">
+            <span className="tour-num">{step + 1}</span>
+            <h3>{s.title}</h3>
+          </div>
+          <p>{s.text}</p>
+          <div className="tour-dots">
+            {steps.map((_, i) => (
+              <span key={i} className={i === step ? "on" : ""}>
+                {i === step && (
+                  <i
+                    className={timed ? "run" : ""}
+                    style={
+                      {
+                        "--dur": `${Math.max(6, s.text.split(" ").length / 2.5)}s`,
+                      } as CSSProperties
+                    }
+                    onAnimationEnd={next}
+                  />
+                )}
+              </span>
+            ))}
+          </div>
+          <div className="tour-btns">
+            {s.action && (
+              <button type="button" className="tour-main" onClick={act}>
+                {s.action.label}
+              </button>
+            )}
+            <button type="button" className={s.action ? "tour-alt" : "tour-main"} onClick={next}>
+              {last ? "يلا نبلّش" : "التالي"}
             </button>
-          )}
-          <button type="button" className={s.action ? "tour-alt" : "tour-main"} onClick={next}>
-            {last ? "يلا نبلّش" : "التالي"}
-          </button>
-          {step > 0 && (
-            <button
-              type="button"
-              className="tour-link"
-              onClick={() => {
-                setBack(true);
-                setStep(step - 1);
-              }}
-            >
-              رجوع
-            </button>
-          )}
-          {!last && (
-            <button type="button" className="tour-link" onClick={finish}>
-              تخطي
-            </button>
-          )}
+            {step > 0 && (
+              <button
+                type="button"
+                className="tour-link"
+                onClick={() => {
+                  setBack(true);
+                  setStep(step - 1);
+                }}
+              >
+                رجوع
+              </button>
+            )}
+            {!last && (
+              <button type="button" className="tour-link" onClick={finish}>
+                تخطي
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

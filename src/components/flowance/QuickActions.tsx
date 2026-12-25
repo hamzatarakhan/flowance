@@ -6,7 +6,7 @@ const svg = { viewBox: "0 0 24 24", fill: "currentColor", fillRule: "evenodd" as
 export function QuickActions() {
   return (
     <div className="quick-actions">
-      <button type="button" onClick={h(`openScanSheet('voice')`)}>
+      <button type="button" onClick={() => window.dispatchEvent(new Event("flowance:capture"))}>
         <svg {...svg}>
           <rect x="8.5" y="2" width="7" height="12.5" rx="3.5" />
           <path

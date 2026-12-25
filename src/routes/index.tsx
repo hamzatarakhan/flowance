@@ -8,6 +8,7 @@ import { registerFlowanceUI } from "@/lib/flowance-ui";
 import { LoadScreen } from "@/components/flowance/LoadScreen";
 import { Tour } from "@/components/flowance/Tour";
 import { Capture } from "@/components/flowance/Capture";
+import { Report } from "@/components/flowance/Report";
 import { Header } from "@/components/flowance/Header";
 import { HeroCard } from "@/components/flowance/HeroCard";
 import { MonthBar } from "@/components/flowance/MonthBar";
@@ -80,14 +81,20 @@ function FlowancePage() {
             </div>
           </div>
           <QuickActions />
-        {/* filled by renderRecent() */}
-        <button type="button" className="recent" id="recent" hidden onClick={h(`setMode('daily')`)} />
+          {/* filled by renderRecent() */}
+          <button
+            type="button"
+            className="recent"
+            id="recent"
+            hidden
+            onClick={h(`setMode('daily')`)}
+          />
           <HeroCard />
           <MonthBar />
           {/* <StatsGrid /> hidden for now */}
           <div className="control-stack">
             <div className="sec-head">
-              <h2 className="sec-title">الالتزامات الشهرية</h2>
+              <h2 className="sec-title">مجموعاتي</h2>
               <div className="tools-row" id="toolsRow">
                 <div className="tools-right" id="toolsRight"></div>
                 <div className="group-tabs-actions" id="groupTabsActions"></div>
@@ -110,6 +117,7 @@ function FlowancePage() {
       <HistoryView />
       <YearView />
       <SearchOverlay />
+      <Report />
       <Capture />
       <Tour />
     </>

@@ -1,4 +1,4 @@
-import { CalendarDays, ChartColumn, House, ReceiptText } from "lucide-react";
+import { ChartColumn, House, ReceiptText } from "lucide-react";
 import { h } from "@/lib/flowance-runtime";
 
 // Outline icon when idle, filled when selected, like the iOS tab bar.
@@ -32,13 +32,14 @@ export function BottomNav() {
         </svg>
         مصاريفي
       </button>
-      <button type="button" className="nav-tab" onClick={h(`openYearAnalysis()`)}>
+      <button
+        type="button"
+        className="nav-tab"
+        id="modeTabReport"
+        onClick={() => window.dispatchEvent(new Event("flowance:report"))}
+      >
         <ChartColumn className="ic-line" />
-        التحليل
-      </button>
-      <button type="button" className="nav-tab" onClick={h(`openHistorySheet()`)}>
-        <CalendarDays className="ic-line" />
-        الشهور
+        وين راحت
       </button>
     </nav>
   );
