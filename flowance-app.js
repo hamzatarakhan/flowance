@@ -3920,7 +3920,7 @@ document.addEventListener('gesturestart', e => e.preventDefault()); // iOS pinch
 
 // swipe a row sideways to delete it, as in iOS: it stays open on «حذف», a long swipe deletes at once
 (() => {
-  const OPEN = 88;
+  const OPEN = 96, SPACE = 8; // room between the button and the row
   let row, del, run, x0, y0, base, dx, lock, swallow = false;
   const close = () => {
     if (!del) return;
@@ -3957,6 +3957,7 @@ document.addEventListener('gesturestart', e => e.preventDefault()); // iOS pinch
         const r = row.getBoundingClientRect();
         del.dataset.left = r.left; del.dataset.right = r.right;
         Object.assign(del.style, { top: r.top + 'px', height: r.height + 'px' });
+        if (parseFloat(getComputedStyle(row).borderRadius)) del.style.borderRadius = getComputedStyle(row).borderRadius;
         document.body.appendChild(del);
       }
     }
@@ -3965,7 +3966,7 @@ document.addEventListener('gesturestart', e => e.preventDefault()); // iOS pinch
     paint(Math.abs(dx));
   };
   // the button fills exactly the strip the row left empty
-  const paint = w => { if (del) Object.assign(del.style, { width: w + 'px', left: (dx > 0 ? +del.dataset.left : +del.dataset.right - w) + 'px' }); };
+  const paint = w => { if (del) Object.assign(del.style, { width: Math.max(0, w - SPACE) + 'px', left: (dx > 0 ? +del.dataset.left : +del.dataset.right - w + SPACE) + 'px' }); };
   const end = e => {
     if (!row || e.target === del) return;
     if (lock !== 1) { if (del) { swallow = true; close(); } row = null; return; } // a tap on an open row closes it
