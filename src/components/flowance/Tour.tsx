@@ -43,9 +43,9 @@ const STEPS: {
     action: { label: "ضيف هسه", run: () => (window as any).addCategory() },
   },
   {
-    target: ".more-wrap .icon-btn",
-    title: "خلّي عندك نسخة",
-    text: "بياناتك على هالجهاز بس. من ⋯ احفظ نسخة احتياطية كل فترة، وبترجّعها إذا غيّرت موبايلك.",
+    target: ".page-head .head-settings",
+    title: "الإعدادات",
+    text: "بياناتك على هالجهاز بس. من الإعدادات احفظ نسخة احتياطية كل فترة. وفيها اسمك وصورتك، وبتقدر ترجع لهالشرح.",
   },
   {
     target: ".bottom-nav",

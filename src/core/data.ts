@@ -188,6 +188,12 @@ export function readBackup(json: string): Backup {
   };
 }
 
+/** Erases everything: an empty current month and no saved ones. */
+export async function wipe(store: Store, monthKey: string) {
+  await store.save(emptyState(monthKey));
+  for (const month of await store.months()) await store.deleteMonth(month.key);
+}
+
 /** Replaces everything. Old months are removed last, so a failure half way loses nothing. */
 export async function restore(store: Store, backup: Backup) {
   for (const month of backup.months) await store.saveMonth(month.key, month);

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/flowance/PageHeader";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState } from "react";
 
@@ -69,7 +70,7 @@ export function Report() {
 
   return (
     <div className="report" role="region" aria-label="وين راحت مصاريك">
-      <h1>وين راحت؟</h1>
+      <PageHeader title="وين راحت؟" />
 
       <div className="report-month">
         <button

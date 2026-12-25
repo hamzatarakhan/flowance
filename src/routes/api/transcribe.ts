@@ -29,7 +29,7 @@ export const Route = createFileRoute("/api/transcribe")({
               headers: { "Content-Type": "application/json", "x-goog-api-key": key },
               body: JSON.stringify({
                 contents: [{ role: "user", parts: [{ inlineData: { mimeType: mime, data: audioBase64 } }, { text: prompt }] }],
-                generationConfig: { temperature: 0 },
+                generationConfig: { temperature: 0, thinkingConfig: { thinkingLevel: "low" } },
               }),
             }
           );

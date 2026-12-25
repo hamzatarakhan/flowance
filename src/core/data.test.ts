@@ -12,6 +12,8 @@ import {
   type Saved,
   type Snapshot,
   type Store,
+  emptyState,
+  wipe,
 } from "./data.ts";
 
 const state: Saved = {
@@ -73,6 +75,15 @@ test("a backup comes back as it left, and replaces what was there", async () => 
   const back = await store.load();
   assert.deepEqual(back?.daily, state.daily);
   assert.deepEqual(back?.cats?.["home"]?.[0], state.cats?.["home"]?.[0]);
+});
+
+test("erasing leaves an empty month and nothing saved", async () => {
+  const store = memory();
+  await store.save(state);
+  await store.saveMonth("2026-11", state);
+  await wipe(store, "2026-12");
+  assert.deepEqual(await store.months(), []);
+  assert.deepEqual(await store.load(), emptyState("2026-12"));
 });
 
 test("a file that is not ours is refused, and markup in names is defused", () => {

@@ -177,7 +177,7 @@ export function DailyView({
           <span className="daily-top-label">مصاريف {rangeLabel}</span>
           <span className="daily-top-amt">{fmt(total)} JOD</span>
         </div>
-        <span className="daily-top-count">{count} عملية</span>
+        <span className="daily-top-count">{count} {count >= 3 && count <= 10 ? "عمليات" : "عملية"}</span>
       </div>
 
       {days.length === 0 && <div className="daily-empty">اضغط ＋ تحت وسجّل أول مصروف</div>}

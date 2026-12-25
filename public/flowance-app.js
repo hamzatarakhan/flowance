@@ -627,7 +627,8 @@ let _scanData = null;
 
 // The Gemini key stays on the server; the browser only talks to our own API.
 async function aiRequest(path, init) {
-  const r = await fetch(path, { method: 'POST', ...init });
+  const r = await fetch(path, { method: 'POST', signal: AbortSignal.timeout?.(30000), ...init })
+    .catch(() => { throw new Error('ما وصل رد. شيّك على النت وجرّب كمان مرة'); });
   const d = await r.json().catch(() => ({}));
   // Static hosting (GitHub Pages) has no /api routes.
   if (r.status === 404 || r.status === 405) throw new Error('الذكاء الاصطناعي متوفر بنسخة Vercel: flowance-mocha.vercel.app');
@@ -2127,8 +2128,7 @@ function setMode(mode) {
   _mode = mode === 'daily' ? 'daily' : 'monthly';
   document.getElementById('modeTabMonthly')?.classList.toggle('on', _mode === 'monthly');
   document.getElementById('modeTabDaily')?.classList.toggle('on', _mode === 'daily');
-  const title = document.querySelector('.brand-name');
-  if (title) title.textContent = _mode === 'daily' ? 'مصاريفي' : 'مرحبا';
+  window.dispatchEvent(new CustomEvent('flowance:mode', { detail: _mode }));
   // what each tab hides is in redesign.css
   document.getElementById('dailyArea').style.display = _mode === 'daily' ? 'block' : 'none';
   if (_mode === 'daily') renderDaily();

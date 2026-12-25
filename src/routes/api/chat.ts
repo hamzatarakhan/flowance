@@ -32,7 +32,13 @@ export const Route = createFileRoute("/api/chat")({
             {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-              body: JSON.stringify({ contents, generationConfig: { temperature: 0.1, maxOutputTokens: 2048 } }),
+              body: JSON.stringify({ contents, generationConfig: {
+                temperature: 0.1,
+                maxOutputTokens: 2048,
+                // text only: pulling items out of a sentence needs little thought, and the wait was up to 17s
+                ...(messages.every(m => typeof m.content === 'string') && { thinkingConfig: { thinkingLevel: 'low' } }),
+              },
+            }),
             }
           );
 

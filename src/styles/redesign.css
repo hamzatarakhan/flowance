@@ -42,33 +42,21 @@ button { touch-action: manipulation; }
 body, .history-view, .search-overlay, .capture, .report { background: linear-gradient(180deg, var(--top) 0, var(--bg) 320px) var(--top); }
 
 /* ── iOS glass: header buttons, back buttons, tab bar, action button, menu ── */
-.app-hero .icon-btn, .history-view-back, .search-back-btn, .bottom-nav, .more-menu {
+.page-head .icon-btn, .history-view-back, .search-back-btn, .bottom-nav, .more-menu {
   background: var(--glass); border: 1px solid var(--glass-edge);
   box-shadow: var(--glass-shadow) !important;
   -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
 }
-.app-hero .icon-btn, .history-view-back, .search-back-btn {
+.page-head .icon-btn, .history-view-back, .search-back-btn {
   width: 44px; height: 44px; flex: none; border-radius: 50%; color: var(--t-hi);
 }
-.app-hero .icon-btn:active, .history-view-back:active, .search-back-btn:active, .quickadd-fab:active { transform: scale(0.93); }
-.app-hero .icon-btn svg, .history-view-back svg, .search-back-btn svg { width: 20px; height: 20px; }
+.page-head .icon-btn:active, .history-view-back:active, .search-back-btn:active, .quickadd-fab:active { transform: scale(0.93); }
+.page-head .icon-btn svg, .history-view-back svg, .search-back-btn svg { width: 20px; height: 20px; }
 .history-view-back svg, .search-back-btn svg { transform: scaleX(-1); } /* back points right in Arabic */
 
 /* ── Shell and header ── */
 .scroll-body { padding: 0 16px 112px; gap: 16px; }
 .app-hero { position: relative; display: flex; flex-direction: column; gap: 16px; padding-top: calc(12px + env(safe-area-inset-top)); }
-/* one faint shape in the top corner, as on his app */
-.app-hero::before {
-  content: ""; position: absolute; top: -110px; left: -110px; width: 230px; height: 230px; border-radius: 50%; pointer-events: none;
-  background: repeating-radial-gradient(circle, transparent 0 34px, color-mix(in srgb, var(--brand) 16%, transparent) 34px 35px);
-  -webkit-mask: radial-gradient(circle, #000 40%, transparent 72%); mask: radial-gradient(circle, #000 40%, transparent 72%);
-}
-.app-hero .header { position: relative; padding: 0; background: transparent; align-items: center; }
-.app-hero .header::after { display: none; }
-.app-hero .brand-text { display: flex; flex-direction: column-reverse; }
-.app-hero .brand-name { font-size: 24px; font-weight: 700; line-height: 1.25; background: none; color: var(--t-hi); -webkit-text-fill-color: var(--t-hi); }
-.app-hero .brand-month { font-size: 13px; font-weight: 500; color: var(--t-low); margin: 0; }
-.app-hero .header-right { gap: 8px; }
 
 /* ── The one strong card ── */
 .summary-card {
@@ -279,7 +267,7 @@ body, .history-view, .search-overlay, .capture, .report { background: linear-gra
 .history-view { gap: 16px; }
 .history-view-header { background: transparent; border-bottom: none; flex-direction: row; padding: calc(12px + env(safe-area-inset-top)) 16px 8px; gap: 12px; }
 .history-view-header { background: linear-gradient(180deg, var(--top) 0, var(--bg) 320px) var(--bg); } /* the same as the page, so no seam */
-.history-view-title { font-size: 22px; font-weight: 700; }
+.history-view-title { font-size: 24px; font-weight: 700; }
 .history-view-body { padding: 0 0 40px; gap: 16px; }
 .history-view-body > div:is([style*="font-size:13px"], [style*="font-size: 13px"]) { margin: 8px 20px -6px !important; font-size: 17px !important; color: var(--t-hi) !important; }
 
@@ -557,9 +545,8 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 @media (prefers-reduced-motion: reduce) { .orb-wrap, .orb-glow, .orb i { animation: none !important; } }
 
 /* ── Where did it go ── */
-.report { position: fixed; inset: 0; z-index: 90; overflow-y: auto; overflow-x: hidden; margin-inline: auto; max-width: 430px; color: var(--t-hi); padding: calc(18px + env(safe-area-inset-top)) 16px calc(110px + var(--safe-b)); display: flex; flex-direction: column; gap: 14px; }
+.report { position: fixed; inset: 0; z-index: 90; overflow-y: auto; overflow-x: hidden; margin-inline: auto; max-width: 430px; color: var(--t-hi); padding: calc(12px + env(safe-area-inset-top)) 16px calc(110px + var(--safe-b)); display: flex; flex-direction: column; gap: 14px; }
 .report > * { flex: none; }
-.report h1 { font-size: 28px; font-weight: 700; }
 .report h2 { font-size: 18px; font-weight: 700; margin-top: 4px; }
 .report button { font-family: 'IBM Plex Sans Arabic', sans-serif; color: inherit; cursor: pointer; }
 .report-month { display: flex; align-items: center; justify-content: space-between; }
@@ -639,3 +626,41 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .capture:has(.capture-line input:focus, .capture-draft textarea:focus) :is(.capture-line, .capture-draft, .capture-error) { order: -1; }
 .capture:has(.capture-line input:focus, .capture-draft textarea:focus) .capture-saved { flex: none; min-height: 0; }
 .capture-salary:focus-within { justify-content: flex-start; padding-top: 24px; }
+
+/* ── erase everything ── */
+.erase-note { margin: 0; text-align: center; font-size: 13.5px; line-height: 1.7; color: var(--t-mid, var(--t-low)); }
+.erase-note b { color: var(--c-danger); }
+.confirm-sheet .confirm-yes:disabled { opacity: .35; }
+
+/* ── one header everywhere: the title at the start, the actions at the end ── */
+.page-head { position: relative; display: flex; flex: none; align-items: center; gap: 10px; min-height: 52px; }
+.page-head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.page-head-text span { font-size: 13px; font-weight: 500; color: var(--t-low); }
+.page-head-text h1 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 24px; font-weight: 700; line-height: 1.35; color: var(--t-hi); }
+.page-head .icon-btn { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.page-head .head-back svg { transform: none; }
+.avatar { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: color-mix(in srgb, var(--brand) 16%, var(--bg-card)); color: var(--brand); font-size: 19px; font-weight: 700; }
+.avatar svg { width: 22px; height: 22px; }
+.avatar-btn { flex: none; padding: 0; border: 0; border-radius: 50%; background: none; }
+
+/* ── settings ── */
+.settings { position: fixed; inset: 0; z-index: 940; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 10px; margin-inline: auto; max-width: 430px; padding: calc(12px + env(safe-area-inset-top)) 16px calc(28px + var(--safe-b) + var(--kb, 0px)); color: var(--t-hi); background: linear-gradient(180deg, var(--top) 0, var(--bg) 320px) var(--bg); }
+.settings > * { flex: none; }
+.settings h2 { margin: 8px 6px 0; font-size: 13px; font-weight: 600; color: var(--t-low); }
+.settings button { font-family: inherit; color: inherit; cursor: pointer; }
+.set-profile { display: flex; align-items: center; gap: 14px; margin-top: 8px; padding: 16px; border: 1px solid var(--border); border-radius: 22px; background: var(--bg-card); }
+.set-profile label { display: flex; flex: none; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
+.set-profile label .avatar { width: 64px; height: 64px; font-size: 26px; }
+.set-profile label > span:last-of-type { font-size: 12px; font-weight: 600; color: var(--brand); }
+.set-profile .add-name { flex: 1; width: 0; min-width: 0; }
+.set-group { overflow: hidden; padding: 0 16px; border: 1px solid var(--border); border-radius: 22px; background: var(--bg-card); }
+.set-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0; border: 0; background: none; text-align: start; font-size: 15px; font-weight: 500; }
+.set-row + .set-row { border-top: 1px solid var(--border); }
+.set-row span { flex: 1; }
+.set-row em { font-style: normal; font-size: 14px; color: var(--t-low); }
+.set-row svg { width: 16px; height: 16px; color: var(--t-low); }
+.settings .set-row.danger { color: var(--c-danger); }
+.set-note { margin: 0 6px; font-size: 12px; line-height: 1.6; color: var(--t-low); }
+.set-seg { display: flex; gap: 2px; padding: 3px; border-radius: 99px; background: color-mix(in srgb, var(--t-hi) 6%, transparent); }
+.set-seg button { flex: 1; height: 40px; border: 0; border-radius: 99px; background: transparent; font-size: 14px; font-weight: 600; }
+.set-seg button[aria-pressed="true"] { background: var(--seg-on); }

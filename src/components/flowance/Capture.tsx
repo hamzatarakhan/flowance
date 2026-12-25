@@ -122,8 +122,10 @@ export function Capture() {
   };
 
   const talk = async () => {
-    setError("");
     if (mic === "idle") {
+      // saying it again after a failed try replaces the words, it does not pile them up
+      if (error && draft !== null) setDraft(null);
+      setError("");
       setHeard("");
       const started = await w().captureRecordStart(setHeard, () => {
         setMic("idle");
@@ -132,6 +134,7 @@ export function Capture() {
       if (started) setMic("listening");
       return;
     }
+    setError("");
     setMic("thinking");
     try {
       const said = await w().captureRecordStop(setHeard);
@@ -266,7 +269,15 @@ export function Capture() {
             >
               {mic === "thinking" ? "عم بفهم عليك…" : "سجّل"}
             </button>
-            <button type="button" onMouseDown={keepFocus} onClick={() => setDraft(null)}>
+            <button
+              type="button"
+              onMouseDown={keepFocus}
+              onClick={() => {
+                setDraft(null);
+                setError("");
+              }}
+              disabled={mic === "thinking"}
+            >
               امسح
             </button>
           </div>

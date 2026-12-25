@@ -9,6 +9,7 @@ import { LoadScreen } from "@/components/flowance/LoadScreen";
 import { Tour } from "@/components/flowance/Tour";
 import { Capture } from "@/components/flowance/Capture";
 import { Report } from "@/components/flowance/Report";
+import { Settings } from "@/components/flowance/Settings";
 import { Header } from "@/components/flowance/Header";
 import { BudgetCard } from "@/components/flowance/BudgetCard";
 import { BottomNav } from "@/components/flowance/BottomNav";
@@ -96,6 +97,7 @@ function FlowancePage() {
       <YearView />
       <SearchOverlay />
       <Report />
+      <Settings />
       <Capture />
       <Tour />
     </>
