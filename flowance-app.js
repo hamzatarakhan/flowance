@@ -1007,6 +1007,8 @@ function toggleTheme() {
   localStorage.setItem('ftheme_ar', document.documentElement.dataset.theme);
 }
 function updateThemeIcon(isDark) {
+  const top = getComputedStyle(document.documentElement).getPropertyValue('--top').trim();
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top); // the status bar, where the phone uses it
   const ico = document.getElementById('themeIco');
   if (!ico) return;
   if (isDark) ico.innerHTML=`<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>`;
@@ -1238,7 +1240,10 @@ function renderListView() {
   const catsToShow = _activeGroup === 'all' ? (S.cats_order || [])
     : (S.cats_order || []).filter(c => c.id === _activeGroup);
 
+  const month = dailyMonthItems();
   const cats = catsToShow.map(cat => ({
+    spent: month.filter(i => i.group === cat.id).reduce((a, i) => a + (+i.amount || 0), 0),
+    spentCount: month.filter(i => i.group === cat.id).length,
     id: cat.id,
     color: (CAT_COLORS[cat.colorIdx % CAT_COLORS.length] || CAT_COLORS[0]).color,
     label: S.labels?.[cat.id] || cat.name,
@@ -1644,7 +1649,11 @@ async function runVoiceExtraction(aiCall) {
     _voiceTranscriptDirty = false;
   }
   if (!transcript.trim()) throw new Error('لم يتم التعرف على أي كلام، حاول التسجيل مرة أخرى');
-  const prompt = 'You are an expert Arabic expense extractor. Extract EVERY single expense item mentioned in the spoken transcript below.\n\n'
+  return await aiCall(voicePrompt(transcript));
+}
+
+function voicePrompt(transcript) {
+  return 'You are an expert Arabic expense extractor. Extract EVERY single expense item mentioned in the spoken transcript below.\n\n'
     + 'RULES:\n'
     + '- Extract ALL items mentioned with a name and/or amount — miss nothing\n'
     + '- The "name" field: clean Arabic/English name only, no numbers, no symbols\n'
@@ -1653,7 +1662,6 @@ async function runVoiceExtraction(aiCall) {
     + '- Return ONLY valid JSON, no markdown, no explanation\n\n'
     + 'Format: {"items":[{"name":"...","amount":0.00}]}\n\n'
     + 'Transcript:\n' + transcript;
-  return await aiCall(prompt);
 }
 
 function openScanSheet(mode) {
@@ -3201,12 +3209,9 @@ async function boot() {
   // let the splash finish its animation (time since the page opened, so slow loads add nothing)
   await new Promise(r => setTimeout(r, Math.max(0, 2000 - performance.now())));
   const ls = document.getElementById('loadScreen');
-  if (S.onboarded) window.dispatchEvent(new Event('flowance:capture')); // under the splash, so home never flashes
+  window.dispatchEvent(new Event('flowance:capture')); // under the splash, so home never flashes
   ls.classList.add('hide');
-  setTimeout(() => {
-    ls.remove();
-    if (!S.onboarded) window.dispatchEvent(new Event('flowance:tour'));
-  }, 600);
+  setTimeout(() => ls.remove(), 600);
 }
 
 /* ════════════════════════════════════════
@@ -3228,6 +3233,7 @@ function finishOnboarding() {
 let _mode = 'monthly';
 
 function setMode(mode) {
+  window.dispatchEvent(new Event('flowance:report-close'));
   _mode = mode === 'daily' ? 'daily' : 'monthly';
   document.getElementById('modeTabMonthly')?.classList.toggle('on', _mode === 'monthly');
   document.getElementById('modeTabDaily')?.classList.toggle('on', _mode === 'daily');
@@ -3339,10 +3345,16 @@ function renderDaily() {
     date,
     label: dayLabel(date),
     isToday: date === tk,
-    items: byDate[date],
+    items: byDate[date].map(it => {
+      const c = (S.cats_order || []).find(c => c.id === it.group);
+      return { ...it, groupName: c ? groupName(c) : '', color: c ? CAT_COLORS[c.colorIdx % CAT_COLORS.length].color : '' };
+    }),
     total: byDate[date].reduce((a, r) => a + (+r.amount || 0), 0)
   }));
   window.FlowanceUI.dailyView(el, days, rangeTotal, items.length, _dailyRange, _DAILY_RANGE_LABELS[_dailyRange] || 'هذا الشهر');
+
+  renderListView(); // group cards carry their daily spends
+  window.dispatchEvent(new Event('flowance:changed'));
 
   // Today summary card (always today, regardless of filter)
   const todayItems = dailyItems().filter(it => it.date === tk);
@@ -3368,6 +3380,8 @@ function dailyAdd(name, amount, date) {
     amount: +amount || 0,
     date: date || todayKey()
   };
+  const guess = item.name && suggestGroup(item.name);
+  if (guess && !guess.startsWith('new:')) item.group = guess;
   dailyItems().push(item);
   DB.save(S);
   renderDaily();
@@ -3423,10 +3437,8 @@ function _qaGuessCat(name) {
 }
 
 /* Ask the user which group the new item belongs to (existing or brand new) */
-function _qaPickGroup(itemName, suggestedId, onPick) {
-  const cats = (S.cats_order || []).map(c => ({
-    id: c.id, name: S.labels?.[c.id] || c.name, colorIdx: c.colorIdx
-  }));
+function _qaPickGroup(itemName, suggestedId, onPick, cancelLabel = 'إلغاء') {
+  const cats = groupChoices().map(c => ({ id: c.key, name: c.name, color: c.color }));
   if (suggestedId) {
     const i = cats.findIndex(c => c.id === suggestedId);
     if (i > 0) cats.unshift(cats.splice(i, 1)[0]);
@@ -3442,7 +3454,7 @@ function _qaPickGroup(itemName, suggestedId, onPick) {
         <input class="qa-newgroup-inp" placeholder="اسم مجموعة جديدة" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--c-border,#2b2b45);background:transparent;color:inherit;font:inherit">
         <button class="confirm-yes qa-newgroup-go" style="white-space:nowrap">＋ إنشاء</button>
       </div>
-      <button class="confirm-no" style="margin-top:8px;width:100%">إلغاء</button>
+      <button class="confirm-no" style="margin-top:8px;width:100%">${cancelLabel}</button>
     </div>`;
 
   const list = overlay.querySelector('.move-cats-list');
@@ -3453,25 +3465,17 @@ function _qaPickGroup(itemName, suggestedId, onPick) {
     list.appendChild(p);
   }
   cats.forEach((cat, idx) => {
-    const pal = CAT_COLORS[cat.colorIdx % CAT_COLORS.length] || CAT_COLORS[0];
     const btn = document.createElement('button');
     btn.className = 'move-cat-option';
-    btn.innerHTML = `<span class="move-cat-dot" style="background:${pal.color}"></span>${esc(cat.name)}`
+    btn.innerHTML = `<span class="move-cat-dot" style="background:${cat.color || '#8a93a6'}"></span>${esc(cat.name)}`
       + (idx === 0 && suggestedId === cat.id ? '<span style="margin-inline-start:auto;font-size:11px;opacity:.7">مقترحة</span>' : '');
-    btn.onclick = () => { overlay.remove(); onPick(cat.id); };
+    btn.onclick = () => { overlay.remove(); onPick(resolveGroup(cat.id)); };
     list.appendChild(btn);
   });
 
   const inp = overlay.querySelector('.qa-newgroup-inp');
   const createNew = () => {
-    const nm = (inp.value || '').trim() || 'مجموعة جديدة';
-    const id = _id();
-    const colorIdx = (S.cats_order || []).length % CAT_COLORS.length;
-    if (!S.cats_order) S.cats_order = [];
-    S.cats_order.push({ id, name: nm, dec: 3, colorIdx });
-    S.cats[id] = [];
-    if (!S.labels) S.labels = {};
-    S.labels[id] = nm;
+    const id = makeGroup((inp.value || '').trim() || 'مجموعة جديدة');
     overlay.remove();
     onPick(id);
   };
@@ -3491,7 +3495,8 @@ function addExpense(rawName, rawAmount, due, monthly) {
   if (navigator.vibrate) navigator.vibrate(12);
 
   if (!due) {
-    dailyAdd(name, amount);
+    const added = dailyAdd(name, amount);
+    pickDailyGroup(added.id);
     const left = S.budget - grandTotal() - dailyMonthTotal();
     toast(`سجّلت "${name}"` + (S.budget > 0 ? ` · باقي معك ${f(left, 3)}` : ''), '#2DC9A2');
     return true;
@@ -3508,6 +3513,106 @@ function addExpense(rawName, rawAmount, due, monthly) {
     toast(`تمت إضافة "${name}" إلى ${label}`, '#2DC9A2');
   });
   return true;
+}
+
+/* ════════════════════════════════════════
+   Groups: daily spends go under the same groups as the bills
+   ════════════════════════════════════════ */
+const STARTER_GROUPS = [
+  ['أكل وشرب', /قهو|شاي|عصير|اكل|أكل|غدا|فطور|عشا|مطعم|شاورما|ساندويش|برجر|بيتزا|كنافه|كنافة/],
+  ['مواصلات', /بنزين|وقود|تكسي|باص|مواصلات|كريم|اوبر|أوبر/],
+  ['البيت', /خضار|خضرا|خبز|سوبر|بقال|مونة|لحم|دجاج|جاج/],
+];
+
+function groupName(c, labels) { return labels?.[c.id] || S.labels?.[c.id] || c.name; }
+
+// the user's groups, then the starters they don't have yet (key "new:name")
+function groupChoices() {
+  const mine = (S.cats_order || []).map(c => ({ key: c.id, name: groupName(c), color: CAT_COLORS[c.colorIdx % CAT_COLORS.length].color }));
+  const missing = STARTER_GROUPS.filter(([n]) => !mine.some(m => m.name === n)).map(([n]) => ({ key: 'new:' + n, name: n, color: '' }));
+  return [...mine, ...missing];
+}
+
+// last time's choice for this name, then what the word means, then a bill with a like name
+function suggestGroup(name) {
+  const ids = (S.cats_order || []).map(c => c.id);
+  const key = _billKey(name);
+  const last = [...dailyItems()].reverse().find(i => _billKey(i.name) === key && ids.includes(i.group));
+  if (last) return last.group;
+  const starter = STARTER_GROUPS.find(([, words]) => words.test(name))?.[0];
+  if (starter) return (S.cats_order || []).find(c => groupName(c) === starter)?.id || 'new:' + starter;
+  return _qaGuessCat(name);
+}
+
+function makeGroup(name) {
+  const id = _id();
+  if (!S.cats_order) S.cats_order = [];
+  S.cats_order.push({ id, name, dec: 3, colorIdx: S.cats_order.length % CAT_COLORS.length });
+  S.cats[id] = [];
+  if (!S.labels) S.labels = {};
+  S.labels[id] = name;
+  return id;
+}
+
+function resolveGroup(key) {
+  if (!String(key).startsWith('new:')) return key;
+  const name = key.slice(4);
+  return (S.cats_order || []).find(c => groupName(c) === name)?.id || makeGroup(name);
+}
+
+function setDailyGroup(itemId, key) {
+  const item = dailyItems().find(i => i.id === itemId);
+  if (!item) return null;
+  item.group = resolveGroup(key);
+  DB.save(S); render(); renderGroupTabs(); renderDaily();
+  return item.group;
+}
+
+function pickDailyGroup(itemId) {
+  const item = dailyItems().find(i => i.id === itemId);
+  if (item) _qaPickGroup(item.name || 'مصروف', item.group || suggestGroup(item.name), id => setDailyGroup(itemId, id), 'بدون تغيير');
+}
+
+/* ════════════════════════════════════════
+   "Where did it go": one month, by group
+   ════════════════════════════════════════ */
+async function reportMonths() {
+  const cur = S.month_key || currentMonthKey();
+  const saved = (await HISTORY_DB.listSnapshots()).map(s => s.key);
+  return [...new Set([cur, ...saved, ...dailyItems().map(i => String(i.date).slice(0, 7))])].sort().reverse();
+}
+
+async function monthReport(key) {
+  const current = key === (S.month_key || currentMonthKey());
+  const data = current ? S : (await HISTORY_DB.loadSnapshot(key)) || { cats_order: [], cats: {} };
+  const known = [...(data.cats_order || []), ...(S.cats_order || [])];
+  const groups = {};
+  let bills = 0, daily = 0, due = 0;
+  const add = (id, item) => {
+    const c = known.find(c => c.id === id);
+    const g = groups[c ? c.id : ''] ||= {
+      id: c ? c.id : '', name: c ? groupName(c, data.labels) : 'بدون مجموعة',
+      color: c ? CAT_COLORS[c.colorIdx % CAT_COLORS.length].color : '#8a93a6', total: 0, items: [],
+    };
+    g.total += item.amount;
+    g.items.push(item);
+  };
+  (data.cats_order || []).forEach(c => (data.cats[c.id] || []).forEach(r => {
+    const amount = +r.amount || 0;
+    if (!amount) return;
+    if (!r.paid) { due += amount; return; }
+    bills += amount;
+    add(c.id, { id: r.id, name: r.name, amount, bill: true, date: '' });
+  }));
+  dailyItems().filter(i => String(i.date).startsWith(key)).forEach(i => {
+    const amount = +i.amount || 0;
+    daily += amount;
+    add(i.group, { id: i.id, name: i.name || 'مصروف', amount, bill: false, date: i.date });
+  });
+  return {
+    key, current, label: monthKeyToLabel(key), budget: +data.budget || 0, bills, daily, due,
+    total: bills + daily, groups: Object.values(groups).sort((a, b) => b.total - a.total),
+  };
 }
 
 /* ════════════════════════════════════════
@@ -3552,8 +3657,9 @@ function captureSave(items) {
       return { name: bill.name, amount: +amount, bill: true,
         undo: () => { bill.paid = false; bill.amount = before; DB.save(S); render(); recalc(); } };
     }
+    const suggest = suggestGroup(name);
     const added = dailyAdd(name, amount);
-    return { name: added.name, amount: added.amount, bill: false,
+    return { id: added.id, name: added.name, amount: added.amount, bill: false, group: added.group || '', suggest,
       undo: () => {
         const list = dailyItems(), i = list.indexOf(added);
         if (i > -1) list.splice(i, 1);
@@ -3568,6 +3674,7 @@ function captureSummary() {
   const today = dailyItems().filter(i => i.date === todayKey()).reduce((sum, i) => sum + (+i.amount || 0), 0);
   return {
     today,
+    firstTime: !S.onboarded,
     left: S.budget > 0 ? S.budget - grandTotal() - dailyMonthTotal() : null,
     due: unpaidBills().slice(0, 3).map(({ item }) => ({ id: item.id, name: item.name, amount: +item.amount || 0 })),
   };
@@ -3579,7 +3686,48 @@ function _capStopLevel() {
   document.documentElement.style.removeProperty('--lvl');
 }
 
-async function captureRecordStart() {
+/* the phone's own dictation shows the words while you talk; without it we record and transcribe */
+const _speech = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+let _live = null, _noLive = false;
+
+function _liveStart(onText, onFail) {
+  const live = { done: '', now: '', stopped: false, broken: false, r: new (_speech())() };
+  live.text = () => (live.done + ' ' + live.now).replace(/\s+/g, ' ').trim();
+  const r = live.r;
+  r.lang = 'ar-JO';
+  r.continuous = true;
+  r.interimResults = true;
+  r.onresult = e => {
+    live.now = Array.from(e.results, result => result[0].transcript).join(' ');
+    onText(live.text());
+    const style = document.documentElement.style;
+    style.setProperty('--lvl', '0.8');
+    clearTimeout(_capLevel);
+    _capLevel = setTimeout(() => style.setProperty('--lvl', '0.1'), 250);
+  };
+  r.onerror = e => {
+    if (e.error === 'no-speech' || e.error === 'aborted' || live.stopped) return;
+    live.broken = true;
+    if (live.text()) return; // keep what we heard
+    live.stopped = true; _live = null; _noLive = true;
+    _capStopLevel();
+    onFail();
+  };
+  r.onend = () => {
+    if (live.stopped) return live.resolve?.();
+    if (live.broken) return;
+    // phones stop listening at a pause: keep what was said and carry on
+    live.done = live.text(); live.now = '';
+    try { r.start(); } catch (e) { live.broken = true; }
+  };
+  r.start();
+  _live = live;
+}
+
+async function captureRecordStart(onText, onFail) {
+  if (_speech() && !_noLive) {
+    try { _liveStart(onText, onFail); return true; } catch (e) { _noLive = true; }
+  }
   clearVoiceRecording();
   await toggleVoiceRecording();
   if (_voiceRecorder?.state !== 'recording') return false;
@@ -3596,18 +3744,33 @@ async function captureRecordStart() {
 
 function captureRecordCancel() {
   _capStopLevel();
+  if (_live) { _live.stopped = true; _live.r.abort(); _live = null; }
   clearVoiceRecording();
 }
 
-async function captureRecordStop() {
-  _capStopLevel();
+async function _capTranscript(onText) {
+  if (_live) {
+    const live = _live; _live = null;
+    live.stopped = true;
+    await new Promise(done => { live.resolve = done; live.r.stop(); setTimeout(done, 1500); });
+    if (!live.text()) { _noLive = true; throw new Error('ما وصلني كلام. اكبس الكرة واحكي كمان مرة'); }
+    return live.text();
+  }
   await stopVoiceRecording();
   if (!_voiceBlob) throw new Error('التسجيل قصير، جرّب كمان مرة');
+  const text = await transcribeVoice(_voiceBlob);
+  onText(text);
+  return text;
+}
+
+async function captureRecordStop(onText) {
+  _capStopLevel();
   try {
-    const raw = await runVoiceExtraction(prompt => aiRequest('/api/chat', {
+    const transcript = await _capTranscript(onText);
+    const raw = await aiRequest('/api/chat', {
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: [{ role: 'user', content: prompt }] })
-    }));
+      body: JSON.stringify({ messages: [{ role: 'user', content: voicePrompt(transcript) }] })
+    });
     const items = (JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] || '{}').items || [])
       .map(it => ({ name: it.name, amount: parseFloat(toWestern(String(it.amount))) }))
       .filter(it => it.amount > 0);
