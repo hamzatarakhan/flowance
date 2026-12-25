@@ -2,7 +2,7 @@ import type { SyntheticEvent } from "react";
 
 import * as data from "@/core/data";
 import * as ledger from "@/core/ledger";
-import { appStore } from "@/data/idb";
+import { appStore, chooseData, isDemo } from "@/data/idb";
 
 /**
  * Bridges the legacy inline `onclick="..."` handlers to React.
@@ -45,7 +45,12 @@ export async function bootFlowance() {
   if (booted) return;
   booted = true;
   // flowance-app.js calls these, so they have to be there before it loads
-  Object.assign(window, { FlowanceCore: { ...ledger, ...data }, FlowanceStore: appStore() });
+  await chooseData().catch(() => {});
+  Object.assign(window, {
+    FlowanceCore: { ...ledger, ...data },
+    FlowanceStore: appStore(),
+    FlowanceDemo: isDemo(),
+  });
 
   document.documentElement.setAttribute("dir", "rtl");
   document.documentElement.setAttribute("lang", "ar");

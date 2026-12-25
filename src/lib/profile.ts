@@ -9,7 +9,11 @@ const key = () => "flowance_profile" + (isDemo() ? "_demo" : "");
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
-  return () => void listeners.delete(listener);
+  window.addEventListener("flowance:data", listener); // the sample brings its own name
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("flowance:data", listener);
+  };
 };
 
 export function useProfile(): Profile {

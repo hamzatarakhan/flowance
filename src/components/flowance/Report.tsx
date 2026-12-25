@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/flowance/PageHeader";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState } from "react";
 
-import { reportLeft } from "@/core/ledger";
+import { monthLabel, reportLeft } from "@/core/ledger";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 type Item = { id: string; name: string; amount: number; bill: boolean; date: string };
@@ -26,7 +26,7 @@ const markTab = (open: boolean) => {
   document.getElementById("modeTabReport")?.classList.toggle("on", open);
   if (open)
     document
-      .querySelectorAll("#modeTabMonthly, #modeTabDaily")
+      .querySelectorAll("#modeTabMonthly, #modeTabDaily, #modeTabSettings")
       .forEach((t) => t.classList.remove("on"));
 };
 
@@ -71,7 +71,7 @@ export function Report() {
 
   return (
     <div className="report" role="region" aria-label="وين راحت مصاريك">
-      <PageHeader title="وين راحت؟" />
+      <PageHeader title="وين راحت؟" sub="راتبك على شو انصرف" />
 
       <div className="report-month">
         <button
@@ -82,7 +82,17 @@ export function Report() {
         >
           <ChevronRight />
         </button>
-        <b>{data.label}</b>
+        <select
+          aria-label="اختار الشهر"
+          value={months[at]}
+          onChange={(e) => setAt(months.indexOf(e.target.value))}
+        >
+          {months.map((key) => (
+            <option key={key} value={key}>
+              {monthLabel(key)}
+            </option>
+          ))}
+        </select>
         <button
           type="button"
           aria-label="الشهر اللي بعد"

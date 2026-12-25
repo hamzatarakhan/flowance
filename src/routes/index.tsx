@@ -8,6 +8,7 @@ import { registerFlowanceUI } from "@/lib/flowance-ui";
 import { LoadScreen } from "@/components/flowance/LoadScreen";
 import { Tour } from "@/components/flowance/Tour";
 import { Capture } from "@/components/flowance/Capture";
+import { Welcome } from "@/components/flowance/Welcome";
 import { Report } from "@/components/flowance/Report";
 import { Settings } from "@/components/flowance/Settings";
 import { Header } from "@/components/flowance/Header";
@@ -97,6 +98,7 @@ function FlowancePage() {
       <Settings />
       <Capture />
       <Tour />
+      <Welcome />
     </>
   );
 }

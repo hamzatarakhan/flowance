@@ -43,7 +43,7 @@ const STEPS: {
     action: { label: "ضيف هسه", run: () => (window as any).addCategory("needs") },
   },
   {
-    target: ".page-head .head-settings",
+    target: "#modeTabSettings",
     title: "الإعدادات",
     text: "بياناتك على هالجهاز بس. من الإعدادات احفظ نسخة احتياطية كل فترة. وفيها اسمك وصورتك، وبتقدر ترجع لهالشرح.",
   },

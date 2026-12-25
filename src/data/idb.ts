@@ -27,14 +27,39 @@ function table(database: string, name: string, keyPath: string) {
   };
 }
 
-export const isDemo = () => /[?&]demo\b/.test(location.search);
+// For trying the app before release: a phone with nothing on it opens on a year of sample data.
+// ponytail: set to false to release; phones then open empty and the sample only shows at /?demo.
+export const SAMPLE_DATA = true;
+const MODE = "flowance_mode"; // "demo" | "mine"
+const asked = () => /[?&]demo\b/.test(location.search);
+
+export const isDemo = () => asked() || (SAMPLE_DATA && localStorage.getItem(MODE) === "demo");
+
+/** Switch between the sample and the person's own data; each has its own databases. */
+export function showSample(on: boolean) {
+  localStorage.setItem(MODE, on ? "demo" : "mine");
+  location.href = location.pathname; // drops ?demo
+}
+
+/** First visit: the sample, unless this phone already holds someone's own data. */
+export async function chooseData() {
+  if (!SAMPLE_DATA || asked() || localStorage.getItem(MODE)) return;
+  const read = table("flowance_v6", "state", "id");
+  const saved = await read<Saved | undefined>("readonly", (s) => s.get("main"));
+  const used =
+    !!saved &&
+    (Number(saved.budget) > 0 ||
+      !!saved.daily?.length ||
+      Object.values(saved.cats ?? {}).some((c) => c.length));
+  localStorage.setItem(MODE, used ? "mine" : "demo");
+}
 
 let store: Store | undefined;
 
 /** The app's one store. /?demo has its own databases, so real data is never touched. */
 export function appStore(): Store {
   if (store) return store;
-  const suffix = isDemo() ? "_demo" : "";
+  const suffix = isDemo() ? "_demo2" : "";
   // Everyone started empty on 2026-12-25: the old databases are deleted. Never reuse these names.
   for (const old of [
     "flowance_v5",

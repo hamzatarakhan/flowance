@@ -1,4 +1,4 @@
-import { ChartColumn, House, ReceiptText } from "lucide-react";
+import { ChartColumn, House, ReceiptText, Settings } from "lucide-react";
 import { h } from "@/lib/flowance-runtime";
 
 // Outline icon when idle, filled when selected, like the iOS tab bar.
@@ -40,6 +40,15 @@ export function BottomNav() {
       >
         <ChartColumn className="ic-line" />
         وين راحت
+      </button>
+      <button
+        type="button"
+        className="nav-tab"
+        id="modeTabSettings"
+        onClick={() => window.dispatchEvent(new Event("flowance:settings"))}
+      >
+        <Settings className="ic-line" />
+        الإعدادات
       </button>
     </nav>
   );

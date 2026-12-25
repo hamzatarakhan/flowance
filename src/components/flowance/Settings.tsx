@@ -4,8 +4,10 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/flowance/Avatar";
 import { EraseAll } from "@/components/flowance/EraseAll";
 import { PageHeader } from "@/components/flowance/PageHeader";
+import { loginPreview } from "@/components/flowance/Welcome";
 import { money } from "@/core/ledger";
 import { pickBackup, saveBackup } from "@/data/backup-file";
+import { isDemo, SAMPLE_DATA, showSample } from "@/data/idb";
 import { useMonth } from "@/lib/month-store";
 import { saveProfile, squarePhoto, useProfile } from "@/lib/profile";
 
@@ -48,12 +50,29 @@ export function Settings() {
   const state = useMonth();
 
   useEffect(() => {
+    const tab = (on: boolean) =>
+      document.getElementById("modeTabSettings")?.classList.toggle("on", on);
+    const close = () => {
+      setOpen(false);
+      tab(false);
+    };
     const show = () => {
+      window.dispatchEvent(new Event("flowance:report-close"));
       setTheme(document.documentElement.dataset["theme"] ?? "dark");
       setOpen(true);
+      tab(true);
+      document
+        .querySelectorAll("#modeTabMonthly, #modeTabDaily")
+        .forEach((t) => t.classList.remove("on"));
     };
     window.addEventListener("flowance:settings", show);
-    return () => window.removeEventListener("flowance:settings", show);
+    window.addEventListener("flowance:report", close);
+    window.addEventListener("flowance:report-close", close);
+    return () => {
+      window.removeEventListener("flowance:settings", show);
+      window.removeEventListener("flowance:report", close);
+      window.removeEventListener("flowance:report-close", close);
+    };
   }, []);
 
   if (!open) return null;
@@ -63,96 +82,131 @@ export function Settings() {
     setTheme(next);
   };
 
-  return (
-    <div className="settings" role="dialog" aria-label="الإعدادات">
-      <PageHeader title="الإعدادات" onBack={() => setOpen(false)} />
+  const sample = isDemo();
 
-      <div className="set-profile">
-        <label aria-label="غيّر صورتك">
-          <Avatar profile={profile} />
-          <span>غيّر الصورة</span>
+  return (
+    <>
+      <div className="settings" role="region" aria-label="الإعدادات">
+        <PageHeader title="الإعدادات" sub="حسابك وبياناتك وشكل التطبيق" />
+
+        <div className="set-profile">
+          <label aria-label="غيّر صورتك">
+            <Avatar profile={profile} />
+            <span>غيّر الصورة</span>
+            <input
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                try {
+                  saveProfile({ ...profile, photo: await squarePhoto(file) });
+                } catch {
+                  w().toast("ما قدرت أقرأ الصورة", "var(--c-danger)");
+                }
+              }}
+            />
+          </label>
           <input
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (!file) return;
-              try {
-                saveProfile({ ...profile, photo: await squarePhoto(file) });
-              } catch {
-                w().toast("ما قدرت أقرأ الصورة", "var(--c-danger)");
-              }
+            className="add-name"
+            value={profile.name}
+            onChange={(e) => saveProfile({ ...profile, name: e.target.value.slice(0, 30) })}
+            placeholder="شو اسمك؟"
+            aria-label="اسمك"
+            enterKeyHint="done"
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+          />
+        </div>
+
+        {loginPreview() && (
+          <>
+            <h2>حسابك (معاينة)</h2>
+            <div className="set-group">
+              <Row
+                label="كيف بيشتغل التطبيق"
+                value="فيديو"
+                onClick={() => window.dispatchEvent(new Event("flowance:video"))}
+              />
+              <Row
+                label="تسجيل خروج"
+                value="حساب Google"
+                onClick={() => {
+                  w().setMode("monthly");
+                  window.dispatchEvent(new Event("flowance:welcome"));
+                }}
+              />
+            </div>
+          </>
+        )}
+
+        <h2>المصاري</h2>
+        <div className="set-group">
+          <Row
+            label="الراتب"
+            value={`${money(state?.budget ?? 0)} JOD`}
+            onClick={() => w().editBudget()}
+          />
+        </div>
+
+        <h2>المظهر</h2>
+        <div className="set-seg" role="group" aria-label="المظهر">
+          {[
+            ["light", "فاتح"],
+            ["dark", "غامق"],
+          ].map(([key, label]) => (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={theme === key}
+              onClick={() => pickTheme(key!)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {(SAMPLE_DATA || sample) && (
+          <>
+            <h2>للتجربة</h2>
+            <div className="set-group">
+              <Row
+                label={sample ? "ابدأ ببياناتي" : "اعرض بيانات سنة تجريبية"}
+                onClick={() => showSample(!sample)}
+              />
+            </div>
+          </>
+        )}
+
+        <h2>بياناتك</h2>
+        <div className="set-group">
+          <Row label="احفظ نسخة احتياطية" onClick={() => void saveBackup()} />
+          {!sample && <Row label="رجّع نسخة" onClick={pickBackup} />}
+          <Row label="تصدير Excel" onClick={() => w().exportCSV()} />
+          <Row label="تصدير PDF" onClick={() => w().exportPDF()} />
+        </div>
+        <p className="set-note">
+          بياناتك محفوظة على هالجهاز بس. الصوت والصورة والرسالة اللي بتسجّل منها بتروح لخدمة Google
+          عشان تنقرأ. الحساب والمزامنة لسا عم نبنيهم.
+        </p>
+
+        <h2>مساعدة</h2>
+        <div className="set-group">
+          <Row
+            label="كيف أستخدمه؟"
+            onClick={() => {
+              w().setMode("monthly");
+              window.dispatchEvent(new Event("flowance:tour"));
             }}
           />
-        </label>
-        <input
-          className="add-name"
-          value={profile.name}
-          onChange={(e) => saveProfile({ ...profile, name: e.target.value.slice(0, 30) })}
-          placeholder="شو اسمك؟"
-          aria-label="اسمك"
-          enterKeyHint="done"
-          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-        />
-      </div>
+        </div>
 
-      <h2>المصاري</h2>
-      <div className="set-group">
-        <Row
-          label="الراتب"
-          value={`${money(state?.budget ?? 0)} JOD`}
-          onClick={() => w().editBudget()}
-        />
+        <div className="set-group">
+          <Row label="امسح كل بياناتي" danger onClick={() => setErasing(true)} />
+        </div>
       </div>
-
-      <h2>المظهر</h2>
-      <div className="set-seg" role="group" aria-label="المظهر">
-        {[
-          ["light", "فاتح"],
-          ["dark", "غامق"],
-        ].map(([key, label]) => (
-          <button
-            type="button"
-            key={key}
-            aria-pressed={theme === key}
-            onClick={() => pickTheme(key!)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <h2>بياناتك</h2>
-      <div className="set-group">
-        <Row label="احفظ نسخة احتياطية" onClick={() => void saveBackup()} />
-        <Row label="رجّع نسخة" onClick={pickBackup} />
-        <Row label="تصدير Excel" onClick={() => w().exportCSV()} />
-        <Row label="تصدير PDF" onClick={() => w().exportPDF()} />
-      </div>
-      <p className="set-note">
-        بياناتك محفوظة على هالجهاز بس. الصوت والصورة والرسالة اللي بتسجّل منها بتروح لخدمة Google عشان
-        تنقرأ. الحساب والمزامنة لسا عم نبنيهم.
-      </p>
-
-      <h2>مساعدة</h2>
-      <div className="set-group">
-        <Row
-          label="كيف أستخدمه؟"
-          onClick={() => {
-            setOpen(false);
-            w().setMode("monthly");
-            window.dispatchEvent(new Event("flowance:tour"));
-          }}
-        />
-      </div>
-
-      <div className="set-group">
-        <Row label="امسح كل بياناتي" danger onClick={() => setErasing(true)} />
-      </div>
-
       {erasing && <EraseAll onClose={() => setErasing(false)} />}
-    </div>
+    </>
   );
 }

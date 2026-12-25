@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { dayKey, dayLabel, money, monthLabel } from "@/core/ledger";
@@ -132,6 +132,7 @@ function DailyRow({ item }: { item: DailyItem }) {
 
 const operations = (n: number) =>
   n === 1 ? "عملية وحدة" : n === 2 ? "عمليتين" : `${n} ${n <= 10 ? "عمليات" : "عملية"}`;
+const WEEKDAYS = ["أحد", "إثنين", "ثلاثا", "أربعا", "خميس", "جمعة", "سبت"];
 const short = (n: number) => money(n, Number.isInteger(n) ? 0 : 1);
 
 /** The month at a glance: a bar for every day. Tap or drag along the bars to open a day. */
@@ -157,7 +158,18 @@ export function DailyView({
     setPicked(focus.date);
   }, [focus]);
 
-  const months = [...new Set([thisMonth, ...items.map((i) => i.date.slice(0, 7))])].sort();
+  // every month from the first expense to now, so the calendar can never land outside the list
+  const first = items.reduce((a, i) => (i.date < a ? i.date : a), today).slice(0, 7);
+  const months: string[] = [];
+  for (
+    let d = new Date(+first.slice(0, 4), +first.slice(5) - 1, 1);
+    ;
+    d.setMonth(d.getMonth() + 1)
+  ) {
+    const key = dayKey(d).slice(0, 7);
+    if (key > thisMonth) break;
+    months.push(key);
+  }
   const at = months.indexOf(month);
   const current = month === thisMonth;
   const year = +month.slice(0, 4);
@@ -178,10 +190,15 @@ export function DailyView({
   const fallback = current ? (days[passed - 1]!.total ? today : (lastSpent ?? today)) : lastSpent;
   const day =
     days.find((d) => d.date === picked) ?? days.find((d) => d.date === fallback) ?? days[0]!;
-  const step = (by: number) => {
-    const next = days[days.indexOf(day) + by];
-    if (next && next.date <= today) setPicked(next.date);
-  };
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = strip.current;
+    const on = box?.querySelector('[aria-pressed="true"]');
+    if (!box || !on) return;
+    const a = box.getBoundingClientRect();
+    const b = on.getBoundingClientRect();
+    box.scrollLeft += b.left + b.width / 2 - (a.left + a.width / 2);
+  }, [day.date]);
 
   // day 1 is on the right
   const scrub = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -202,7 +219,13 @@ export function DailyView({
         >
           <ChevronRight />
         </button>
-        <b>{monthLabel(month)}</b>
+        <select aria-label="اختار الشهر" value={month} onChange={(e) => setMonth(e.target.value)}>
+          {months.map((key) => (
+            <option key={key} value={key}>
+              {monthLabel(key)}
+            </option>
+          ))}
+        </select>
         <button
           type="button"
           aria-label="الشهر اللي بعد"
@@ -281,40 +304,54 @@ export function DailyView({
         )}
       </div>
 
+      <div className="day-strip" ref={strip}>
+        {days
+          .filter((d) => d.date <= today)
+          .map((d) => (
+            <button
+              key={d.date}
+              type="button"
+              aria-pressed={d.date === day.date}
+              aria-label={dayLabel(d.date)}
+              onClick={() => setPicked(d.date)}
+            >
+              <small>{WEEKDAYS[new Date(year, m - 1, +d.date.slice(8)).getDay()]}</small>
+              <b>{+d.date.slice(8)}</b>
+              <i className={!d.total ? "" : line !== null && d.total > line ? "over" : "has"} />
+            </button>
+          ))}
+      </div>
+
       <div className="daily-day">
-        <div className="chart-day-head">
-          <button
-            type="button"
-            aria-label="اليوم اللي قبل"
-            disabled={day === days[0]}
-            onClick={() => step(-1)}
-          >
-            <ChevronRight />
-          </button>
-          <div>
-            <b>
-              {day.date === today ? "اليوم · " : ""}
-              {dayLabel(day.date)}
-            </b>
-            <span>
-              {day.total ? (
-                <>
-                  <bdi dir="ltr">{money(day.total)} JOD</bdi> · {operations(day.items.length)}
-                </>
-              ) : (
-                "ما صرفت إشي"
-              )}
-            </span>
-          </div>
-          <button
-            type="button"
-            aria-label="اليوم اللي بعد"
-            disabled={day.date >= today || day === days[days.length - 1]}
-            onClick={() => step(1)}
-          >
-            <ChevronLeft />
-          </button>
-        </div>
+        <label className="day-title">
+          <b>
+            {day.date === today ? "اليوم · " : ""}
+            {dayLabel(day.date)} ▾
+          </b>
+          <span>
+            {day.total ? (
+              <>
+                <bdi dir="ltr">{money(day.total)} JOD</bdi> · {operations(day.items.length)}
+              </>
+            ) : (
+              "ما صرفت إشي"
+            )}
+          </span>
+          <input
+            type="date"
+            aria-label="اختار تاريخ"
+            value={day.date}
+            min={`${first}-01`}
+            max={today}
+            onClick={(e) => e.currentTarget.showPicker?.()}
+            onChange={(e) => {
+              const date = e.target.value;
+              if (!date || date > today) return;
+              setMonth(date.slice(0, 7));
+              setPicked(date);
+            }}
+          />
+        </label>
         {day.items.map((item) => (
           <DailyRow key={item.id} item={item} />
         ))}
