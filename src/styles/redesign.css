@@ -195,7 +195,7 @@ body, .history-view, .search-overlay, .capture, .report { background: linear-gra
 .lv-actions > .lv-item-del, .lv-actions > .lv-cat-del { color: var(--c-danger) !important; }
 .lv-actions > .on { color: var(--brand) !important; }
 .lv-actions svg { width: 14px; height: 14px; flex: none; }
-.lv-add-cat-btn { display: none; } /* "مجموعة" shortcut and the empty state cover it */
+.lv-add-cat-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 52px; margin: 0; border: 1px dashed var(--border-hi); border-radius: 22px; background: transparent; color: var(--brand); font-size: 15px; font-weight: 700; cursor: pointer; } /* where the eye looks for "one more" */
 
 /* ── Daily ── */
 .daily-top, .daily-composer, .daily-item { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; }
