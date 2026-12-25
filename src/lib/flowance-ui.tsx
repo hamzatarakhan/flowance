@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createRoot, type Root } from "react-dom/client";
 import { ListView, type ListData } from "@/components/flowance/lv/ListView";
-import { DailyView, type DailyDay } from "@/components/flowance/lv/DailyView";
+import { DailyView } from "@/components/flowance/lv/DailyView";
 import { publish } from "@/lib/month-store";
 
 const roots = new WeakMap<Element, Root>();
@@ -31,18 +31,8 @@ export function registerFlowanceUI() {
     listView(el: Element, data: ListData) {
       renderSync(el, <ListView {...data} />);
     },
-    dailyView(
-      el: Element,
-      days: DailyDay[],
-      total: number,
-      count: number,
-      range = "month",
-      rangeLabel = "هذا الشهر",
-    ) {
-      renderSync(
-        el,
-        <DailyView days={days} total={total} count={count} range={range} rangeLabel={rangeLabel} />,
-      );
+    dailyView(el: Element, data: Parameters<typeof DailyView>[0]) {
+      renderSync(el, <DailyView {...data} />);
     },
   };
 }

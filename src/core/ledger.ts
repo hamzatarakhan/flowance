@@ -115,7 +115,9 @@ export function savingsToKeep(month: Month, spends: Spend[], key: string) {
 export function leftThisMonth(month: Month, spends: Spend[], key: string): number | null {
   const budget = Number(month.budget) || 0;
   if (budget <= 0) return null;
-  return budget - billTotals(month).total - spentIn(spends, key) - savingsToKeep(month, spends, key);
+  return (
+    budget - billTotals(month).total - spentIn(spends, key) - savingsToKeep(month, spends, key)
+  );
 }
 
 /** What can be spent per day, today included, until the month ends. */
@@ -123,6 +125,16 @@ export function dailyAllowance(left: number, today: Date) {
   const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
   const daysLeft = Math.max(1, lastDay - today.getDate() + 1);
   return { daysLeft, perDay: left / daysLeft };
+}
+
+/** The salary's share of one day: what the bills and the saving leave, spread over the month. Null with no salary. */
+export function dailyLimit(month: Month, key: string): number | null {
+  const budget = Number(month.budget) || 0;
+  if (budget <= 0) return null;
+  const free = budget - billTotals(month).total - savingsToKeep(month, [], key);
+  const year = +key.slice(0, 4);
+  const m = +key.slice(5);
+  return Math.max(0, free) / new Date(year, m, 0).getDate();
 }
 
 /** A month as the yearly view counts it. `spent` is that month's daily total. */
@@ -296,7 +308,20 @@ export const reportLeft = (
 
 // ── labels ──
 
-export const MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+export const MONTHS_AR = [
+  "يناير",
+  "فبراير",
+  "مارس",
+  "أبريل",
+  "مايو",
+  "يونيو",
+  "يوليو",
+  "أغسطس",
+  "سبتمبر",
+  "أكتوبر",
+  "نوفمبر",
+  "ديسمبر",
+];
 const DAYS_AR = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 
 /** "2026-12" → "ديسمبر 2026" */
@@ -312,7 +337,10 @@ export function dayLabel(key: string) {
 }
 
 export const money = (n: number, decimals = 3) =>
-  (Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  (Number(n) || 0).toLocaleString("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
 
 // ── the home screen ──
 

@@ -19,6 +19,7 @@ import {
   yearTotals,
   type Month,
   type Spend,
+  dailyLimit,
 } from "./ledger.ts";
 
 const month: Month = {
@@ -110,7 +111,11 @@ test("sections take their share, hold bills and spends, and keep saving aside", 
   const spends = [{ id: "s", name: "قهوة", amount: 2, date: "2026-12-26", group: "f" }];
   assert.deepEqual(
     sectionSummary(home, spends, "2026-12").map((s) => [s.id, s.amount, s.used]),
-    [["needs", 400, 220], ["wants", 240, 2], ["save", 160, 100]],
+    [
+      ["needs", 400, 220],
+      ["wants", 240, 2],
+      ["save", 160, 100],
+    ],
   );
   // 800 - 320 bills - 2 spent - 60 still to save
   assert.equal(leftThisMonth(home, spends, "2026-12"), 418);
@@ -133,4 +138,15 @@ test("pace compares what was spent with what was free, not with the bills", () =
   assert.equal(paceOf(home, day(200), new Date(2026, 11, 2)), "fast");
   assert.equal(paceOf(home, day(500), new Date(2026, 11, 2)), "over");
   assert.equal(paceOf({ ...home, budget: 0 }, day(1), new Date(2026, 11, 2)), null);
+});
+
+test("dailyLimit: salary less the bills, over the days of the month", () => {
+  const month = {
+    budget: 800,
+    cats_order: [{ id: "home", name: "البيت" }],
+    cats: { home: [{ id: "r", name: "إيجار", amount: 180, paid: false, recurring: true }] },
+  };
+  assert.equal(dailyLimit(month, "2026-12"), 620 / 31);
+  assert.equal(dailyLimit({ ...month, budget: 0 }, "2026-12"), null);
+  assert.equal(dailyLimit({ ...month, budget: 100 }, "2026-12"), 0);
 });

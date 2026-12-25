@@ -692,3 +692,32 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .budget-of { margin: 8px 0 0; font-size: 12.5px; color: rgba(255,255,255,0.86); font-variant-numeric: tabular-nums; }
 .home-sec-head span.over { color: var(--c-danger); font-weight: 700; }
 @media (max-width: 420px) { .summary-card .budget-hero-num { font-size: min(42px, 10.5vw); } } /* a long amount still fits */
+/* my expenses: the month as one bar per day, the picked day under it */
+.daily-area > .report-month { margin-bottom: 12px; }
+.chart-card { margin-bottom: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 20px; background: var(--bg-card); }
+.chart-label { display: block; font-size: 13px; color: var(--t-mid); }
+.chart-total { display: block; font-size: 32px; line-height: 1.3; color: var(--t-hi); font-variant-numeric: tabular-nums; }
+.chart-total small { font-size: 14px; color: var(--t-mid); }
+.chart-stats { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--t-mid); }
+.chart-stats b { color: var(--t-hi); font-variant-numeric: tabular-nums; }
+.chart-plot { position: relative; display: flex; align-items: stretch; height: 150px; margin-top: 16px; border-bottom: 1px solid var(--border); touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: pointer; }
+.chart-day { flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; border: 0; background: none; cursor: pointer; }
+.chart-day i { display: block; width: 100%; max-width: 14px; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--brand-solid) 55%, transparent); }
+.chart-day.over i { background: color-mix(in srgb, var(--c-danger) 60%, transparent); }
+.chart-day.on { background: var(--brand-tint); border-radius: 6px 6px 0 0; }
+.chart-day.on i { background: var(--brand-solid); }
+.chart-day.on.over i { background: var(--c-danger); }
+.chart-day:disabled { cursor: default; }
+.chart-limit { position: absolute; inset-inline: 0; border-top: 1px dashed var(--t-low); pointer-events: none; }
+.chart-axis { display: flex; margin-top: 4px; font-size: 11px; color: var(--t-mid); }
+.chart-axis span { flex: 1; min-width: 0; display: flex; justify-content: center; white-space: nowrap; }
+.chart-note { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 13px; color: var(--t-hi); }
+.chart-note i { width: 10px; height: 10px; border-radius: 3px; background: var(--c-danger); }
+.chart-key { margin-inline-start: auto; font-size: 12px; color: var(--t-mid); }
+.chart-day-head { display: flex; align-items: center; gap: 8px; padding: 10px 0; text-align: center; }
+.chart-day-head div { flex: 1; min-width: 0; }
+.chart-day-head b { display: block; font-size: 15px; color: var(--t-hi); }
+.chart-day-head span { display: block; font-size: 13px; color: var(--t-mid); font-variant-numeric: tabular-nums; }
+.chart-day-head button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--brand-tint); color: var(--brand); cursor: pointer; }
+.chart-day-head button:disabled { opacity: 0.3; }
+.chart-day-head svg { width: 20px; height: 20px; }
