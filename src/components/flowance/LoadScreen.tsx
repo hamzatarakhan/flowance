@@ -1,17 +1,12 @@
 export function LoadScreen() {
   return (
     <div id="loadScreen">
-      <div className="load-logo">
-        <svg viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
-          <polyline points="16 7 22 7 22 13" />
-        </svg>
-      </div>
-      <div className="load-dots">
-        <div className="load-dot"></div>
-        <div className="load-dot"></div>
-        <div className="load-dot"></div>
-      </div>
+      <svg className="sp-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path pathLength="1" d="M8 46 24 30l9 9 23-23" />
+        <path pathLength="1" d="M41 16h15v15" />
+      </svg>
+      <span className="sp-name" dir="ltr">Flowance</span>
+      <span className="sp-tag">أموالك، بوضوح</span>
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { h } from "@/lib/flowance-runtime";
 
+const tour = () => window.dispatchEvent(new Event("flowance:tour"));
+
 export function Header() {
   const [menu, setMenu] = useState(false);
 
@@ -40,6 +42,12 @@ export function Header() {
           </svg>
         </button>
 
+        <button className="icon-btn" onClick={tour} title="كيف أستخدمه؟" aria-label="جولة تعريفية">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3" /><line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+        </button>
+
         <div className="more-wrap">
           <button
             className={"icon-btn" + (menu ? " on" : "")}
@@ -55,6 +63,12 @@ export function Header() {
 
           {menu && (
             <div className="more-menu" role="menu">
+              <button className="more-item" role="menuitem" onClick={tour}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10" /><path d="M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3" /><line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+                جولة تعريفية
+              </button>
               <button className="more-item" role="menuitem" onClick={h(`exportCSV()`)}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
