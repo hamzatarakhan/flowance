@@ -2063,7 +2063,7 @@ function onSearchInput(val) {
 
 function jumpToItem(itemId, catId) {
   closeSearch();
-  if (catId==='daily') { setDailyRange('all'); setMode('daily'); return; }
+  if (catId==='daily') { const hit = dailyItems().find(r => r.id === itemId); _dailyFocus = hit ? { date: hit.date } : null; setMode('daily'); return; }
   setMode('monthly');
   // open the group the item sits in
   document.querySelector(`.lv-cat[data-catid="${catId}"] .lv-cat-text[aria-expanded="false"]`)?.click();
@@ -2201,94 +2201,20 @@ function dailyMonthTotal() {
   return dailyTotalFor(currentMonthKey());
 }
 
-let _dailyRange = (() => { try { return localStorage.getItem('flowance_daily_range') || 'month'; } catch(e){ return 'month'; } })();
-
-const _DAILY_RANGE_LABELS = {
-  today: 'اليوم', week: 'هذا الأسبوع', month: 'هذا الشهر',
-  last30: 'آخر ٣٠ يوم', year: 'هذه السنة', all: 'كل الفترات'
-};
-
-function setDailyRange(k) {
-  _dailyRange = k;
-  try { localStorage.setItem('flowance_daily_range', k); } catch(e) {}
-  renderDaily();
-}
-window.setDailyRange = setDailyRange;
-
-function _dailyRangeItems() {
-  const all = dailyItems();
-  const now = new Date();
-  const key = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  if (_dailyRange === 'all') return all.slice();
-  if (_dailyRange === 'today') { const tk = todayKey(); return all.filter(it => it.date === tk); }
-  if (_dailyRange === 'year')  { const y = String(now.getFullYear()); return all.filter(it => String(it.date||'').startsWith(y)); }
-  if (_dailyRange === 'month') return dailyMonthItems();
-  let from;
-  if (_dailyRange === 'week') {
-    from = new Date(now); from.setDate(now.getDate() - ((now.getDay() + 1) % 7)); // week starts Saturday
-  } else { // last30
-    from = new Date(now); from.setDate(now.getDate() - 29);
-  }
-  const fk = key(from);
-  return all.filter(it => String(it.date||'') >= fk && String(it.date||'') <= key(now));
-}
-
+let _dailyFocus = null; // the day the search jumped to
 function renderDaily() {
   recalc(); // daily expenses count against the monthly budget
   const el = document.getElementById('dailyArea');
   if (!el || !window.FlowanceUI) return;
-  const items = _dailyRangeItems();
-  const rangeTotal = items.reduce((a, r) => a + (+r.amount || 0), 0);
-
-  const byDate = {};
-  items.forEach(it => { (byDate[it.date] = byDate[it.date] || []).push(it); });
-  const tk = todayKey();
-  const days = Object.keys(byDate).sort().reverse().map(date => ({
-    date,
-    label: dayLabel(date),
-    isToday: date === tk,
-    items: byDate[date].map(it => {
-      const c = (S.cats_order || []).find(c => c.id === it.group);
-      return { ...it, groupName: c ? groupName(c) : '', color: c ? CAT_COLORS[c.colorIdx % CAT_COLORS.length].color : '' };
-    }),
-    total: byDate[date].reduce((a, r) => a + (+r.amount || 0), 0)
-  }));
-  window.FlowanceUI.dailyView(el, days, rangeTotal, items.length, _dailyRange, _DAILY_RANGE_LABELS[_dailyRange] || 'هذا الشهر');
+  const items = dailyItems().map(it => {
+    const c = (S.cats_order || []).find(c => c.id === it.group);
+    return { ...it, groupName: c ? groupName(c) : '', color: c ? CAT_COLORS[c.colorIdx % CAT_COLORS.length].color : '' };
+  });
+  window.FlowanceUI.dailyView(el, { items, limit: FlowanceCore.dailyLimit(S, currentMonthKey()), focus: _dailyFocus });
 
   renderListView(); // group cards carry their daily spends
   window.dispatchEvent(new Event('flowance:changed'));
 }
-
-function dailyAdd(name, amount, date) {
-  const item = {
-    id: _id(),
-    name: name || '',
-    amount: +amount || 0,
-    date: date || todayKey()
-  };
-  const guess = item.name && suggestGroup(item.name);
-  if (guess && !guess.startsWith('new:')) item.group = guess;
-  dailyItems().push(item);
-  DB.save(S);
-  renderDaily();
-  setTimeout(() => {
-    const wrap = document.getElementById('dailyArea');
-    const inp = wrap?.querySelector('.daily-item input.daily-item-name');
-    if (inp && !item.name) { inp.focus(); inp.select?.(); }
-  }, 30);
-  return item;
-}
-
-function dailyUpdate(id, field, value) {
-  const it = dailyItems().find(r => r.id === id);
-  if (!it) return;
-  if (field === 'name') it.name = String(value || '').trim();
-  else if (field === 'amount') { const v = parseFloat(toWestern(String(value))); it.amount = isNaN(v) ? 0 : v; }
-  else if (field === 'date') { if (value) it.date = value; }
-  DB.save(S);
-  renderDaily();
-}
-
 function dailyDelete(id) {
   const arr = dailyItems();
   const idx = arr.findIndex(r => r.id === id);
