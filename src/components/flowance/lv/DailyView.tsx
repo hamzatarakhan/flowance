@@ -26,7 +26,7 @@ function DailyRow({ item }: { item: DailyItem }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className={"daily-item" + (open ? " open" : "")}>
+    <div className={"daily-item" + (open ? " open" : "")} data-id={item.id}>
       <span className="daily-item-tile" aria-hidden="true">
         <svg
           viewBox="0 0 24 24"

@@ -570,3 +570,8 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .daily-group.empty { color: var(--brand); }
 .lv-spent { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 12px 14px; border: 0; background: none; font: 600 13px 'IBM Plex Sans Arabic', sans-serif; color: var(--t-mid); cursor: pointer; }
 .lv-spent b { color: var(--t-hi); }
+
+/* swipe to delete */
+.lv-item, .lv-cat-head, .daily-item, .recent-row { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.daily-item input { -webkit-user-select: text; user-select: text; }
+.swipe-del { position: fixed; z-index: 40; overflow: hidden; white-space: nowrap; padding: 0; border: none; border-radius: 16px; background: color-mix(in srgb, var(--c-danger) 14%, var(--bg)); color: var(--c-danger); font: inherit; font-size: 15px; font-weight: 700; }
