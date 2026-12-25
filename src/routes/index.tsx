@@ -3,26 +3,21 @@ import { useEffect } from "react";
 
 import "@/styles/flowance.css";
 import "@/styles/redesign.css";
-import { bootFlowance, h } from "@/lib/flowance-runtime";
+import { bootFlowance } from "@/lib/flowance-runtime";
 import { registerFlowanceUI } from "@/lib/flowance-ui";
 import { LoadScreen } from "@/components/flowance/LoadScreen";
 import { Tour } from "@/components/flowance/Tour";
 import { Capture } from "@/components/flowance/Capture";
 import { Report } from "@/components/flowance/Report";
 import { Header } from "@/components/flowance/Header";
-import { HeroCard } from "@/components/flowance/HeroCard";
-import { MonthBar } from "@/components/flowance/MonthBar";
-import { StatsGrid } from "@/components/flowance/StatsGrid";
 import { BudgetCard } from "@/components/flowance/BudgetCard";
-import { InsightsCard } from "@/components/flowance/InsightsCard";
 import { BottomNav } from "@/components/flowance/BottomNav";
 import { QuickActions } from "@/components/flowance/QuickActions";
 import { DailyArea } from "@/components/flowance/DailyArea";
-import { TodayCard } from "@/components/flowance/TodayCard";
+import { Recent } from "@/components/flowance/Recent";
 
 import { GroupTabsBar } from "@/components/flowance/GroupTabsBar";
 import { ListViewArea } from "@/components/flowance/ListViewArea";
-import { Panels } from "@/components/flowance/Panels";
 import { QuickAdd } from "@/components/flowance/QuickAdd";
 import { StickyBar } from "@/components/flowance/StickyBar";
 import { Toasts } from "@/components/flowance/Toasts";
@@ -76,22 +71,11 @@ function FlowancePage() {
             <Header />
             <div className="summary-card">
               <BudgetCard />
-              <TodayCard />
               <StickyBar />
             </div>
           </div>
           <QuickActions />
-          {/* filled by renderRecent() */}
-          <button
-            type="button"
-            className="recent"
-            id="recent"
-            hidden
-            onClick={h(`setMode('daily')`)}
-          />
-          <HeroCard />
-          <MonthBar />
-          {/* <StatsGrid /> hidden for now */}
+          <Recent />
           <div className="control-stack">
             <div className="sec-head">
               <h2 className="sec-title">مجموعاتي</h2>
@@ -99,9 +83,7 @@ function FlowancePage() {
             <GroupTabsBar />
           </div>
           <ListViewArea />
-          <Panels />
           <DailyArea />
-          <InsightsCard />
         </div>
         <BottomNav />
       </div>

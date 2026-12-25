@@ -92,9 +92,7 @@ body, .history-view, .search-overlay, .capture, .report { background: linear-gra
 .summary-card .track { background: rgba(255,255,255,0.24); height: 6px; border-radius: 99px; }
 .summary-card .track > div { height: 6px !important; }
 .summary-card .fill { background: #fff !important; height: 6px; }
-.summary-card .fill-paid { display: none; }
-.summary-card:has(.budget-remain.over) .fill { background: #ffb4b4 !important; }
-.summary-card .budget-foot { display: none; } /* the big number and the tiles already say it */
+.summary-card .fill.over { background: #ffb4b4 !important; }
 .summary-card input { color: #fff !important; background: rgba(255,255,255,0.18) !important; border-color: rgba(255,255,255,0.6) !important; }
 /* three tiles inside the card */
 .app .summary-card .sticky-bar {
@@ -141,7 +139,7 @@ body, .history-view, .search-overlay, .capture, .report { background: linear-gra
 .gtab.on, .gtab.on-all, .daily-range.on { background: var(--seg-on); border: none; color: var(--t-hi); }
 
 /* ── Group card: tinted, with a white list inside ── */
-#listViewArea { margin: 0; padding-bottom: 0; }
+#listViewArea { display: block; margin: 0; padding-bottom: 0; } /* flowance.css hides it */
 .lv-cat {
   margin-bottom: 16px; padding: 6px; border-radius: 24px; overflow: visible;
   background: color-mix(in srgb, var(--cat-color, #4f7bf0) 7%, var(--bg));

@@ -235,3 +235,49 @@ export function suggestGroup(name: string, now: Month, spends: Spend[]): string 
 /** What is left in a month's report. Owed bills only count while the month is still running. */
 export const reportLeft = (r: { budget: number; total: number; due: number }, running: boolean) =>
   r.budget - r.total - (running ? r.due : 0);
+
+// ── labels ──
+
+export const MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+const DAYS_AR = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+
+/** "2026-12" → "ديسمبر 2026" */
+export function monthLabel(key: string) {
+  const [y, m] = key.split("-").map(Number);
+  return `${MONTHS_AR[(m ?? 1) - 1]} ${y}`;
+}
+
+/** "2026-12-25" → "الجمعة 25 ديسمبر" */
+export function dayLabel(key: string) {
+  const [y = 0, m = 1, d = 1] = key.split("-").map(Number);
+  return `${DAYS_AR[new Date(y, m - 1, d).getDay()]} ${d} ${MONTHS_AR[m - 1]}`;
+}
+
+export const money = (n: number, decimals = 3) =>
+  (Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+
+// ── the home screen ──
+
+/** Everything the home screen shows, from one month and its daily spends. */
+export function homeSummary(month: Month, spends: Spend[], now: Date) {
+  const { total, paid } = billTotals(month);
+  const budget = Number(month.budget) || 0;
+  const thisMonth = spentIn(spends, monthKey(now));
+  const spent = total + thisMonth;
+  return {
+    budget,
+    spent,
+    /** Null until there is a salary. */
+    left: leftThisMonth(month, spends, monthKey(now)),
+    owed: Math.max(0, total - paid),
+    today: spentIn(spends, dayKey(now)),
+    paidOut: paid + thisMonth,
+    usedPercent: budget > 0 ? Math.min(100, (spent / budget) * 100) : 0,
+    /** The last three spends; on the same day the later entry comes first. */
+    recent: spends
+      .map((s, i) => [s, i] as const)
+      .sort((a, b) => String(b[0].date).localeCompare(String(a[0].date)) || b[1] - a[1])
+      .slice(0, 3)
+      .map(([s]) => s),
+  };
+}

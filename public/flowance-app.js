@@ -75,7 +75,6 @@ const CAT_COLORS = [
   { color:'#38BDF8', dim:'rgba(56,189,248,0.10)'  },
 ];
 
-
 let S = null;
 
 /* ════════════════════════════════════════
@@ -83,7 +82,6 @@ let S = null;
    ════════════════════════════════════════ */
 function f(n, d) { return (+n||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}); }
 function fJOD(n) { return f(n,3)+' JOD'; }
-function fUSD(n) { return f(n,2)+' USD'; }
 function esc(s)  { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
 /* ════════════════════════════════════════
@@ -91,375 +89,29 @@ function esc(s)  { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').r
    ════════════════════════════════════════ */
 function sub(id)       { return FlowanceCore.sum(S.cats[id]); }
 function subPaid(id)   { return FlowanceCore.sum((S.cats[id]||[]).filter(r=>r.paid)); }
-function catIds()      { return (S.cats_order||[]).map(c=>c.id); }
 function grandTotal()  { return FlowanceCore.billTotals(S).total; }
 function grandPaid()   { return FlowanceCore.billTotals(S).paid; }
 function paidCount()   { return FlowanceCore.billTotals(S).paidCount; }
-function totalCount()  { return FlowanceCore.billTotals(S).count; }
 function miscTotal()   { return sub('misc'); }
-
-function updateInsights() {
-  const card = document.getElementById('insightsCard');
-  const total = grandTotal();
-  if (total <= 0) { card.style.display = 'none'; return; }
-  card.style.display = '';
-
-  // Build category segments
-  const segments = [];
-  (S.cats_order || []).forEach(cat => {
-    const amt = sub(cat.id);
-    if (amt > 0) segments.push({
-      name: S.labels?.[cat.id] || cat.name,
-      amount: amt,
-      color: CAT_COLORS[cat.colorIdx % CAT_COLORS.length]?.color || '#888'
-    });
-  });
-  segments.sort((a, b) => b.amount - a.amount);
-
-
-  // Donut SVG
-  const R = 36, CX = 50, CY = 50, C = 2 * Math.PI * R;
-  const GAP = segments.length > 1 ? 2 : 0;
-  let cumulative = 0;
-  const arcs = segments.map(seg => {
-    const arcLen = Math.max(0, (seg.amount / total) * C - GAP);
-    const offset = cumulative;
-    cumulative += (seg.amount / total) * C;
-    return `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="${seg.color}"
-      stroke-width="13" stroke-dasharray="${arcLen} ${C}"
-      stroke-dashoffset="${-offset}" stroke-linecap="butt"/>`;
-  });
-  document.getElementById('donutSvg').innerHTML =
-    `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="var(--border)" stroke-width="13"/>${arcs.join('')}`;
-
-  // Center: total amount
-  document.getElementById('donutPct').textContent = f(total, 0);
-  document.getElementById('donutLbl').textContent = 'JOD';
-
-  // Top category
-  const top = segments[0];
-  document.getElementById('insTopCat').textContent = top.name;
-  document.getElementById('insTopCatPct').textContent =
-    f(top.amount, 3) + ' JOD  ·  ' + ((top.amount / total) * 100).toFixed(1) + '%';
-
-  // Biggest single item
-  let biggest = null;
-  [...(S.cats_order || []).map(c => c.id)].forEach(id => {
-    (S.cats[id] || []).forEach(item => {
-      if (!biggest || (+item.amount || 0) > biggest.amount)
-        biggest = { name: item.name, amount: +item.amount || 0 };
-    });
-  });
-  if (biggest && biggest.amount > 0) {
-    document.getElementById('insBigItem').textContent = biggest.name;
-    document.getElementById('insBigAmt').textContent = f(biggest.amount, 3) + ' JOD';
-  }
-
-  // Paid ratio bar
-  const pc = paidCount(), tc = totalCount();
-  const upc = tc - pc;
-  document.getElementById('insPaidFill').style.width = (tc > 0 ? (pc / tc) * 100 : 0) + '%';
-  document.getElementById('insPaidLbl').textContent = pc + ' بند مدفوع';
-  document.getElementById('insUnpaidLbl').textContent = upc + ' بند متبقي';
-
-  // Legend with amounts + percentages
-  const legend = document.getElementById('insLegend');
-  legend.innerHTML = segments.map(s =>
-    `<div class="ins-legend-item">
-      <div class="ins-legend-dot" style="background:${s.color}"></div>
-      <div class="ins-legend-text">
-        <span class="ins-legend-name">${s.name}</span>
-        <span class="ins-legend-meta">${f(s.amount,0)} JOD · ${((s.amount/total)*100).toFixed(1)}%</span>
-      </div>
-    </div>`
-  ).join('');
-  // Hide the "show all" toggle when everything already fits (≤3 categories)
-  const insCard = document.getElementById('insightsCard');
-  if (insCard) insCard.classList.toggle('few-cats', segments.length <= 3);
-
-}
 
 /* ════════════════════════════════════════
    Number Counter Animation
    ════════════════════════════════════════ */
-const _vals = {};
-function animTo(id, toVal, dec, prefix='', suffix='') {
-  const el = document.getElementById(id);
-  if (!el) return;
-  const fromVal = _vals[id] !== undefined ? _vals[id] : 0;
-  _vals[id] = toVal;
-  if (fromVal === toVal) { el.textContent = prefix + f(toVal, dec) + suffix; return; }
-
-  const dur = 450, start = performance.now();
-  const from = fromVal;
-  const tick = (now) => {
-    const p = Math.min((now - start) / dur, 1);
-    const e = 1 - Math.pow(1 - p, 3);
-    const cur = from + (toVal - from) * e;
-    el.textContent = prefix + f(cur, dec) + suffix;
-    if (p < 1) requestAnimationFrame(tick);
-    else el.textContent = prefix + f(toVal, dec) + suffix;
-  };
-  requestAnimationFrame(tick);
-
-  el.classList.remove('popping'); requestAnimationFrame(() => el.classList.add('popping'));
-}
 
 /* ════════════════════════════════════════
    Render
    ════════════════════════════════════════ */
-let _sortables = [];
-function destroySortables() { _sortables.forEach(s => { try { s.destroy(); } catch(e){} }); _sortables = []; }
-
-function initSortables() {
-  if (typeof Sortable === 'undefined') return;
-  destroySortables();
-
-  const mainBody = document.getElementById('mainBody');
-  if (mainBody) {
-    _sortables.push(Sortable.create(mainBody, {
-      animation: 200,
-      handle: '.cat-drag-handle',
-      ghostClass: 'sort-ghost',
-      chosenClass: 'sort-chosen',
-      dragClass: 'sort-drag',
-      onEnd(evt) {
-        if (evt.oldIndex === evt.newIndex) return;
-        const moved = S.cats_order.splice(evt.oldIndex, 1)[0];
-        S.cats_order.splice(evt.newIndex, 0, moved);
-        DB.save(S);
-        renderListView(); initLvSortables();
-      }
-    }));
-  }
-
-  (S.cats_order||[]).forEach(cat => {
-    const el = document.getElementById('rows-'+cat.id);
-    if (!el) return;
-    _sortables.push(Sortable.create(el, {
-      animation: 200,
-      handle: '.drag-handle',
-      ghostClass: 'sort-ghost',
-      chosenClass: 'sort-chosen',
-      dragClass: 'sort-drag',
-      onEnd(evt) {
-        if (evt.oldIndex === evt.newIndex) return;
-        const arr = S.cats[cat.id];
-        const moved = arr.splice(evt.oldIndex, 1)[0];
-        arr.splice(evt.newIndex, 0, moved);
-        DB.save(S); recalc();
-        const lvWrap = document.querySelector(`#listViewArea .lv-cat[data-catid="${cat.id}"] .lv-items-wrap`);
-        if (lvWrap) {
-          const allItems = [...lvWrap.querySelectorAll('.lv-item')];
-          const movedEl = allItems[evt.oldIndex];
-          if (movedEl) {
-            movedEl.remove();
-            allItems.splice(evt.oldIndex, 1);
-            const ref = allItems[evt.newIndex] || null;
-            if (ref) lvWrap.insertBefore(movedEl, ref); else lvWrap.appendChild(movedEl);
-          }
-        }
-      }
-    }));
-  });
-
-  const miscEl = document.getElementById('rows-misc');
-  if (miscEl) {
-    _sortables.push(Sortable.create(miscEl, {
-      animation: 200,
-      handle: '.drag-handle',
-      ghostClass: 'sort-ghost',
-      chosenClass: 'sort-chosen',
-      dragClass: 'sort-drag',
-      onEnd(evt) {
-        if (evt.oldIndex === evt.newIndex) return;
-        const arr = S.cats.misc;
-        const moved = arr.splice(evt.oldIndex, 1)[0];
-        arr.splice(evt.newIndex, 0, moved);
-        DB.save(S); recalc();
-      }
-    }));
-  }
-}
 
 function render() {
-  renderMain();
-  renderMisc();
   recalc();
   renderListView();
-  if (_viewMode === 'list') {
-    document.getElementById('panelsArea').style.display = 'none';
-    document.getElementById('listViewArea').style.display = 'block';
-    renderGroupTabs();
-    requestAnimationFrame(initLvSortables);
-  } else {
-    document.getElementById('panelsArea').style.display = 'block';
-    document.getElementById('listViewArea').style.display = 'none';
-    filterGroup(_activeGroup);
-    initSortables();
-    requestAnimationFrame(initLvSortables);
-  }
-}
-
-function renderMain() {
-  const body = document.getElementById('mainBody');
-  body.innerHTML = '';
-  (S.cats_order||[]).forEach((cat) => {
-    const pal   = CAT_COLORS[cat.colorIdx % CAT_COLORS.length] || CAT_COLORS[0];
-    const label = S.labels?.[cat.id] || cat.name;
-    const items = S.cats[cat.id] || [];
-    const count = items.length;
-    const countTxt = count === 0 ? 'لا يوجد بنود' : count + ' ' + (count === 1 ? 'بند' : 'بنود');
-    const sec = document.createElement('div');
-    sec.className = 'cat-section collapsed'; sec.id = 'sec-'+cat.id;
-    sec.innerHTML = `
-      <div class="cat-head" onclick="toggleCat('${cat.id}')" style="--cat-color:${pal.color};--cat-dim:${pal.dim}">
-        <div class="cat-head-left">
-          <div class="cat-title-row">
-            <button class="cat-chkall-btn" id="chkall-${cat.id}" onclick="toggleAllPaid('${cat.id}');event.stopPropagation()" title="تحديد الكل" style="display:${count>0?'grid':'none'}">
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 8 6 12 14 4"/></svg>
-            </button>
-            <span class="cat-name" id="cattitle-${cat.id}" onclick="editCatTitle('${cat.id}');event.stopPropagation()">${esc(label)}</span>
-          </div>
-          <span class="cat-count" id="catcount-${cat.id}">${countTxt}</span>
-          <div class="cat-paid-bar" id="catpaidbar-${cat.id}"><div class="cat-paid-fill" id="catpaidfill-${cat.id}" style="width:0%"></div></div>
-          <div class="cat-budget-row" id="catbudget-${cat.id}" style="${(cat.budget||0)>0?'':'display:none'}">
-            <div class="cat-budget-track"><div class="cat-budget-fill" id="catbudgetfill-${cat.id}" style="width:0%"></div></div>
-            <span class="cat-budget-lbl" id="catbudgetlbl-${cat.id}">0 / ${f(cat.budget||0,3)} JOD</span>
-          </div>
-        </div>
-        <div class="cat-head-right">
-          <button class="cat-del-btn" onclick="deleteCategory('${cat.id}');event.stopPropagation()" title="حذف المجموعة">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2 4 14 4"/><path d="M12 4l-.8 9H4.8L4 4"/><path d="M6.5 4V3h3v1"/></svg>
-          </button>
-          <svg class="cat-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
-          <span class="cat-drag-handle" onclick="event.stopPropagation()">
-            <svg viewBox="0 0 16 16" fill="currentColor"><circle cx="5.5" cy="4" r="1.2"/><circle cx="10.5" cy="4" r="1.2"/><circle cx="5.5" cy="8" r="1.2"/><circle cx="10.5" cy="8" r="1.2"/><circle cx="5.5" cy="12" r="1.2"/><circle cx="10.5" cy="12" r="1.2"/></svg>
-          </span>
-        </div>
-      </div>
-      <div class="cat-rows-wrap">
-        <div id="rows-${cat.id}"></div>
-        <button class="add-btn" onclick="addRow('${cat.id}')">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>
-          إضافة بند
-        </button>
-      </div>`;
-    body.appendChild(sec);
-    const rowsEl = sec.querySelector('#rows-'+cat.id);
-    items.forEach((item, i) => {
-      const row = makeRow(item, cat.id, cat.dec||3);
-      row.style.animationDelay = (i * 35)+'ms';
-      rowsEl.appendChild(row);
-    });
-  });
-}
-
-function renderMisc() {
-  const c = document.getElementById('rows-misc');
-  c.innerHTML = '';
-  (S.cats.misc||[]).forEach((item, i) => {
-    const row = makeRow(item, 'misc', 2);
-    row.style.animationDelay = (i * 35)+'ms';
-    c.appendChild(row);
-  });
-}
-
-function makeRow(item, catId, dec) {
-  const row = document.createElement('div');
-  row.className = 'e-row' + (item.paid ? ' paid' : '');
-  row.dataset.id = item.id;
-
-  const chk = document.createElement('div');
-  chk.className = 'check-wrap' + (item.paid ? ' chk' : '');
-  chk.innerHTML = `<svg class="check-icon" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5 6 4.5 9 10.5 3"/></svg>`;
-  chk.addEventListener('click', () => togglePaid(item.id, catId));
-
-  const content = document.createElement('div');
-  content.className = 'row-content';
-  content.onclick = () => startEdit(content.querySelector('.row-name'), item.id, catId, 'name');
-
-  const nameEl = document.createElement('span');
-  nameEl.className = 'row-name';
-  nameEl.textContent = item.name;
-
-  const amtEl = document.createElement('span');
-  amtEl.className = 'row-amt';
-  amtEl.dataset.field = 'amount';
-  amtEl.textContent = f(item.amount, dec) + ' ' + (catId === 'misc' ? 'USD' : 'JOD');
-  amtEl.onclick = (e) => { e.stopPropagation(); startEdit(amtEl, item.id, catId, 'amount'); };
-
-  content.appendChild(nameEl);
-  content.appendChild(amtEl);
-
-  const delBtn = document.createElement('button');
-  delBtn.className = 'del-btn';
-  delBtn.title = 'حذف';
-  delBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>`;
-  delBtn.onclick = () => delRow(item.id, catId);
-
-  const dragH = document.createElement('span');
-  dragH.className = 'drag-handle';
-  dragH.innerHTML = `<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="5.5" cy="4" r="1.2"/><circle cx="10.5" cy="4" r="1.2"/><circle cx="5.5" cy="8" r="1.2"/><circle cx="10.5" cy="8" r="1.2"/><circle cx="5.5" cy="12" r="1.2"/><circle cx="10.5" cy="12" r="1.2"/></svg>`;
-
-  const recBtn = document.createElement('button');
-  recBtn.className = 'recurring-btn' + (item.recurring ? ' on' : '');
-  recBtn.title = item.recurring ? 'إيقاف التكرار الشهري' : 'تكرار شهري';
-  recBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>`;
-  recBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleRecurring(item.id, catId); });
-  if (item.recurring) row.classList.add('recurring');
-
-  const moveBtn = document.createElement('button');
-  moveBtn.className = 'move-btn';
-  moveBtn.title = 'نقل إلى مجموعة';
-  moveBtn.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h10"/><polyline points="8 4 12 8 8 12"/></svg>`;
-  moveBtn.addEventListener('click', (e) => { e.stopPropagation(); showMoveSheet(item.id, catId); });
-
-  row.appendChild(dragH);
-  row.appendChild(chk);
-  row.appendChild(content);
-  row.appendChild(recBtn);
-  row.appendChild(moveBtn);
-  row.appendChild(delBtn);
-  return row;
+  renderGroupTabs();
+  requestAnimationFrame(initLvSortables);
 }
 
 /* ════════════════════════════════════════
    Toggle Paid
    ════════════════════════════════════════ */
-function toggleAllPaid(catId) {
-  const items = S.cats[catId] || [];
-  if (!items.length) return;
-  const allPaid = items.every(r => r.paid);
-  items.forEach(r => r.paid = !allPaid);
-  DB.save(S);
-  render();
-}
-
-function togglePaid(itemId, catId) {
-  const item = (S.cats[catId]||[]).find(r=>r.id===itemId);
-  if (!item) return;
-  item.paid = !item.paid;
-  DB.save(S);
-
-  const row = document.querySelector(`[data-id="${itemId}"]`);
-  if (row) {
-    const chk = row.querySelector('.check-wrap');
-    if (item.paid) {
-      chk.classList.add('chk');
-      row.classList.add('paid');
-      void row.offsetWidth;
-      row.classList.add('paid-anim');
-      row.addEventListener('animationend', () => row.classList.remove('paid-anim'), {once:true});
-    } else {
-      chk.classList.remove('chk');
-      row.classList.remove('paid');
-    }
-  }
-  const lvRow = document.getElementById('lv-item-' + itemId);
-  if (lvRow) lvRow.classList.toggle('paid', item.paid);
-  recalc();
-}
 
 /* ════════════════════════════════════════
    Inline Edit
@@ -473,41 +125,6 @@ function applyArabicNums(inp) {
   inp.addEventListener('input', () => {
     const v = toWestern(inp.value);
     if (v !== inp.value) { inp.value = v; }
-  });
-}
-
-function startEdit(el, itemId, catId, field) {
-  if (activeEdit) commitEdit();
-  const isNum = field === 'amount';
-  const item  = (S.cats[catId]||[]).find(r=>r.id===itemId);
-  const dec   = catId === 'misc' ? 2 : 3;
-  const inp   = document.createElement('input');
-  inp.className = 'i-input ' + (isNum ? 'num' : 'str');
-  inp.type  = isNum ? 'text' : 'text';
-  inp.inputMode = isNum ? 'decimal' : 'text';
-  inp.value = isNum ? item.amount : item.name;
-  if (isNum) applyArabicNums(inp);
-  activeEdit = {el, itemId, catId, field, inp, dec, mode: 'cards'};
-  el.replaceWith(inp);
-  inp.focus(); if (!isNum) inp.select();
-  inp.addEventListener('blur',    commitEdit);
-  inp.addEventListener('keydown', e => {
-    if (e.key === 'Enter') {
-      e.preventDefault(); commitEdit();
-      if (field === 'name') {
-        const row = document.querySelector(`#rows-${catId} .e-row[data-id="${itemId}"]`);
-        const amtEl = row && row.querySelector('.row-amt');
-        if (amtEl) amtEl.click();
-      }
-    }
-    if (e.key === 'Escape') { e.preventDefault(); cancelEdit(); }
-    if (e.key === 'Tab') {
-      e.preventDefault(); commitEdit();
-      const rows = [...document.querySelectorAll(`#rows-${catId} .e-row`)];
-      const cur  = rows.find(r=>r.dataset.id===itemId);
-      const nxt  = rows[rows.indexOf(cur)+1];
-      if (nxt) { const e2 = field==='name'?nxt.querySelector('.row-name'):nxt.querySelector('.row-amt'); if(e2) e2.click(); }
-    }
   });
 }
 
@@ -559,7 +176,7 @@ function makeAmtText(amount, dec, catId) {
 
 function commitEdit() {
   if (!activeEdit) return;
-  const {itemId, catId, field, inp, dec, mode} = activeEdit; activeEdit = null;
+  const {itemId, catId, field, inp, dec} = activeEdit; activeEdit = null;
   if (!inp.parentNode) return;
   const item = (S.cats[catId]||[]).find(r=>r.id===itemId);
   if (!item) { inp.remove(); return; }
@@ -567,91 +184,28 @@ function commitEdit() {
   else { const v = inp.value.trim(); if (v) item.name = v; }
   DB.save(S);
   const neo = document.createElement('span');
-  if (mode === 'lv') {
-    neo.className = field === 'name' ? 'lv-item-name' : 'lv-item-amt';
-    neo.textContent = field === 'amount' ? f(item.amount, dec) : item.name;
-    neo.onclick = () => lvStartEdit(neo, itemId, catId, field);
-    // also sync hidden card view span
-    const cardRow = document.querySelector(`[data-id="${itemId}"]`);
-    if (cardRow) {
-      const cardEl = field === 'name' ? cardRow.querySelector('.row-name') : cardRow.querySelector('.row-amt');
-      if (cardEl) cardEl.textContent = field === 'amount' ? makeAmtText(item.amount, dec, catId) : item.name;
-    }
-  } else {
-    neo.className = field === 'name' ? 'row-name' : 'row-amt';
-    neo.textContent = field === 'amount' ? makeAmtText(item.amount, dec, catId) : item.name;
-    neo.onclick = field === 'amount' ? (e) => { e.stopPropagation(); startEdit(neo, itemId, catId, field); } : null;
-    // sync hidden list view span
-    const lvRow = document.getElementById('lv-item-' + itemId);
-    if (lvRow) {
-      const lvEl = field === 'name' ? lvRow.querySelector('.lv-item-name') : lvRow.querySelector('.lv-item-amt');
-      if (lvEl) {
-        lvEl.textContent = field === 'amount' ? f(item.amount, dec) : item.name;
-      }
-    }
-  }
+  neo.className = field === 'name' ? 'lv-item-name' : 'lv-item-amt';
+  neo.textContent = field === 'amount' ? f(item.amount, dec) : item.name;
+  neo.onclick = () => lvStartEdit(neo, itemId, catId, field);
   inp.replaceWith(neo);
   recalc();
 }
 
 function cancelEdit() {
   if (!activeEdit) return;
-  const {itemId, catId, field, inp, dec, mode} = activeEdit; activeEdit = null;
+  const {itemId, catId, field, inp, dec} = activeEdit; activeEdit = null;
   if (!inp.parentNode) return;
   const item = (S.cats[catId]||[]).find(r=>r.id===itemId);
   const neo  = document.createElement('span');
-  if (mode === 'lv') {
-    neo.className = field === 'name' ? 'lv-item-name' : 'lv-item-amt';
-    neo.textContent = field === 'amount' ? f(item.amount, dec) : item.name;
-    neo.onclick = () => lvStartEdit(neo, itemId, catId, field);
-  } else {
-    neo.className = field === 'name' ? 'row-name' : 'row-amt';
-    neo.textContent = field === 'amount' ? makeAmtText(item.amount, dec, catId) : item.name;
-    neo.onclick = field === 'amount' ? (e) => { e.stopPropagation(); startEdit(neo, itemId, catId, field); } : null;
-  }
+  neo.className = field === 'name' ? 'lv-item-name' : 'lv-item-amt';
+  neo.textContent = field === 'amount' ? f(item.amount, dec) : item.name;
+  neo.onclick = () => lvStartEdit(neo, itemId, catId, field);
   inp.replaceWith(neo);
 }
 
 /* ════════════════════════════════════════
    Add / Delete
    ════════════════════════════════════════ */
-function addRow(catId) {
-  const item = {id:_id(), name:'بند جديد', amount:0, paid:false};
-  S.cats[catId].push(item); DB.save(S);
-
-  const dec = catId === 'misc' ? 2 : ((S.cats_order||[]).find(c=>c.id===catId)?.dec || 3);
-
-  if (_viewMode === 'list') {
-    // Sync hidden card view
-    const cardContainer = document.getElementById('rows-' + catId);
-    if (cardContainer) cardContainer.appendChild(makeRow(item, catId, dec));
-    recalc();
-    renderListView();
-    const _itemId = item.id;
-    requestAnimationFrame(() => {
-      const newRow = document.getElementById('lv-item-' + _itemId);
-      const nameSpan = newRow && newRow.querySelector('.lv-item-name');
-      if (nameSpan) {
-        nameSpan.scrollIntoView({ block: 'nearest' });
-        lvStartEdit(nameSpan, _itemId, catId, 'name');
-      }
-    });
-    return;
-  }
-
-  const c = document.getElementById('rows-'+catId);
-  const row = makeRow(item, catId, dec);
-  c.appendChild(row); recalc();
-  const n = row.querySelector('.row-name');
-  if (n) startEdit(n, item.id, catId, 'name');
-  // Also add to hidden list view
-  const lvSec = document.querySelector(`#listViewArea .lv-cat[data-catid="${catId}"]`);
-  if (lvSec) {
-    lvSec.querySelector('.lv-empty')?.remove();
-    const wrap = lvSec.querySelector('.lv-items-wrap');
-    if (wrap) wrap.appendChild(_lvBuildItem(item, catId, dec));
-  }
-}
 
 function showMoveSheet(itemId, fromCatId) {
   const allCats = [
@@ -692,34 +246,6 @@ function showMoveSheet(itemId, fromCatId) {
   document.body.appendChild(overlay);
 }
 
-function delRow(itemId, catId) {
-  const arr = S.cats[catId];
-  const idx = arr.findIndex(r=>r.id===itemId);
-  if (idx === -1) return;
-  const item = arr[idx];
-  const rowEl = document.querySelector(`[data-id="${itemId}"]`);
-  if (rowEl) { rowEl.classList.add('dying'); setTimeout(()=>rowEl.remove(), 260); }
-  const lvRowEl = document.getElementById('lv-item-' + itemId);
-  if (lvRowEl) lvRowEl.remove();
-  arr.splice(idx,1); DB.save(S); recalc();
-  showUndo(item.name, () => {
-    arr.splice(idx, 0, item); DB.save(S);
-    const c   = document.getElementById('rows-'+catId);
-    const dec = catId==='misc'?2:3;
-    const neo = makeRow(item, catId, dec);
-    if (idx < c.children.length) c.insertBefore(neo, c.children[idx]); else c.appendChild(neo);
-    const lvSec = document.querySelector(`#listViewArea .lv-cat[data-catid="${catId}"]`);
-    if (lvSec) {
-      const wrap = lvSec.querySelector('.lv-items-wrap');
-      if (wrap) {
-        const lvNeo = _lvBuildItem(item, catId, dec);
-        if (idx < wrap.children.length) wrap.insertBefore(lvNeo, wrap.children[idx]); else wrap.appendChild(lvNeo);
-      }
-    }
-    recalc();
-  });
-}
-
 /* ════════════════════════════════════════
    Recalc + Animate
    ════════════════════════════════════════ */
@@ -730,196 +256,10 @@ function recalc() {
   requestAnimationFrame(() => { _recalcPending = false; _recalcNow(); });
 }
 function _recalcNow() {
-  (S.cats_order||[]).forEach(cat => {
-    const s   = sub(cat.id);
-    const sp  = subPaid(cat.id);
-    const cnt = (S.cats[cat.id]||[]).filter(r=>r.paid).length;
-    const tot = (S.cats[cat.id]||[]).length;
-    const rem = s - sp;
-
-    const countEl = document.getElementById('catcount-'+cat.id);
-    if (countEl) {
-      const dec = cat.dec || 3;
-      if (tot === 0) {
-        countEl.textContent = 'لا يوجد بنود';
-      } else if (sp > 0) {
-        countEl.textContent = `${tot} بند  •  ${f(s, dec)} JOD  •  ${f(sp, dec)} مدفوع`;
-      } else {
-        countEl.textContent = `${tot} بند  •  ${f(s, dec)} JOD`;
-      }
-    }
-    const chkAllBtn = document.getElementById('chkall-'+cat.id);
-    if (chkAllBtn) {
-      const allPaid = tot > 0 && cnt === tot;
-      chkAllBtn.style.display = tot > 0 ? 'grid' : 'none';
-      chkAllBtn.classList.toggle('all-done', allPaid);
-    }
-
-    // Budget bar per category
-    const budgetRow  = document.getElementById('catbudget-'+cat.id);
-    const budgetFill = document.getElementById('catbudgetfill-'+cat.id);
-    const budgetLbl  = document.getElementById('catbudgetlbl-'+cat.id);
-    const catBudget  = cat.budget || 0;
-    if (budgetRow) {
-      if (catBudget > 0) {
-        budgetRow.style.display = '';
-        const pct   = Math.min(100, (s / catBudget) * 100);
-        const state = pct >= 100 ? ' over' : pct >= 80 ? ' warn' : '';
-        if (budgetFill) { budgetFill.style.width = pct+'%'; budgetFill.className = 'cat-budget-fill'+state; }
-        if (budgetLbl)  { budgetLbl.className = 'cat-budget-lbl'+state; budgetLbl.textContent = f(s,3)+' / '+f(catBudget,3)+' JOD'; }
-      } else {
-        budgetRow.style.display = 'none';
-      }
-    }
-
-    const paidFill = document.getElementById('catpaidfill-'+cat.id);
-    if (paidFill) {
-      const paidPct = tot > 0 ? Math.round(cnt / tot * 100) : 0;
-      paidFill.style.width = paidPct + '%';
-    }
-  });
-
-  const ms   = miscTotal();
-  const msp  = subPaid('misc');
-  const mrem = ms - msp;
-  const mpc  = (S.cats.misc||[]).filter(r=>r.paid).length;
-  const mpt  = (S.cats.misc||[]).length;
-  const mcc = document.getElementById('catcount-misc');
-  if (mcc) {
-    if (mpt === 0) {
-      mcc.textContent = 'لا يوجد بنود';
-    } else if (msp > 0) {
-      mcc.textContent = `${mpt} بند  •  ${f(ms, 2)} USD  •  ${f(msp, 2)} مدفوع`;
-    } else {
-      mcc.textContent = `${mpt} بند  •  ${f(ms, 2)} USD`;
-    }
-  }
-  const mChkAll = document.getElementById('chkall-misc');
-  if (mChkAll) {
-    const allPaid = mpt > 0 && mpc === mpt;
-    mChkAll.style.display = mpt > 0 ? 'grid' : 'none';
-    mChkAll.classList.toggle('all-done', allPaid);
-  }
-  const miscPaidFill = document.getElementById('catpaidfill-misc');
-  if (miscPaidFill) {
-    const paidPct = mpt > 0 ? Math.round(mpc / mpt * 100) : 0;
-    miscPaidFill.style.width = paidPct + '%';
-  }
-
-  const grand = grandTotal();
-  const paid  = grandPaid();
-  const pc    = paidCount();
-  const tc    = totalCount();
-  const bgt   = S.budget ?? 0;
-  const daily = dailyMonthTotal();
-  const spent = grand + daily;
-  const pct   = bgt > 0 ? Math.min(100, (spent/bgt)*100) : 0;
-  const pctP  = bgt > 0 ? Math.min(100, ((paid+daily)/bgt)*100) : 0;
-
-  updateFilteredTotal();
-  updateInsights();
-  animTo('miscTotal',  ms,    2, '', ' USD');
-  animTo('sumFixed',   grand, 3);
-  animTo('sumVar',     ms,    2);
-  animTo('sumPaid',    paid,  3);
-  animTo('sumComb',    grand, 3);
-
-  const sc = document.getElementById('sumPaidCount');
-  if (sc) sc.textContent = pc + ' من ' + tc + ' بند مدفوع';
-
-  const bar  = document.getElementById('fillBar');
-  const barP = document.getElementById('fillPaid');
-  if (bar)  { bar.style.width = pct+'%'; bar.style.background = pct>90?'linear-gradient(90deg,#E05454,#F0A030)':'linear-gradient(90deg,var(--c-ess),var(--c-per))'; }
-  if (barP) { barP.style.width = pctP+'%'; }
-
-  const ul = document.getElementById('budgetUsed'); if(ul) ul.textContent = fJOD(spent)+' مستخدم';
-  const bgt2 = S.budget ?? 0;
-  const remain = FlowanceCore.leftThisMonth(S, dailyItems(), currentMonthKey()) ?? -spent;
-  const rl = document.getElementById('budgetRemain');
-  if (rl) {
-    rl.textContent = bgt2 <= 0 ? '' : remain >= 0 ? 'متبقي '+fJOD(remain) : 'تجاوز '+fJOD(Math.abs(remain));
-    rl.className = 'budget-remain' + (bgt2 > 0 && remain < 0 ? ' over' : '');
-  }
-
-  // Hero: big remaining number + daily allowance
-  const bhL = document.getElementById('budgetHeroLbl');
-  const bhN = document.getElementById('budgetHeroNum');
-  const bhD = document.getElementById('budgetDaily');
-  if (bhN) {
-    if (bgt2 <= 0) {
-      if (bhL) bhL.textContent = 'المصروف هذا الشهر';
-      bhN.textContent = f(spent, 3);
-      bhN.className = 'budget-hero-num';
-      if (bhD) bhD.textContent = 'اضغط هون وحط راتبك';
-    } else {
-      if (bhL) bhL.textContent = remain < 0 ? 'صرفت زيادة عن راتبك' : grand > paid ? 'باقي معك بعد اللي عليك' : 'باقي معك';
-      bhN.textContent = f(Math.abs(remain), 3);
-      bhN.className = 'budget-hero-num' + (remain < 0 ? ' over' : '');
-      if (bhD) {
-        const { daysLeft, perDay } = FlowanceCore.dailyAllowance(remain, new Date());
-        bhD.textContent = remain >= 0
-          ? `بتقدر تصرف ${f(perDay, 3)} JOD باليوم لآخر الشهر (${daysLeft === 1 ? 'يوم واحد' : daysLeft === 2 ? 'يومين' : daysLeft + (daysLeft <= 10 ? ' أيام' : ' يوم')})`
-          : `تجاوزت بمقدار ${fJOD(Math.abs(remain))}`;
-      }
-    }
-  }
-
-
-  const salary = S.salary || 0;
-  const remaining = salary - grand;
-  const salNum = document.getElementById('salaryNum');
-  if (salNum) salNum.textContent = salary > 0 ? f(salary,3) : '0.000';
-  const salSub = document.getElementById('salarySub');
-  if (salSub) salSub.textContent = salary > 0 ? 'راتبك الشهري المُدخل' : 'اضغط لإدخال راتبك';
-  const remNum = document.getElementById('remainingNum');
-  const remCur = document.getElementById('remainingCur');
-  const remSub = document.getElementById('remainingSub');
-  if (remNum) {
-    if (salary <= 0) {
-      remNum.textContent = '—'; remNum.className = 'remaining-val zero';
-      if (remCur) remCur.style.display='none';
-      if (remSub) remSub.textContent = '';
-    } else {
-      remNum.textContent = f(Math.abs(remaining), 3);
-      remNum.className = 'remaining-val ' + (remaining >= 0 ? 'pos' : 'neg');
-      if (remCur) remCur.style.display='inline';
-      if (remSub) remSub.textContent = remaining >= 0
-        ? '✓ وفّرت '+f(remaining,3)+' JOD هذا الشهر'
-        : '⚠ تجاوزت راتبك بـ '+f(Math.abs(remaining),3)+' JOD';
-    }
-  }
-
-  // Sticky bar: today / month-to-date / still owed
-  try {
-    const tk = todayKey(); // local date, not UTC
-    const dItems = (typeof dailyItems === 'function') ? dailyItems() : [];
-    const dToday = dItems.filter(it => String(it.date||'').startsWith(tk))
-                         .reduce((a,r)=>a+(+r.amount||0),0);
-    const dMonth = (typeof dailyMonthTotal === 'function') ? dailyMonthTotal() : 0;
-    const spentMonth = paid + dMonth;
-    const owed = Math.max(0, grand - paid);
-    const st = document.getElementById('stickyToday');  if(st) st.textContent = f(dToday,3);
-    const sm = document.getElementById('stickyMonth');  if(sm) sm.textContent = f(spentMonth,3);
-    const sr = document.getElementById('stickyRemain'); if(sr) sr.textContent = f(owed,3);
-    renderRecent(dItems);
-  } catch(e) {}
-
+  window.FlowanceUI.publish(S); // the home screen is React and redraws from the state
 }
 
 /* the last three things you paid for, on the home screen */
-function renderRecent(items) {
-  const el = document.getElementById('recent');
-  if (!el) return;
-  const last = items.map((it, i) => [it, i])
-    .sort((a, b) => String(b[0].date).localeCompare(String(a[0].date)) || b[1] - a[1])
-    .slice(0, 3);
-  el.hidden = !last.length;
-  el.innerHTML = last.length
-    ? '<span class="recent-head"><b>آخر مصاريفك</b><span>الكل</span></span><span class="recent-list">'
-      + last.map(([it]) => `<span class="recent-row" data-id="${it.id}"><span class="recent-name">${esc(it.name || 'مصروف')}<small>${it.date === todayKey() ? 'اليوم' : dayLabel(it.date)}</small></span><b>${f(it.amount, 3)}</b></span>`).join('')
-      + '</span>'
-    : '';
-}
 
 /* ════════════════════════════════════════
    Toast / Undo
@@ -1045,32 +385,10 @@ function deleteCategory(catId) {
   });
 }
 
-function toggleCat(catId) {
-  const sec = document.getElementById('sec-' + catId);
-  if (sec) sec.classList.toggle('collapsed');
-}
-
-function switchTab(tab, btn) {
-  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
-  btn.classList.add('on');
-  const main   = document.getElementById('panelMain');
-  const misc   = document.getElementById('panelMisc');
-  const sticky = document.getElementById('stickyBar');
-  const gt     = document.getElementById('groupTabs');
-  if (tab==='main') {
-    main.classList.remove('m-hide'); misc.classList.remove('m-show'); sticky.style.display='flex';
-    if (gt) gt.classList.remove('hidden');
-  } else {
-    main.classList.add('m-hide'); misc.classList.add('m-show'); sticky.style.display='none';
-    if (gt) gt.classList.add('hidden');
-  }
-}
-
 /* ════════════════════════════════════════
    Group Filter Chips
    ════════════════════════════════════════ */
 let _activeGroup = 'all';
-let _viewMode = 'list';
 
 function renderGroupTabs() {
   const container = document.getElementById('groupTabs');
@@ -1084,67 +402,24 @@ function renderGroupTabs() {
   window.FlowanceUI.groupTabs(container, tabs, _activeGroup === 'all');
 }
 
-function updateFilteredTotal() {
-  const lbl = document.getElementById('grandTotalLabel');
-  if (!lbl) return;
-  if (_activeGroup === 'all') {
-    lbl.textContent = 'المجموع الكلي';
-    animTo('grandTotal', grandTotal(), 3, '', ' JOD');
-  } else if (_activeGroup === 'misc') {
-    // misc panel has its own total bar — nothing to update here
-  } else {
-    const cat = (S.cats_order||[]).find(c => c.id === _activeGroup);
-    const label = (cat && (S.labels?.[cat.id] || cat.name)) || _activeGroup;
-    lbl.textContent = 'مجموع ' + label;
-    animTo('grandTotal', sub(_activeGroup), 3, '', ' JOD');
-  }
+function toggleAllPaid(catId) {
+  const items = S.cats[catId] || [];
+  if (!items.length) return;
+  const allPaid = items.every(r => r.paid);
+  items.forEach(r => r.paid = !allPaid);
+  DB.save(S);
+  render();
 }
 
 function filterGroup(id) {
   _activeGroup = id;
   renderGroupTabs();
-  if (_viewMode === 'list') {
-    renderListView();
-    updateFilteredTotal();
-    return;
-  }
-  const main = document.getElementById('panelMain');
-  const misc = document.getElementById('panelMisc');
-  if (id === 'all') {
-    main.style.display = ''; misc.style.display = 'none';
-    document.querySelectorAll('#mainBody .cat-section').forEach(s => s.style.display = '');
-  } else if (id === 'misc') {
-    main.style.display = 'none'; misc.style.display = '';
-  } else {
-    main.style.display = ''; misc.style.display = 'none';
-    document.querySelectorAll('#mainBody .cat-section').forEach(s => {
-      s.style.display = s.id === 'sec-' + id ? '' : 'none';
-    });
-  }
-  updateFilteredTotal();
+  renderListView();
 }
 
 /* ════════════════════════════════════════
    View Toggle (Cards / List)
    ════════════════════════════════════════ */
-function switchView(mode) {
-  _viewMode = mode;
-  const panels = document.getElementById('panelsArea');
-  const listArea = document.getElementById('listViewArea');
-  document.querySelectorAll('.view-btn').forEach(b =>
-    b.classList.toggle('active', b.dataset.view === mode)
-  );
-  if (mode === 'list') {
-    panels.style.display = 'none';
-    listArea.style.display = 'block';
-    // List view already built by render(); just ensure sortables are active
-    initLvSortables();
-  } else {
-    panels.style.display = 'block';
-    listArea.style.display = 'none';
-    filterGroup(_activeGroup);
-  }
-}
 
 function renderListView() {
   const wrap = document.getElementById('listViewArea');
@@ -1215,23 +490,6 @@ function _lvInitItemSortable(wrapEl, catId) {
       }
       DB.save(S);
       recalc();
-      if (fromCatId === toCatId) {
-        // Sync card view item order within category
-        const cardWrap = document.getElementById('rows-' + fromCatId);
-        if (cardWrap) {
-          const allCards = [...cardWrap.querySelectorAll('.e-row')];
-          const movedCard = allCards[evt.oldIndex];
-          if (movedCard) {
-            movedCard.remove();
-            allCards.splice(evt.oldIndex, 1);
-            const ref = allCards[evt.newIndex] || null;
-            if (ref) cardWrap.insertBefore(movedCard, ref); else cardWrap.appendChild(movedCard);
-          }
-        }
-      } else {
-        // Cross-category: rebuild card view for affected categories
-        renderMain(); renderMisc();
-      }
     }
   });
   _lvSortables.push(inst);
@@ -1257,7 +515,7 @@ function initLvSortables() {
           .filter(id => id && id !== 'misc');
         S.cats_order = newOrder.map(id => S.cats_order.find(c => c.id === id)).filter(Boolean);
         DB.save(S);
-        renderMain(); renderGroupTabs(); recalc();
+        renderGroupTabs(); recalc();
       }
     }));
   }
@@ -1270,20 +528,12 @@ function initLvSortables() {
 }
 
 function lvTogglePaid(itemId, catId) {
-  const arr  = S.cats[catId] || [];
-  const item = arr.find(r => r.id === itemId);
+  const item = (S.cats[catId] || []).find(r => r.id === itemId);
   if (!item) return;
   item.paid = !item.paid;
   DB.save(S);
-  const lvRow = document.getElementById('lv-item-' + itemId);
-  if (lvRow) lvRow.classList.toggle('paid', item.paid);
+  document.getElementById('lv-item-' + itemId)?.classList.toggle('paid', item.paid);
   renderListView(); // keeps the group's "paid x of y" line current
-  const cardRow = document.querySelector(`[data-id="${itemId}"]`);
-  if (cardRow) {
-    const chk = cardRow.querySelector('.check-wrap');
-    if (item.paid) { chk?.classList.add('chk'); cardRow.classList.add('paid'); }
-    else { chk?.classList.remove('chk'); cardRow.classList.remove('paid'); }
-  }
   recalc();
 }
 
@@ -1291,60 +541,10 @@ function lvDeleteItem(itemId, catId) {
   showConfirm('حذف البند؟', 'حذف', () => {
     S.cats[catId] = (S.cats[catId] || []).filter(r => r.id !== itemId);
     DB.save(S);
-    document.querySelector(`[data-id="${itemId}"]`)?.remove();
     commitEdit(); // an open inline edit would block the re-render
     renderListView(); // React owns the list rows, so let it remove them
     recalc();
   });
-}
-
-function lvEditItem(itemId, catId) {
-  const arr  = S.cats[catId] || [];
-  const item = arr.find(r => r.id === itemId);
-  if (!item) return;
-  const dec = catId === 'misc' ? 2 : ((S.cats_order||[]).find(c => c.id === catId)?.dec || 3);
-
-  const sheet = document.getElementById('bottomSheet');
-  const cont  = document.getElementById('sheetContent');
-  sheet.classList.add('open');
-
-  cont.innerHTML = `
-    <div class="sheet-handle"></div>
-    <div class="sheet-title">تعديل البند</div>
-    <div class="item-edit-sheet">
-      <div class="item-edit-field">
-        <label>اسم البند</label>
-        <input id="lvEditName" type="text" value="${esc(item.name||'')}" placeholder="اسم البند" dir="auto" />
-      </div>
-      <div class="item-edit-field">
-        <label>المبلغ</label>
-        <input id="lvEditAmt" type="text" inputmode="decimal" value="${item.amount||0}" dir="ltr" />
-      </div>
-      <button class="item-edit-save" onclick="lvSaveEdit('${itemId}','${catId}')">حفظ</button>
-    </div>`;
-
-  setTimeout(() => {
-    const inp = document.getElementById('lvEditName');
-    if (inp) { inp.focus(); inp.select(); }
-  }, 80);
-}
-
-function lvSaveEdit(itemId, catId) {
-  const nameEl = document.getElementById('lvEditName');
-  const amtEl  = document.getElementById('lvEditAmt');
-  const arr    = S.cats[catId] || [];
-  const item   = arr.find(r => r.id === itemId);
-  if (!item || !nameEl || !amtEl) return;
-
-  const newName = nameEl.value.trim();
-  const newAmt  = parseFloat(toWestern(amtEl.value));
-  if (newName) item.name = newName;
-  if (!isNaN(newAmt) && newAmt >= 0) item.amount = newAmt;
-  DB.save(S);
-
-  document.getElementById('bottomSheet')?.classList.remove('open');
-  renderListView();
-  recalc();
 }
 
 /* ════════════════════════════════════════
@@ -1373,7 +573,6 @@ function setBudget(value) {
   const n = parseFloat(toWestern(String(value)).replace(',', '.'));
   if (!(n > 0)) return false;
   S.budget = n; DB.save(S);
-  document.getElementById('budgetLbl').textContent = fJOD(n);
   recalc();
   return true;
 }
@@ -1381,129 +580,40 @@ function setBudget(value) {
 /* ════════════════════════════════════════
    Salary Edit
    ════════════════════════════════════════ */
-function editSalary() {
-  const cur = S.salary || 0;
-  const salaryVal = document.getElementById('salaryVal');
-  if (!salaryVal || salaryVal.querySelector('input')) return;
-
-  const inp = document.createElement('input');
-  inp.type = 'text'; inp.inputMode = 'decimal';
-  inp.value = cur > 0 ? cur : '';
-  inp.placeholder = 'مثال: 2500';
-  applyArabicNums(inp);
-  inp.className = 'i-input num';
-  inp.style.cssText = 'width:130px;font-size:17px;';
-  inp.dir = 'ltr';
-
-  const orig = salaryVal.innerHTML;
-  salaryVal.innerHTML = '';
-  salaryVal.appendChild(inp);
-  inp.focus(); inp.select();
-
-  const commit = () => {
-    const v = parseFloat(toWestern(inp.value));
-    S.salary = (!isNaN(v) && v >= 0) ? v : 0;
-    DB.save(S);
-    salaryVal.innerHTML = orig;
-    const sn = document.getElementById('salaryNum');
-    if (sn) sn.textContent = f(S.salary, 3);
-    recalc();
-    if (S.salary > 0) toast('تم حفظ الراتب: '+fJOD(S.salary), 'var(--c-day-bd)');
-  };
-
-  inp.addEventListener('blur', commit);
-  inp.addEventListener('keydown', e => {
-    if (e.key === 'Enter')  { e.preventDefault(); inp.blur(); }
-    if (e.key === 'Escape') { e.preventDefault(); salaryVal.innerHTML = orig; }
-  });
-}
 
 /* ════════════════════════════════════════
    Edit Category Title
    ════════════════════════════════════════ */
 function editCatTitle(catId) {
-  // In list view, find the lv-cat-name span and edit it in-place
-  if (_viewMode === 'list') {
-    const lvSec = document.querySelector(`#listViewArea .lv-cat[data-catid="${catId}"]`);
-    const lvEl = lvSec ? lvSec.querySelector('.lv-cat-name') : null;
-    if (lvEl && !lvEl.querySelector('input')) {
-      const cur = lvEl.textContent.trim();
-      const catMeta = (S.cats_order||[]).find(c=>c.id===catId);
-      const catColor = catMeta ? CAT_COLORS[catMeta.colorIdx % CAT_COLORS.length].color : (catId==='misc'?'#F2B040':'#4F8EF7');
-      const inp = document.createElement('input');
-      inp.type = 'text'; inp.value = cur;
-      inp.style.cssText = `background:transparent;border:none;border-bottom:1.5px solid ${catColor};color:${catColor};font-family:inherit;font-size:12px;font-weight:700;width:100%;outline:none;padding:0;`;
-      lvEl.textContent = '';
-      lvEl.appendChild(inp);
-      inp.focus(); inp.select();
-      const commit = () => {
-        const v = inp.value.trim();
-        const label = v || cur;
-        if (!S.labels) S.labels = {};
-        S.labels[catId] = label;
-        DB.save(S);
-        lvEl.textContent = label;
-        lvEl.onclick = () => editCatTitle(catId);
-        renderGroupTabs();
-        // also update hidden card view element
-        const cardEl = document.getElementById('cattitle-'+catId);
-        if (cardEl) cardEl.textContent = label;
-        toast('تم تعديل الاسم: "'+label+'"', catColor);
-      };
-      inp.addEventListener('blur', commit);
-      inp.addEventListener('keydown', e => {
-        if (e.key === 'Enter')  { e.preventDefault(); inp.blur(); }
-        if (e.key === 'Escape') { e.preventDefault(); lvEl.textContent = cur; }
-      });
-      return;
-    }
+  const lvSec = document.querySelector(`#listViewArea .lv-cat[data-catid="${catId}"]`);
+  const lvEl = lvSec ? lvSec.querySelector('.lv-cat-name') : null;
+  if (lvEl && !lvEl.querySelector('input')) {
+    const cur = lvEl.textContent.trim();
+    const catMeta = (S.cats_order||[]).find(c=>c.id===catId);
+    const catColor = catMeta ? CAT_COLORS[catMeta.colorIdx % CAT_COLORS.length].color : (catId==='misc'?'#F2B040':'#4F8EF7');
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.value = cur;
+    inp.style.cssText = `background:transparent;border:none;border-bottom:1.5px solid ${catColor};color:${catColor};font-family:inherit;font-size:12px;font-weight:700;width:100%;outline:none;padding:0;`;
+    lvEl.textContent = '';
+    lvEl.appendChild(inp);
+    inp.focus(); inp.select();
+    const commit = () => {
+      const v = inp.value.trim();
+      const label = v || cur;
+      if (!S.labels) S.labels = {};
+      S.labels[catId] = label;
+      DB.save(S);
+      lvEl.textContent = label;
+      lvEl.onclick = () => editCatTitle(catId);
+      renderGroupTabs();
+      toast('تم تعديل الاسم: "'+label+'"', catColor);
+    };
+    inp.addEventListener('blur', commit);
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter')  { e.preventDefault(); inp.blur(); }
+      if (e.key === 'Escape') { e.preventDefault(); lvEl.textContent = cur; }
+    });
   }
-
-  const el = document.getElementById('cattitle-'+catId);
-  if (!el || el.querySelector('input')) return;
-
-  const cur = el.textContent.trim();
-  const inp = document.createElement('input');
-  inp.type = 'text'; inp.value = cur;
-  inp.className = 'cat-title-input';
-
-  const catMeta = (S.cats_order||[]).find(c=>c.id===catId);
-  const catColor = catMeta ? CAT_COLORS[catMeta.colorIdx % CAT_COLORS.length].color : (catId==='misc'?'#F2B040':'#4F8EF7');
-  inp.style.color = catColor;
-  inp.style.borderColor = catColor;
-  inp.style.boxShadow = `0 0 0 2px ${catColor}33`;
-
-  el.replaceWith(inp);
-  inp.focus(); inp.select();
-
-  const commit = () => {
-    const v = inp.value.trim();
-    const label = v || cur;
-    if (!S.labels) S.labels = {};
-    S.labels[catId] = label;
-    DB.save(S);
-    const neo = document.createElement('span');
-    neo.className = 'cat-name'; neo.id = 'cattitle-'+catId;
-    neo.textContent = label;
-    neo.onclick = () => editCatTitle(catId);
-    inp.replaceWith(neo);
-    renderGroupTabs();
-    // also sync list view category name
-    const lvNameEl = document.querySelector(`#listViewArea .lv-cat[data-catid="${catId}"] .lv-cat-name`);
-    if (lvNameEl && !lvNameEl.querySelector('input')) lvNameEl.textContent = label;
-    toast('تم تعديل الاسم: "'+label+'"', catColor);
-  };
-
-  inp.addEventListener('blur', commit);
-  inp.addEventListener('keydown', e => {
-    if (e.key === 'Enter')  { e.preventDefault(); inp.blur(); }
-    if (e.key === 'Escape') { e.preventDefault();
-      const neo = document.createElement('span');
-      neo.className = 'cat-name'; neo.id = 'cattitle-'+catId;
-      neo.textContent = cur; neo.onclick = () => editCatTitle(catId);
-      inp.replaceWith(neo);
-    }
-  });
 }
 
 /* ════════════════════════════════════════
@@ -1512,7 +622,6 @@ function editCatTitle(catId) {
 /* ════════════════════════════════════════
    SCAN / AI IMPORT
    ════════════════════════════════════════ */
-
 
 let _scanData = null;
 
@@ -1601,7 +710,6 @@ function closeScanSheet() {
   _scanData = null;
   setScanMode('img');
 }
-
 
 let _scanMode = 'img';
 
@@ -2248,25 +1356,10 @@ function exportCSV() {
 /* ════════════════════════════════════════
    Month Label
    ════════════════════════════════════════ */
-const MONTHS_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const MONTHS_AR = FlowanceCore.MONTHS_AR;
 
 function currentMonthKey() { return FlowanceCore.monthKey(new Date()); }
-function monthKeyToLabel(key) {
-  if (!key) return '';
-  const [y, m] = key.split('-');
-  return MONTHS_AR[parseInt(m,10)-1] + ' ' + y;
-}
-function initMonth() {
-  const d = new Date();
-  document.getElementById('monthLbl').textContent = MONTHS_AR[d.getMonth()] + ' ' + d.getFullYear();
-}
-function updateMonthLabel() {
-  const key = S?.month_key || currentMonthKey();
-  const label = monthKeyToLabel(key);
-  document.getElementById('monthLbl').textContent = label;
-  const bar = document.getElementById('monthBarLabel');
-  if (bar) bar.textContent = label;
-}
+function monthKeyToLabel(key) { return key ? FlowanceCore.monthLabel(key) : ''; }
 
 /* ════════════════════════════════════════
    Monthly History
@@ -2652,7 +1745,6 @@ async function renderYearAnalysis() {
     body.appendChild(savPanel);
   }
 
-
   const maxTot = Math.max(...withData.map(x=>x.tot.total), 1);
   const chart = document.createElement('div');
   chart.className = 'ya-chart';
@@ -2801,7 +1893,6 @@ async function checkMonthRollover() {
   if (S.month_key && S.month_key < nowKey) {
     const endedLabel = monthKeyToLabel(S.month_key);
     await rolloverMonth(S.month_key, nowKey);
-    updateMonthLabel();
     render();
     toast(`✓ تم حفظ ${endedLabel} وبدء ${monthKeyToLabel(nowKey)}`, 'var(--c-day-bd)');
   }
@@ -2829,7 +1920,6 @@ async function startNewMonth() {
       const newKey = nextMonthKey(curKey);
       await rolloverMonth(curKey, newKey);
       closeHistorySheet();
-      updateMonthLabel();
       render();
       const carried = Object.values(S.cats).reduce((a,arr)=>a+arr.length,0);
       toast(`✓ بلّش شهر ${monthKeyToLabel(newKey)}`, 'var(--c-day-bd)');
@@ -2840,41 +1930,6 @@ async function startNewMonth() {
 /* ════════════════════════════════════════
    Budget per Category
    ════════════════════════════════════════ */
-function editCatBudget(catId) {
-  const cat = (S.cats_order||[]).find(c=>c.id===catId);
-  if (!cat) return;
-  const lbl = document.getElementById('catbudgetlbl-'+catId);
-  if (!lbl || lbl.querySelector('input')) return;
-
-  const inp = document.createElement('input');
-  inp.type = 'text'; inp.inputMode = 'decimal';
-  inp.value = (cat.budget||0) > 0 ? cat.budget : '';
-  inp.placeholder = '0 = بدون حد';
-  inp.className = 'i-input num';
-  inp.style.cssText = 'width:100px;font-size:12px;padding:3px 8px;height:22px;';
-  inp.dir = 'ltr';
-  applyArabicNums(inp);
-
-  const origHtml = lbl.innerHTML;
-  lbl.textContent = '';
-  lbl.appendChild(inp);
-  inp.focus(); inp.select();
-
-  const commit = () => {
-    const v = parseFloat(toWestern(inp.value));
-    cat.budget = (!isNaN(v) && v > 0) ? v : 0;
-    DB.save(S);
-    lbl.innerHTML = origHtml;
-    recalc();
-    const row = document.getElementById('catbudget-'+catId);
-    if (row) row.style.display = cat.budget>0?'':'none';
-  };
-  inp.addEventListener('blur', commit);
-  inp.addEventListener('keydown', e => {
-    if (e.key==='Enter') { e.preventDefault(); inp.blur(); }
-    if (e.key==='Escape') { e.preventDefault(); lbl.innerHTML = origHtml; }
-  });
-}
 
 /* ════════════════════════════════════════
    Recurring Items
@@ -2964,11 +2019,9 @@ function jumpToItem(itemId, catId) {
   if (catId==='misc') { filterGroup('misc'); }
   else {
     filterGroup(catId);
-    const sec = document.getElementById('sec-'+catId);
-    if (sec?.classList.contains('collapsed')) sec.classList.remove('collapsed');
   }
   setTimeout(()=>{
-    const row = document.querySelector(`[data-id="${itemId}"]`);
+    const row = document.getElementById('lv-item-' + itemId);
     if (row) {
       row.scrollIntoView({behavior:'smooth',block:'center'});
       row.classList.add('paid-anim');
@@ -2976,23 +2029,6 @@ function jumpToItem(itemId, catId) {
     }
   },180);
 }
-
-/* ════════════════════════════════════════
-   Export Menu
-   ════════════════════════════════════════ */
-function toggleExportMenu() {
-  const menu = document.getElementById('exportMenu');
-  if (menu) menu.style.display = menu.style.display==='none'?'block':'none';
-}
-function closeExportMenu() {
-  const menu = document.getElementById('exportMenu');
-  if (menu) menu.style.display = 'none';
-}
-document.addEventListener('click', e => {
-  const btn  = document.getElementById('exportBtn');
-  const menu = document.getElementById('exportMenu');
-  if (menu && btn && !btn.contains(e.target) && !menu.contains(e.target)) menu.style.display = 'none';
-});
 
 function exportPDF() {
   const key = S.month_key || currentMonthKey();
@@ -3043,7 +2079,6 @@ function exportPDF() {
    ════════════════════════════════════════ */
 async function boot() {
   initTheme();
-  initMonth();
 
   const saved = await DB.load();
   if (saved) {
@@ -3058,8 +2093,6 @@ async function boot() {
   await checkMonthRollover();
   if (!DEMO) await _purgeDevSeed();
 
-  document.getElementById('budgetLbl').textContent = fJOD(S.budget ?? 0);
-  updateMonthLabel();
   render();
 
   setInterval(checkMonthRollover, 5 * 60 * 1000); // catches rollover if tab stays open across midnight
@@ -3080,8 +2113,6 @@ function finishOnboarding() {
   S.onboarded = true; DB.save(S);
 }
 
-
-
 /* ════════════════════════════════════════
    QUICK ADD (one-line natural input)
    ════════════════════════════════════════ */
@@ -3098,43 +2129,15 @@ function setMode(mode) {
   document.getElementById('modeTabDaily')?.classList.toggle('on', _mode === 'daily');
   const title = document.querySelector('.brand-name');
   if (title) title.textContent = _mode === 'daily' ? 'مصاريفي' : 'مرحبا';
-
-  const gtBar   = document.querySelector('.group-tabs-bar');
-  const panels  = document.getElementById('panelsArea');
-  const listA   = document.getElementById('listViewArea');
-  const dailyA  = document.getElementById('dailyArea');
-  const sticky  = document.getElementById('stickyBar');
-
-  const todayC = document.getElementById('todayCard');
-
-  if (_mode === 'daily') {
-    if (gtBar)  gtBar.style.display  = 'none';
-    if (panels) panels.style.display = 'none';
-    if (listA)  listA.style.display  = 'none';
-    if (dailyA) dailyA.style.display = 'block';
-    if (todayC) todayC.style.display = 'flex';
-    if (sticky) sticky.style.display = 'none';
-    renderDaily();
-  } else {
-    if (gtBar)  gtBar.style.display  = '';
-    if (dailyA) dailyA.style.display = 'none';
-    if (todayC) todayC.style.display = 'none';
-    if (sticky) sticky.style.display = 'flex';
-    switchView(_viewMode);
-  }
-
+  // what each tab hides is in redesign.css
+  document.getElementById('dailyArea').style.display = _mode === 'daily' ? 'block' : 'none';
+  if (_mode === 'daily') renderDaily();
+  else { renderListView(); initLvSortables(); }
 }
 
 function todayKey() { return FlowanceCore.dayKey(new Date()); } // local day, not UTC
 
-const _AR_DAYS = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-const _AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-
-function dayLabel(key) {
-  const [y,m,d] = key.split('-').map(Number);
-  const dt = new Date(y, m-1, d);
-  return `${_AR_DAYS[dt.getDay()]} ${d} ${_AR_MONTHS[m-1]}`;
-}
+function dayLabel(key) { return FlowanceCore.dayLabel(key); }
 
 function dailyItems() {
   if (!Array.isArray(S.daily)) S.daily = [];
@@ -3208,22 +2211,6 @@ function renderDaily() {
 
   renderListView(); // group cards carry their daily spends
   window.dispatchEvent(new Event('flowance:changed'));
-
-  // Today summary card (always today, regardless of filter)
-  const todayItems = dailyItems().filter(it => it.date === tk);
-
-  const todayTotal = todayItems.reduce((a, r) => a + (+r.amount || 0), 0);
-  const tdDate  = document.getElementById('todayDate');
-  const tdNum   = document.getElementById('todayNum');
-  const tdCount = document.getElementById('todayCount');
-  const tdMonth = document.getElementById('todayMonth');
-  if (tdDate)  tdDate.textContent  = dayLabel(tk);
-  if (tdNum)   tdNum.textContent   = f(todayTotal, 3);
-  if (tdCount) tdCount.textContent = todayItems.length
-    ? `${todayItems.length} عملية اليوم`
-    : 'ما في مصاريف اليوم';
-  if (tdMonth) tdMonth.textContent = `الشهر: ${f(dailyMonthTotal(), 3)} JOD`;
-
 }
 
 function dailyAdd(name, amount, date) {

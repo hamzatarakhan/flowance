@@ -6,6 +6,9 @@ import { test } from "node:test";
 import {
   billTotals,
   dailyAllowance,
+  dayLabel,
+  homeSummary,
+  monthLabel,
   leftThisMonth,
   monthBreakdown,
   parseExpenseLine,
@@ -67,4 +70,24 @@ test("a group is suggested from memory, then from the word", () => {
   assert.equal(suggestGroup("شاورما", month, spends), "new:أكل وشرب");
   assert.equal(suggestGroup("خبز", month, spends), "home");
   assert.equal(suggestGroup("هدية", month, spends), null);
+});
+
+test("the home screen: what is left, owed, spent today, and the last three spends", () => {
+  const spends: Spend[] = [
+    { id: "a", name: "قهوة", amount: 2, date: "2026-12-25" },
+    { id: "b", name: "تكسي", amount: 3, date: "2026-12-24" },
+    { id: "c", name: "قديم", amount: 100, date: "2026-11-30" },
+    { id: "d", name: "عصير", amount: 1, date: "2026-12-25" },
+  ];
+  const s = homeSummary(month, spends, new Date(2026, 11, 25));
+  assert.equal(s.spent, 246);
+  assert.equal(s.left, 554);
+  assert.equal(s.owed, 20);
+  assert.equal(s.today, 3);
+  assert.equal(s.paidOut, 226);
+  assert.equal(s.usedPercent, 30.75);
+  assert.deepEqual(s.recent.map((x) => x.id), ["d", "a", "b"]);
+  assert.equal(homeSummary({}, [], new Date()).left, null);
+  assert.equal(monthLabel("2026-12"), "ديسمبر 2026");
+  assert.equal(dayLabel("2026-12-25"), "الجمعة 25 ديسمبر");
 });

@@ -4,6 +4,7 @@ import { ListView } from "@/components/flowance/lv/ListView";
 import type { LvCatData } from "@/components/flowance/lv/LvCategory";
 import { GroupTabs, type GroupTabData } from "@/components/flowance/lv/GroupTabs";
 import { DailyView, type DailyDay } from "@/components/flowance/lv/DailyView";
+import { publish } from "@/lib/month-store";
 
 const roots = new WeakMap<Element, Root>();
 
@@ -28,6 +29,7 @@ function renderSync(el: Element, node: React.ReactNode) {
  */
 export function registerFlowanceUI() {
   (window as any).FlowanceUI = {
+    publish,
     listView(el: Element, cats: LvCatData[], showAddCat: boolean) {
       renderSync(el, <ListView cats={cats} showAddCat={showAddCat} />);
     },
