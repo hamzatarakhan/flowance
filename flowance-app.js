@@ -1097,20 +1097,38 @@ function showConfirm(msg, label, onYes) {
 /* ════════════════════════════════════════
    Category Management
    ════════════════════════════════════════ */
+// ask for the name first: creating "new group" silently looked like nothing had happened
 function addCategory() {
-  const id = _id();
-  const colorIdx = (S.cats_order||[]).length % CAT_COLORS.length;
-  const cat = { id, name:'مجموعة جديدة', dec:3, colorIdx };
-  if (!S.cats_order) S.cats_order = [];
-  S.cats_order.push(cat);
-  S.cats[id] = [];
-  if (!S.labels) S.labels = {};
-  S.labels[id] = cat.name;
-  DB.save(S);
-  _activeGroup = 'all';
-  render();
-  renderGroupTabs();
-  editCatTitle(id);
+  const have = new Set((S.cats_order || []).map(c => groupName(c)));
+  const ideas = [...STARTER_GROUPS.map(([n]) => n), 'فواتير', 'اشتراكات', 'صحة'].filter(n => !have.has(n));
+  const overlay = document.createElement('div');
+  overlay.className = 'confirm-overlay';
+  overlay.innerHTML = `
+    <form class="confirm-sheet add-sheet">
+      <p class="confirm-msg">مجموعة جديدة</p>
+      <input class="add-name" placeholder="شو اسمها؟" enterkeyhint="done">
+      <div class="add-chips">${ideas.map(n => `<button type="button">${n}</button>`).join('')}</div>
+      <button class="scan-apply-btn" type="submit" disabled>أضف المجموعة</button>
+    </form>`;
+  document.body.appendChild(overlay);
+  const inp = overlay.querySelector('input'), ok = overlay.querySelector('.scan-apply-btn');
+  const save = name => {
+    if (!name) return;
+    overlay.remove();
+    if (have.has(name)) return toast(`«${name}» موجودة أصلاً`);
+    makeGroup(name);
+    DB.save(S);
+    _activeGroup = 'all';
+    render();
+    renderGroupTabs();
+    toast(`✓ انضافت «${name}»`, 'var(--c-day-bd)');
+    setTimeout(() => [...document.querySelectorAll('.lv-cat')].at(-1)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+  };
+  overlay.querySelectorAll('.add-chips button').forEach(b => { b.onclick = () => save(b.textContent); });
+  inp.oninput = () => { ok.disabled = !inp.value.trim(); };
+  overlay.querySelector('form').onsubmit = e => { e.preventDefault(); save(inp.value.trim()); };
+  overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
+  inp.focus({ preventScroll: true });
 }
 
 function deleteCategory(catId) {
