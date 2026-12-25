@@ -8,6 +8,7 @@ const STEPS: {
   title: string;
   text: string;
   action?: { label: string; run: () => void };
+  demo?: "swipe"; // acts the gesture out on the lit element
 }[] = [
   {
     target: ".budget-amt-wrap",
@@ -37,7 +38,19 @@ const STEPS: {
   {
     target: ".sec-head, .group-tabs-bar, #listViewArea .lv-item",
     title: "مجموعاتك",
-    text: "هون مجموعاتك، وكل مجموعة إلها مجموع: التزاماتها ومصاريفها. ولما تدفع التزام، اكبس الدائرة اللي جنبه. وللحذف اسحب السطر على الجنب.",
+    text: "هون مجموعاتك، وكل مجموعة إلها مجموع: التزاماتها ومصاريفها. ولما تدفع التزام، اكبس الدائرة اللي جنبه.",
+  },
+  {
+    target: "#qaGroup",
+    title: "ضيف مجموعة",
+    text: "اكبس «مجموعة جديدة» واكتب اسمها أو اختار من الاقتراحات. وبتلاقي كمان «+ إضافة مجموعة» تحت مجموعاتك.",
+    action: { label: "ضيف هسه", run: () => (window as any).addCategory() },
+  },
+  {
+    target: "#listViewArea .lv-cat, .gtab-empty",
+    title: "احذف بالسحب",
+    text: "اسحب المجموعة أو أي سطر على الجنب بيطلع «حذف». المجموعات والبنود بنسألك قبل، والمصروف اليومي بترجّعه بـ«تراجع».",
+    demo: "swipe",
   },
   {
     target: ".bottom-nav",
@@ -178,7 +191,7 @@ export function Tour() {
   };
 
   return (
-    <div className="tour" role="dialog" aria-label={s.title} ref={root}>
+    <div className="tour" role="dialog" aria-label={s.title} data-demo={s.demo} ref={root}>
       <button
         type="button"
         className="tour-hole"

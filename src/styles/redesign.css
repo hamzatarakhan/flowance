@@ -575,3 +575,10 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .lv-item, .lv-cat-head, .daily-item, .recent-row { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 .daily-item input { -webkit-user-select: text; user-select: text; }
 .swipe-del { position: fixed; z-index: 40; overflow: hidden; white-space: nowrap; padding: 0; border: none; border-radius: 16px; background: color-mix(in srgb, var(--c-danger) 14%, var(--bg)); color: var(--c-danger); font: inherit; font-size: 15px; font-weight: 700; }
+
+/* the tour acts the swipe out: the first group's row slides and shows what appears behind it */
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.tour[data-demo="swipe"]) #listViewArea .lv-cat:first-of-type .lv-cat-head { position: relative; animation: swipe-demo 2.6s ease-in-out infinite; }
+  body:has(.tour[data-demo="swipe"]) #listViewArea .lv-cat:first-of-type .lv-cat-head::after { content: 'حذف'; position: absolute; top: 6px; bottom: 6px; right: calc(100% + 8px); width: 68px; display: grid; place-items: center; border-radius: 16px; background: color-mix(in srgb, var(--c-danger) 14%, var(--bg)); color: var(--c-danger); font-size: 14px; font-weight: 700; }
+}
+@keyframes swipe-demo { 0%, 15%, 100% { transform: none; } 45%, 75% { transform: translateX(82px); } }
