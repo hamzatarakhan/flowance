@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
-// The five things a new user has to know, in the order they do them.
+// What a new user has to know, in the order they do it. Update this list whenever the app gains a feature.
+// `target` is a selector list: the first match of each is lit together.
 // `action` steps let the user do the thing right there; the tour resumes when the sheet closes.
 const STEPS: {
   target: string;
@@ -34,28 +35,58 @@ const STEPS: {
     text: "«باقي معك» بينقص لحاله مع كل مصروف، وتحته قديش صرفت اليوم وشو لسا عليك.",
   },
   {
+    target: ".sec-head, .group-tabs-bar, #listViewArea .lv-item",
+    title: "الإيجار والفواتير",
+    text: "حطهم هون بمجموعات. ولما تدفع إشي، اكبس الدائرة اللي جنبه.",
+  },
+  {
     target: ".bottom-nav",
     title: "وين راح الراتب؟",
-    text: "«مصاريفي» فيها كل اللي سجّلته، و«التحليل» و«الشهور» بيورّوك الصورة كاملة.",
+    text: "«مصاريفي» فيها كل اللي سجّلته، و«التحليل» و«الشهور» الصورة كاملة. وكل ما تفتح التطبيق بيسألك «شو صرفت؟». زر «؟» بيعيد الجولة.",
   },
 ];
 
+const GAP = 12;
+type Step = (typeof STEPS)[number];
+type Box = {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+  radius: string;
+  atTop: boolean;
+};
+
+const parts = (step: Step) =>
+  step.target
+    .split(", ")
+    .map((sel) => document.querySelector<HTMLElement>(sel))
+    .filter((el): el is HTMLElement => !!el && el.getBoundingClientRect().height > 0);
+
+function around(els: HTMLElement[]) {
+  const rects = els.map((el) => el.getBoundingClientRect());
+  const top = Math.min(...rects.map((r) => r.top)) - 6;
+  const left = Math.min(...rects.map((r) => r.left)) - 6;
+  const right = Math.max(...rects.map((r) => r.right)) + 6;
+  const bottom = Math.max(...rects.map((r) => r.bottom)) + 6;
+  return { top, left, right, bottom };
+}
+
 export function Tour() {
+  const [steps, setSteps] = useState<Step[]>([]);
   const [step, setStep] = useState<number | null>(null);
   const [busy, setBusy] = useState(false); // the user is inside a sheet the step opened
   const [back, setBack] = useState(false); // going back stops the timer
-  const [box, setBox] = useState<{
-    top: number;
-    left: number;
-    width: number;
-    height: number;
-    radius: string;
-  } | null>(null);
+  const [box, setBox] = useState<Box | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const start = () => {
       (window as any).setMode?.("monthly");
-      document.querySelector(".scroll-body")?.scrollTo(0, 0);
+      document.querySelector(".scroll-body")?.scrollTo({ top: 0, behavior: "instant" });
+      setSteps(STEPS.filter((s) => parts(s).length)); // drop what isn't on screen, so the count stays true
+      setBox(null);
       setBack(false);
       setBusy(false);
       setStep(0);
@@ -64,32 +95,56 @@ export function Tour() {
     return () => window.removeEventListener("flowance:tour", start);
   }, []);
 
+  // Measured every frame: fonts, data, rotation and the phone's toolbars all move things after the first look.
   useLayoutEffect(() => {
-    if (step === null) return;
+    if (step === null || busy) return;
+    let frame = 0;
+    let seen = "";
     const measure = () => {
-      const el = document.querySelector(STEPS[step]!.target);
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const radius = getComputedStyle(el).borderRadius;
-      setBox({
-        top: r.top - 6,
-        left: r.left - 6,
-        width: r.width + 12,
-        height: r.height + 12,
-        radius: parseFloat(radius) ? `calc(${radius} + 6px)` : "22px",
-      });
+      frame = requestAnimationFrame(measure);
+      const s = steps[step];
+      const els = s ? parts(s) : [];
+      const tour = root.current;
+      if (!els.length || !tour) return;
+      const screen = tour.clientHeight;
+      const style = getComputedStyle(tour);
+      const top = parseFloat(style.paddingTop) + GAP; // notch
+      const bottom = screen - parseFloat(style.paddingBottom) - GAP; // home bar
+      const height = card.current?.offsetHeight ?? 230;
+      let r = around(els);
+      const fitsUnder = () => r.bottom + GAP <= bottom - height && r.top >= 0;
+      const body = document.querySelector(".scroll-body");
+      if (!fitsUnder() && body?.contains(els[0]!)) {
+        body.scrollBy({ top: r.top - top, behavior: "instant" }); // bring it up, above the card
+        r = around(els);
+      }
+      const atTop = !fitsUnder() && r.top - GAP >= top + height;
+      // never under the card, even on a very short screen
+      const from = atTop ? r.top : Math.max(r.top, 0);
+      const to = atTop ? Math.min(r.bottom, screen) : Math.min(r.bottom, bottom - height - GAP);
+      const radius = els.length === 1 ? parseFloat(getComputedStyle(els[0]!).borderRadius) : 0;
+      const next: Box = {
+        top: from,
+        left: r.left,
+        width: r.right - r.left,
+        height: to - from,
+        radius: radius ? `${radius + 6}px` : "22px",
+        atTop,
+      };
+      const key = JSON.stringify(next);
+      if (key === seen) return;
+      seen = key;
+      setBox(next);
     };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [step, busy]);
+    frame = requestAnimationFrame(measure);
+    return () => cancelAnimationFrame(frame);
+  }, [step, busy, steps]);
 
-  if (step === null || busy || !box) return null;
+  if (step === null || busy) return null;
 
-  const s = STEPS[step]!;
-  const last = step === STEPS.length - 1;
+  const s = steps[step]!;
+  const last = step === steps.length - 1;
   const timed = step > 0 && !last && !s.action && !back;
-  const below = box.top + box.height / 2 < window.innerHeight / 2;
 
   const finish = () => {
     setStep(null);
@@ -109,33 +164,32 @@ export function Tour() {
   };
 
   return (
-    <div className="tour" role="dialog" aria-label={s.title}>
+    <div className="tour" role="dialog" aria-label={s.title} ref={root}>
       <button
         type="button"
         className="tour-hole"
         aria-label={s.title}
         onClick={act}
-        style={{
-          top: box.top,
-          left: box.left,
-          width: box.width,
-          height: box.height,
-          borderRadius: box.radius,
-        }}
-      />
-      <div
-        className="tour-card"
         style={
-          below ? { top: box.top + box.height + 14 } : { bottom: window.innerHeight - box.top + 14 }
+          box
+            ? {
+                top: box.top,
+                left: box.left,
+                width: box.width,
+                height: box.height,
+                borderRadius: box.radius,
+              }
+            : { top: "50%", left: "50%", width: 0, height: 0 }
         }
-      >
+      />
+      <div key={step} ref={card} className={"tour-card" + (box?.atTop ? " at-top" : "")}>
         <div className="tour-head">
           <span className="tour-num">{step + 1}</span>
           <h3>{s.title}</h3>
         </div>
         <p>{s.text}</p>
         <div className="tour-dots">
-          {STEPS.map((_, i) => (
+          {steps.map((_, i) => (
             <span key={i} className={i === step ? "on" : ""}>
               {i === step && (
                 <i

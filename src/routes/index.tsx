@@ -7,6 +7,7 @@ import { bootFlowance, h } from "@/lib/flowance-runtime";
 import { registerFlowanceUI } from "@/lib/flowance-ui";
 import { LoadScreen } from "@/components/flowance/LoadScreen";
 import { Tour } from "@/components/flowance/Tour";
+import { Capture } from "@/components/flowance/Capture";
 import { Header } from "@/components/flowance/Header";
 import { HeroCard } from "@/components/flowance/HeroCard";
 import { MonthBar } from "@/components/flowance/MonthBar";
@@ -109,6 +110,7 @@ function FlowancePage() {
       <HistoryView />
       <YearView />
       <SearchOverlay />
+      <Capture />
       <Tour />
     </>
   );

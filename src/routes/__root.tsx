@@ -108,6 +108,13 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
+        {/* local preview only: a wide window shows the app inside a phone, at real phone width */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "if(top===self&&innerWidth>=600&&/^(localhost|127[.]0[.]0[.]1)$/.test(location.hostname))location.replace('/frame.html')",
+          }}
+        />
         <HeadContent />
       </head>
       <body>
