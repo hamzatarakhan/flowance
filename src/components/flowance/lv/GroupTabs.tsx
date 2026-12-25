@@ -118,8 +118,9 @@ export function GroupTabs({
   if (!tabs.length) {
     return (
       <div className="gtab-empty">
-        <span className="gtab-empty-txt">الإيجار والفواتير بتنحط هون</span>
-        <button className="gtab-empty-btn" onClick={() => w.addCategory()}>+ مجموعة</button>
+        <b>ما في مجموعات لسا</b>
+        <span className="gtab-empty-txt">للإيجار والفواتير والأقساط</span>
+        <button className="gtab-empty-btn" onClick={() => w.addCategory()}>+ إضافة مجموعة</button>
       </div>
     );
   }

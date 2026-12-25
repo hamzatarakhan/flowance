@@ -32,13 +32,6 @@ export function QuickActions() {
         </svg>
         من رسالة
       </button>
-      {/* hidden in daily mode (CSS) */}
-      <button type="button" id="qaGroup" onClick={h(`addCategory()`)}>
-        <svg {...svg}>
-          <path d="M4.5 4.5h4.2c.5 0 1 .2 1.4.6L11.5 6.5h8A2.5 2.5 0 0 1 22 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 17.5V7a2.5 2.5 0 0 1 2.5-2.5zM11.1 9.9v2.4H8.7v1.8h2.4v2.4h1.8v-2.4h2.4v-1.8h-2.4V9.9z" />
-        </svg>
-        مجموعة جديدة
-      </button>
     </div>
   );
 }
