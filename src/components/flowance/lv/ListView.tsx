@@ -8,7 +8,7 @@ export function ListView({ cats, showAddCat }: { cats: LvCatData[]; showAddCat: 
   return (
     <>
       {cats.map((cat) => (
-        <LvCategory key={cat.id} cat={cat} />
+        <LvCategory key={cat.id} cat={cat} solo={!showAddCat} />
       ))}
 
       {showAddCat && (

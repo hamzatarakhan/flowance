@@ -95,10 +95,6 @@ function FlowancePage() {
           <div className="control-stack">
             <div className="sec-head">
               <h2 className="sec-title">مجموعاتي</h2>
-              <div className="tools-row" id="toolsRow">
-                <div className="tools-right" id="toolsRight"></div>
-                <div className="group-tabs-actions" id="groupTabsActions"></div>
-              </div>
             </div>
             <GroupTabsBar />
           </div>

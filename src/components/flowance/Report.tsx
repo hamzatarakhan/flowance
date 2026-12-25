@@ -95,12 +95,26 @@ export function Report() {
           {money(data.total)} <small>JOD</small>
         </strong>
         {data.budget > 0 && (
-          <span>
-            من راتب {money(data.budget)} ·{" "}
-            {left < 0
-              ? `زدت عنه ${money(-left)}`
-              : `${data.current ? "باقي معك" : "وفّرت"} ${money(left)}`}
-          </span>
+          <dl className="report-math">
+            <div>
+              <dt>راتب</dt>
+              <dd>{money(data.budget)}</dd>
+            </div>
+            <div>
+              <dt>ناقص اللي صرفته</dt>
+              <dd>{money(data.total)}</dd>
+            </div>
+            {data.current && data.due > 0 && (
+              <div>
+                <dt>ناقص اللي لسا عليك</dt>
+                <dd>{money(data.due)}</dd>
+              </div>
+            )}
+            <div className="sum">
+              <dt>{left < 0 ? "زدت عن راتبك" : data.current ? "باقي معك" : "وفّرت"}</dt>
+              <dd>{money(Math.abs(left))}</dd>
+            </div>
+          </dl>
         )}
         <div className="report-split">
           <p>
@@ -109,11 +123,6 @@ export function Report() {
           <p>
             مصاريف يومية<b>{money(data.daily)}</b>
           </p>
-          {data.current && data.due > 0 && (
-            <p>
-              لسا عليك<b>{money(data.due)}</b>
-            </p>
-          )}
         </div>
       </div>
 

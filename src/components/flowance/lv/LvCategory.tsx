@@ -16,9 +16,12 @@ export interface LvCatData {
   isMisc: boolean;
 }
 
-export function LvCategory({ cat }: { cat: LvCatData }) {
+export function LvCategory({ cat, solo }: { cat: LvCatData; solo: boolean }) {
   const w = g();
   const [open, setOpen] = useState(false);
+  // folded until tapped, so many groups stay one short list; alone on screen it starts open
+  const [expanded, setExpanded] = useState<boolean | null>(null);
+  const shown = expanded ?? solo;
   const { id, color, label, items, total, spent = 0, spentCount = 0, dec, isMisc } = cat;
   const paidCnt = items.filter((r) => r.paid).length;
   const paidPct = items.length > 0 ? Math.round((paidCnt / items.length) * 100) : 0;
@@ -27,7 +30,16 @@ export function LvCategory({ cat }: { cat: LvCatData }) {
 
   return (
     <div className="lv-cat" data-catid={id} style={{ ["--cat-color" as any]: color }}>
-      <div className={"lv-cat-head" + (open ? " open" : "")}>
+      <div
+        className={"lv-cat-head" + (open ? " open" : "")}
+        onClick={(e) => {
+          const at = e.target as HTMLElement;
+          if (at.closest("button, input, .lv-actions")) return;
+          // on an open group the name renames
+          if (shown && at.closest(".lv-cat-name")) return;
+          setExpanded(!shown);
+        }}
+      >
         <span className="lv-cat-tile" aria-hidden="true">
           <svg
             viewBox="0 0 24 24"
@@ -41,8 +53,17 @@ export function LvCategory({ cat }: { cat: LvCatData }) {
           </svg>
         </span>
 
-        <div className="lv-cat-text">
-          <span className="lv-cat-name" onClick={() => w.editCatTitle(isMisc ? "misc" : id)}>
+        <div
+          className="lv-cat-text"
+          role="button"
+          tabIndex={0}
+          aria-expanded={shown}
+          onKeyDown={(e) => e.key === "Enter" && setExpanded(!shown)}
+        >
+          <span
+            className="lv-cat-name"
+            onClick={() => shown && w.editCatTitle(isMisc ? "misc" : id)}
+          >
             {label}
           </span>
           <small className="lv-cat-paid">
@@ -51,6 +72,7 @@ export function LvCategory({ cat }: { cat: LvCatData }) {
               : spent
                 ? "مصاريف يومية"
                 : "لا يوجد بنود"}
+            <i className="lv-chev" aria-hidden="true" />
           </small>
         </div>
 
@@ -62,9 +84,11 @@ export function LvCategory({ cat }: { cat: LvCatData }) {
 
         <button
           className="lv-cat-add"
-          title="إضافة بند"
-          aria-label="إضافة بند"
-          onClick={() => w.addRow(id)}
+          title="سجّل بهالمجموعة"
+          aria-label="سجّل بهالمجموعة"
+          onClick={() =>
+            window.dispatchEvent(new CustomEvent("flowance:add", { detail: { id, name: label } }))
+          }
         >
           <svg
             viewBox="0 0 16 16"
@@ -146,7 +170,7 @@ export function LvCategory({ cat }: { cat: LvCatData }) {
         <div className="lv-paid-fill" style={{ width: paidPct + "%" }} />
       </div>
 
-      <div className="lv-items-wrap">
+      <div className="lv-items-wrap" hidden={!shown}>
         {items.map((item) => (
           <LvItem key={item.id} item={item} catId={id} dec={dec} />
         ))}

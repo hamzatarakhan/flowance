@@ -27,6 +27,8 @@ export function Capture() {
   const [mic, setMic] = useState<"idle" | "listening" | "thinking">("idle");
   const [text, setText] = useState("");
   const [heard, setHeard] = useState("");
+  // what was said, waiting to be checked
+  const [draft, setDraft] = useState<string | null>(null);
   const [saved, setSaved] = useState<Entry[]>([]);
   const [error, setError] = useState("");
   const [sum, setSum] = useState<Summary | null>(null);
@@ -36,6 +38,7 @@ export function Capture() {
     const show = () => {
       setSaved([]);
       setHeard("");
+      setDraft(null);
       setError("");
       refresh();
       setOpen(true);
@@ -88,7 +91,22 @@ export function Capture() {
     }
     setMic("thinking");
     try {
-      add(await w().captureRecordStop(setHeard));
+      const said = await w().captureRecordStop(setHeard);
+      setDraft((old) => (old ? old + " " + said : said));
+      setHeard("");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setMic("idle");
+  };
+
+  const confirmDraft = async () => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    setError("");
+    setMic("thinking");
+    try {
+      add(await w().captureRecordParse(draft));
+      setDraft(null);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -111,6 +129,7 @@ export function Capture() {
     if (mic === "listening") w().captureRecordCancel();
     setMic("idle");
     setText("");
+    setDraft(null);
     setOpen(false);
     if (saved.length) w().toast("✓ انسجلوا", "var(--c-day-bd)");
     if (sum?.firstTime) window.dispatchEvent(new Event("flowance:tour"));
@@ -120,7 +139,7 @@ export function Capture() {
 
   return (
     <div
-      className={"capture" + (saved.length ? " has-saved" : "")}
+      className={"capture" + (saved.length || draft !== null ? " has-saved" : "")}
       role="dialog"
       aria-label="تسجيل مصروف"
     >
@@ -180,11 +199,34 @@ export function Capture() {
         </div>
         {heard && <p className="capture-heard">{heard}</p>}
         <p aria-live="polite">
-          {mic === "idle" && !heard && "اكبس واحكي: «قهوة دينارين»"}
+          {mic === "idle" && draft === null && !saved.length && "اكبس واحكي: «قهوة دينارين»"}
           {mic === "listening" && "بسمعك… اكبس لما تخلص"}
           {mic === "thinking" && "عم بفهم عليك…"}
         </p>
       </div>
+
+      {draft !== null && mic !== "listening" && (
+        <div className="capture-draft">
+          <textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            rows={Math.min(4, Math.max(2, Math.ceil(draft.length / 30)))}
+            aria-label="اللي حكيته"
+          />
+          <div>
+            <button
+              type="button"
+              onClick={confirmDraft}
+              disabled={mic === "thinking" || !draft.trim()}
+            >
+              {mic === "thinking" ? "عم بفهم عليك…" : "سجّل"}
+            </button>
+            <button type="button" onClick={() => setDraft(null)}>
+              امسح
+            </button>
+          </div>
+        </div>
+      )}
 
       {error && <p className="capture-error">{error}</p>}
 
@@ -242,7 +284,7 @@ export function Capture() {
         </ul>
       )}
 
-      {!saved.length && !!sum?.due.length && (
+      {!saved.length && draft === null && !!sum?.due.length && (
         <div className="capture-due">
           <span>دفعت إشي من اللي عليك؟</span>
           <div>
@@ -255,22 +297,30 @@ export function Capture() {
         </div>
       )}
 
-      <form className="capture-line" onSubmit={submit}>
-        <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="أو اكتب: قهوة 2.5"
-          aria-label="المصروف والمبلغ"
-          enterKeyHint="done"
-        />
-        <button type="submit" disabled={!text.trim()}>
-          أضف
-        </button>
-      </form>
+      {draft === null && (
+        <>
+          <form className="capture-line" onSubmit={submit}>
+            <input
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="أو اكتب: قهوة 2.5"
+              aria-label="المصروف والمبلغ"
+              enterKeyHint="done"
+            />
+            <button type="submit" disabled={!text.trim()}>
+              أضف
+            </button>
+          </form>
 
-      <button type="button" className={"capture-skip" + (saved.length ? " done" : "")} onClick={close}>
-        {saved.length > 1 ? "سجّلهم" : saved.length ? "سجّله" : "ادخل التطبيق"}
-      </button>
+          <button
+            type="button"
+            className={"capture-skip" + (saved.length ? " done" : "")}
+            onClick={close}
+          >
+            {saved.length > 1 ? "سجّلهم" : saved.length ? "سجّله" : "ادخل التطبيق"}
+          </button>
+        </>
+      )}
     </div>
   );
 }

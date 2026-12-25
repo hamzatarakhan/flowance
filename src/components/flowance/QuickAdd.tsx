@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 // Name suggestions, not categories: anything can be typed. These only fill the gap for a new user.
 const COMMON = ["قهوة", "أكل", "بنزين", "سوبرماركت", "مواصلات", "فواتير"];
@@ -15,6 +15,12 @@ function suggestions() {
   return [...new Set([...mine, ...COMMON])].slice(0, 6);
 }
 
+const dayKey = (back: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() - back);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
 // stable, so it runs once; preventScroll stops iOS shoving the page around
 const focus = (el: HTMLInputElement | null) => el?.focus({ preventScroll: true });
 
@@ -25,7 +31,20 @@ export function QuickAdd() {
   const [name, setName] = useState("");
   const [due, setDue] = useState(false);
   const [monthly, setMonthly] = useState(true);
+  // set when opened from a group's own +
+  const [group, setGroup] = useState<{ id: string; name: string } | null>(null);
+  // empty means today
+  const [date, setDate] = useState("");
   const w = () => window as any;
+
+  useEffect(() => {
+    const show = (e: Event) => {
+      setGroup((e as CustomEvent).detail);
+      setOpen(true);
+    };
+    window.addEventListener("flowance:add", show);
+    return () => window.removeEventListener("flowance:add", show);
+  }, []);
 
   const close = () => {
     setOpen(false);
@@ -33,10 +52,12 @@ export function QuickAdd() {
     setName("");
     setDue(false);
     setMonthly(true);
+    setGroup(null);
+    setDate("");
   };
   const save = (e: React.FormEvent) => {
     e.preventDefault();
-    if (w().addExpense(name, amount, due, monthly)) close();
+    if (w().addExpense(name, amount, due, monthly, group?.id, date || undefined)) close();
   };
 
   return (
@@ -78,6 +99,12 @@ export function QuickAdd() {
               </button>
             </div>
 
+            {group && (
+              <p className="add-group">
+                بمجموعة <b>{group.name}</b>
+              </p>
+            )}
+
             <label className="add-amount">
               <input
                 ref={focus}
@@ -109,6 +136,38 @@ export function QuickAdd() {
                 </button>
               ))}
             </div>
+
+            {!due && (
+              <div className="add-chips add-date" role="group" aria-label="التاريخ">
+                {(
+                  [
+                    ["", "اليوم"],
+                    [dayKey(1), "امبارح"],
+                  ] as [string, string][]
+                ).map(([key, label]) => (
+                  <button
+                    type="button"
+                    key={label}
+                    className={date === key ? "on" : ""}
+                    aria-pressed={date === key}
+                    onClick={() => setDate(key)}
+                  >
+                    {label}
+                  </button>
+                ))}
+                <label className={date && date !== dayKey(1) ? "on" : ""}>
+                  {date && date !== dayKey(1) ? date.split("-").reverse().join("/") : "يوم تاني"}
+                  <input
+                    type="date"
+                    max={dayKey(0)}
+                    value={date}
+                    aria-label="يوم تاني"
+                    onClick={(e) => e.currentTarget.showPicker?.()}
+                    onChange={(e) => setDate(e.target.value === dayKey(0) ? "" : e.target.value)}
+                  />
+                </label>
+              </div>
+            )}
 
             {due && (
               <label className="add-monthly">

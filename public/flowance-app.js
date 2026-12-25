@@ -953,7 +953,7 @@ function _recalcNow() {
       bhN.className = 'budget-hero-num';
       if (bhD) bhD.textContent = 'اضغط هون وحط راتبك';
     } else {
-      if (bhL) bhL.textContent = remain >= 0 ? 'باقي معك' : 'صرفت زيادة عن راتبك';
+      if (bhL) bhL.textContent = remain < 0 ? 'صرفت زيادة عن راتبك' : grand > paid ? 'باقي معك بعد اللي عليك' : 'باقي معك';
       bhN.textContent = f(Math.abs(remain), 3);
       bhN.className = 'budget-hero-num' + (remain < 0 ? ' over' : '');
       if (bhD) {
@@ -961,7 +961,7 @@ function _recalcNow() {
         const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
         const daysLeft = Math.max(1, lastDay - now.getDate() + 1);
         bhD.textContent = remain >= 0
-          ? `بتقدر تصرف ${f(remain / daysLeft, 3)} JOD باليوم لآخر الشهر (${daysLeft} يوم)`
+          ? `بتقدر تصرف ${f(remain / daysLeft, 3)} JOD باليوم لآخر الشهر (${daysLeft === 1 ? 'يوم واحد' : daysLeft === 2 ? 'يومين' : daysLeft + (daysLeft <= 10 ? ' أيام' : ' يوم')})`
           : `تجاوزت بمقدار ${fJOD(Math.abs(remain))}`;
       }
     }
@@ -1173,71 +1173,18 @@ function switchTab(tab, btn) {
    Group Filter Chips
    ════════════════════════════════════════ */
 let _activeGroup = 'all';
-let _manageMode = false;
 let _viewMode = 'list';
-
-function toggleManageMode() {
-  _manageMode = !_manageMode;
-  renderGroupTabs();
-}
-
-function deleteAllCategories() {
-  const count = (S.cats_order||[]).length;
-  if (!count) return;
-  showConfirm(`حذف جميع المجموعات (${count})؟ سيتم حذف كل البنود أيضاً.`, 'حذف الكل', () => {
-    (S.cats_order||[]).forEach(c => { delete S.cats[c.id]; delete S.labels?.[c.id]; });
-    S.cats_order = [];
-    if (_activeGroup !== 'all' && _activeGroup !== 'misc') _activeGroup = 'all';
-    DB.save(S);
-    _manageMode = false;
-    renderMain();
-    renderGroupTabs();
-    renderListView();
-    recalc();
-    toast('تم حذف جميع المجموعات', 'var(--c-danger)');
-  });
-}
 
 function renderGroupTabs() {
   const container = document.getElementById('groupTabs');
   if (!container || !window.FlowanceUI) return;
-  container.classList.toggle('manage-mode', _manageMode);
   const tabs = (S.cats_order || []).map(cat => ({
     id: cat.id,
     label: S.labels?.[cat.id] || cat.name,
     color: (CAT_COLORS[cat.colorIdx % CAT_COLORS.length] || CAT_COLORS[0]).color,
     active: _activeGroup === cat.id
   }));
-  window.FlowanceUI.groupTabs(
-    container,
-    tabs,
-    _manageMode,
-    _activeGroup === 'all',
-    _manageMode && (S.cats_order || []).length > 0,
-    'chips'
-  );
-  const actions = document.getElementById('groupTabsActions');
-  const right = document.getElementById('toolsRight');
-  if (actions) {
-    window.FlowanceUI.groupTabs(
-      actions,
-      tabs,
-      _manageMode,
-      _activeGroup === 'all',
-      false,
-      'center'
-    );
-  }
-  if (right) {
-    window.FlowanceUI.groupTabs(
-      right,
-      tabs,
-      _manageMode,
-      _activeGroup === 'all',
-      _manageMode && (S.cats_order || []).length > 0,
-      'right'
-    );
-  }
+  window.FlowanceUI.groupTabs(container, tabs, _activeGroup === 'all');
 }
 
 function updateFilteredTotal() {
@@ -1764,7 +1711,7 @@ function setScanMode(mode) {
   document.getElementById('scanVoicePanel').style.display = mode === 'voice' ? '' : 'none';
   document.getElementById('scanTabImg').classList.toggle('active', mode === 'img');
   document.getElementById('scanTabTxt').classList.toggle('active', mode === 'txt');
-  document.getElementById('scanTabVoice').classList.toggle('active', mode === 'voice');
+  document.getElementById('scanTabVoice')?.classList.toggle('active', mode === 'voice');
   updateScanBtn();
 }
 
@@ -3312,7 +3259,6 @@ function setMode(mode) {
   document.getElementById('modeTabDaily')?.classList.toggle('on', _mode === 'daily');
 
   const gtBar   = document.querySelector('.group-tabs-bar');
-  const toolsR  = document.getElementById('toolsRow');
   const panels  = document.getElementById('panelsArea');
   const listA   = document.getElementById('listViewArea');
   const dailyA  = document.getElementById('dailyArea');
@@ -3322,7 +3268,6 @@ function setMode(mode) {
 
   if (_mode === 'daily') {
     if (gtBar)  gtBar.style.display  = 'none';
-    if (toolsR) toolsR.style.display = 'none';
     if (panels) panels.style.display = 'none';
     if (listA)  listA.style.display  = 'none';
     if (dailyA) dailyA.style.display = 'block';
@@ -3331,7 +3276,6 @@ function setMode(mode) {
     renderDaily();
   } else {
     if (gtBar)  gtBar.style.display  = '';
-    if (toolsR) toolsR.style.display = '';
     if (dailyA) dailyA.style.display = 'none';
     if (todayC) todayC.style.display = 'none';
     if (sticky) sticky.style.display = 'flex';
@@ -3561,21 +3505,21 @@ function _qaPickGroup(itemName, suggestedId, onPick, cancelLabel = 'إلغاء')
   setTimeout(() => { if (!cats.length) inp.focus(); }, 60);
 }
 
-function addExpense(rawName, rawAmount, due, monthly) {
+function addExpense(rawName, rawAmount, due, monthly, group, date) {
   const amount = parseFloat(toWestern(String(rawAmount || '')).replace(',', '.'));
   if (!(amount > 0)) { toast('اكتب المبلغ', 'var(--c-danger)'); return false; }
   const name = String(rawName || '').trim() || (due ? 'التزام' : 'مصروف');
   if (navigator.vibrate) navigator.vibrate(12);
 
   if (!due) {
-    const added = dailyAdd(name, amount);
-    pickDailyGroup(added.id);
+    const added = dailyAdd(name, amount, date);
+    if (group) setDailyGroup(added.id, group); else pickDailyGroup(added.id);
     const left = S.budget - grandTotal() - dailyMonthTotal();
     toast(`سجّلت "${name}"` + (S.budget > 0 ? ` · باقي معك ${f(left, 3)}` : ''), '#2DC9A2');
     return true;
   }
 
-  _qaPickGroup(name, _qaGuessCat(name), (catId) => {
+  const file = (catId) => {
     if (!S.cats[catId]) S.cats[catId] = [];
     S.cats[catId].push({ id: _id(), name, amount, paid: false, recurring: !!monthly });
     DB.save(S);
@@ -3584,7 +3528,8 @@ function addExpense(rawName, rawAmount, due, monthly) {
     recalc();
     const label = (S.labels && S.labels[catId]) || (S.cats_order || []).find(c => c.id === catId)?.name || 'المجموعة';
     toast(`تمت إضافة "${name}" إلى ${label}`, '#2DC9A2');
-  });
+  };
+  if (group) file(group); else _qaPickGroup(name, _qaGuessCat(name), file);
   return true;
 }
 
@@ -3763,37 +3708,55 @@ function _capStopLevel() {
 const _speech = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 let _live = null, _noLive = false;
 
+// ponytail: some phones repeat everything said so far in each new result: keep the longer one, don't add them up
+function _joinHeard(parts) {
+  return parts.reduce((all, part) => {
+    const p = String(part).replace(/\s+/g, ' ').trim();
+    if (!p) return all;
+    if (all.length && p.startsWith(all[all.length - 1])) all[all.length - 1] = p; else all.push(p);
+    return all;
+  }, []).join(' ');
+}
+
 function _liveStart(onText, onFail) {
-  const live = { done: '', now: '', stopped: false, broken: false, r: new (_speech())() };
-  live.text = () => (live.done + ' ' + live.now).replace(/\s+/g, ' ').trim();
-  const r = live.r;
-  r.lang = 'ar-JO';
-  r.continuous = true;
-  r.interimResults = true;
-  r.onresult = e => {
-    live.now = Array.from(e.results, result => result[0].transcript).join(' ');
-    onText(live.text());
-    const style = document.documentElement.style;
-    style.setProperty('--lvl', '0.8');
-    clearTimeout(_capLevel);
-    _capLevel = setTimeout(() => style.setProperty('--lvl', '0.1'), 250);
+  const live = { done: '', parts: [], stopped: false, broken: false, ended: false, r: null };
+  live.text = () => _joinHeard([live.done, ...live.parts]);
+  // a fresh recogniser every time: a reused one hands back what it heard before
+  const run = () => {
+    const r = live.r = new (_speech())();
+    live.ended = false;
+    r.lang = 'ar-JO';
+    r.continuous = true;
+    r.interimResults = true;
+    r.onresult = e => {
+      if (live.r !== r) return;
+      live.parts = Array.from(e.results, result => result[0].transcript);
+      onText(live.text());
+      const style = document.documentElement.style;
+      style.setProperty('--lvl', '0.8');
+      clearTimeout(_capLevel);
+      _capLevel = setTimeout(() => style.setProperty('--lvl', '0.1'), 250);
+    };
+    r.onerror = e => {
+      if (live.r !== r || e.error === 'no-speech' || e.error === 'aborted' || live.stopped) return;
+      live.broken = true;
+      if (live.text()) return; // keep what we heard
+      live.stopped = true; _live = null; _noLive = true;
+      _capStopLevel();
+      onFail();
+    };
+    r.onend = () => {
+      if (live.r !== r) return;
+      live.ended = true;
+      if (live.stopped) return live.resolve?.();
+      if (live.broken) return;
+      // phones stop listening at a pause: keep what was said and carry on
+      live.done = live.text(); live.parts = [];
+      try { run(); } catch (e) { live.broken = true; live.ended = true; }
+    };
+    r.start();
   };
-  r.onerror = e => {
-    if (e.error === 'no-speech' || e.error === 'aborted' || live.stopped) return;
-    live.broken = true;
-    if (live.text()) return; // keep what we heard
-    live.stopped = true; _live = null; _noLive = true;
-    _capStopLevel();
-    onFail();
-  };
-  r.onend = () => {
-    if (live.stopped) return live.resolve?.();
-    if (live.broken) return;
-    // phones stop listening at a pause: keep what was said and carry on
-    live.done = live.text(); live.now = '';
-    try { r.start(); } catch (e) { live.broken = true; }
-  };
-  r.start();
+  run();
   _live = live;
 }
 
@@ -3825,7 +3788,8 @@ async function _capTranscript(onText) {
   if (_live) {
     const live = _live; _live = null;
     live.stopped = true;
-    await new Promise(done => { live.resolve = done; live.r.stop(); setTimeout(done, 1500); });
+    if (!live.ended) await new Promise(done => { live.resolve = done; live.r.stop(); setTimeout(done, 800); });
+    live.r.onresult = null;
     if (!live.text()) { _noLive = true; throw new Error('ما وصلني كلام. اكبس الكرة واحكي كمان مرة'); }
     return live.text();
   }
@@ -3836,22 +3800,26 @@ async function _capTranscript(onText) {
   return text;
 }
 
+/* stop only hands back the words, so they show at once and can be fixed before anything is saved */
 async function captureRecordStop(onText) {
   _capStopLevel();
   try {
-    const transcript = await _capTranscript(onText);
-    const raw = await aiRequest('/api/chat', {
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: [{ role: 'user', content: voicePrompt(transcript) }] })
-    });
-    const items = (JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] || '{}').items || [])
-      .map(it => ({ name: it.name, amount: parseFloat(toWestern(String(it.amount))) }))
-      .filter(it => it.amount > 0);
-    if (!items.length) throw new Error('ما سمعت مبلغ. احكي مثلاً: قهوة دينارين');
-    return captureSave(items);
+    return await _capTranscript(onText);
   } finally {
     clearVoiceRecording();
   }
+}
+
+async function captureRecordParse(transcript) {
+  const raw = await aiRequest('/api/chat', {
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messages: [{ role: 'user', content: voicePrompt(transcript) }] })
+  });
+  const items = (JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] || '{}').items || [])
+    .map(it => ({ name: it.name, amount: parseFloat(toWestern(String(it.amount))) }))
+    .filter(it => it.amount > 0);
+  if (!items.length) throw new Error('ما لقيت مبلغ. اكتبه جنب الإشي، مثلاً: قهوة 2');
+  return captureSave(items);
 }
 
 /* imported items the user already paid for go to the daily list */

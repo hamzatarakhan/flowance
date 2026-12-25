@@ -7,7 +7,7 @@ export function StickyBar() {
       </div>
       <div className="sticky-sep" />
       <div className="sticky-stat">
-        <span className="sticky-label">دفعت هالشهر</span>
+        <span className="sticky-label">صرفت هالشهر</span>
         <span className="sticky-amount" id="stickyMonth">0.000</span>
       </div>
       <div className="sticky-sep" />
