@@ -15,12 +15,13 @@
 <div class="phone"><div class="screen">
   <div class="bar"><span id="clock"></span><span class="batt"></span></div>
   <div class="island"></div>
-  <iframe src="/" title="Flowance" allow="microphone; camera"></iframe>
+  <iframe title="Flowance" allow="microphone; camera"></iframe>
   <div class="home"></div>
 </div></div>
 <script>
   const fit = () => document.documentElement.style.setProperty("--k", Math.min(1, (innerWidth - 16) / 418, (innerHeight - 16) / 872));
   addEventListener("resize", fit); fit();
+  document.querySelector("iframe").src = "/" + location.search; // keeps ?demo
   const screen = document.querySelector(".screen"), frame = document.querySelector("iframe");
   /* status bar follows the app's theme; hide the desktop scrollbar inside the phone */
   setInterval(() => {
@@ -28,7 +29,7 @@
     if (!d?.body) return;
     screen.style.background = getComputedStyle(d.documentElement).getPropertyValue("--top") || getComputedStyle(d.body).backgroundColor;
     screen.style.color = getComputedStyle(d.body).color;
-    if (!d.getElementById("frameCss")) d.head.insertAdjacentHTML("beforeend", '<style id="frameCss">*::-webkit-scrollbar{display:none}</style>');
+    if (!d.getElementById("frameCss")) d.head.insertAdjacentHTML("beforeend", '<style id="frameCss">*::-webkit-scrollbar{display:none}:root:root{--safe-b:34px}</style>');
     document.getElementById("clock").textContent = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   }, 400);
 </script>
