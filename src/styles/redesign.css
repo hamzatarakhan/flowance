@@ -634,3 +634,10 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .daily-day .daily-group { grid-area: group; justify-self: start; }
 .daily-day .daily-item > .lv-more { grid-area: more; }
 .daily-day :is(.daily-item-actions, .daily-item-date) { grid-column: 1 / -1; }
+
+/* ── the keyboard covers the lower half: while typing, the field moves up under the title ── */
+.capture:has(.capture-line input:focus, .capture-draft textarea:focus) :is(.capture-stage, .capture-due, .capture-skip) { display: none; }
+.capture:has(.capture-line input:focus, .capture-draft textarea:focus) .capture-head { order: -2; }
+.capture:has(.capture-line input:focus, .capture-draft textarea:focus) :is(.capture-line, .capture-draft, .capture-error) { order: -1; }
+.capture:has(.capture-line input:focus, .capture-draft textarea:focus) .capture-saved { flex: none; min-height: 0; }
+.capture-salary:focus-within { justify-content: flex-start; padding-top: 24px; }

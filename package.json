@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "node --experimental-strip-types --test src/core/ledger.test.ts"
+    "test": "node --experimental-strip-types --test src/core/*.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

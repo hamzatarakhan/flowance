@@ -22,6 +22,11 @@ const money = (n: number) => n.toFixed(3);
 const w = () => window as any;
 
 // The first thing on open: the app exists to record what you spent, so ask for exactly that.
+// Tapping a button must not blur the field first: the layout would jump back and the tap would miss.
+const keepFocus = (e: React.MouseEvent) => e.preventDefault();
+// iOS scrolls the screen to where the field was before it moved to the top
+const toTop = (e: React.FocusEvent) => e.currentTarget.closest(".capture")?.scrollTo(0, 0);
+
 export function Capture() {
   const [open, setOpen] = useState(false);
   const [mic, setMic] = useState<"idle" | "listening" | "thinking">("idle");
@@ -246,6 +251,7 @@ export function Capture() {
       {draft !== null && mic !== "listening" && (
         <div className="capture-draft">
           <textarea
+            onFocus={toTop}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             rows={Math.min(4, Math.max(2, Math.ceil(draft.length / 30)))}
@@ -254,12 +260,13 @@ export function Capture() {
           <div>
             <button
               type="button"
+              onMouseDown={keepFocus}
               onClick={confirmDraft}
               disabled={mic === "thinking" || !draft.trim()}
             >
               {mic === "thinking" ? "عم بفهم عليك…" : "سجّل"}
             </button>
-            <button type="button" onClick={() => setDraft(null)}>
+            <button type="button" onMouseDown={keepFocus} onClick={() => setDraft(null)}>
               امسح
             </button>
           </div>
@@ -339,13 +346,14 @@ export function Capture() {
         <>
           <form className="capture-line" onSubmit={submit}>
             <input
+              onFocus={toTop}
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="أو اكتب: قهوة 2.5"
               aria-label="المصروف والمبلغ"
               enterKeyHint="done"
             />
-            <button type="submit" disabled={!text.trim()}>
+            <button type="submit" onMouseDown={keepFocus} disabled={!text.trim()}>
               أضف
             </button>
           </form>

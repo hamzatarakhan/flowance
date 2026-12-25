@@ -3,10 +3,6 @@
    ════════════════════════════════════════ */
 const DEMO = /[?&]demo\b/.test(location.search);
 
-// Everyone starts empty (the owner's call, 2026-12-25): the databases got new names and the old ones are deleted.
-// Never reuse these four names.
-['flowance_v5', 'flowance_history_v2', 'flowance_v5_demo', 'flowance_history_v2_demo'].forEach(n => indexedDB.deleteDatabase(n));
-
 async function seedDemo() {
   let seed = 7; // fixed, so the demo looks the same every time
   const rnd = (a, b) => { seed = (seed * 48271) % 2147483647; return a + (seed % 1000) / 999 * (b - a); };
@@ -51,101 +47,17 @@ async function seedDemo() {
 }
 
 /* ════════════════════════════════════════
-   IndexedDB — real browser database
+   Storage: src/data/idb.ts does the work, behind the Store in src/core/data.ts
    ════════════════════════════════════════ */
 const DB = {
-  _db: null,
-
-  open() {
-    return new Promise((res, rej) => {
-      const req = indexedDB.open('flowance_v6' + (DEMO ? '_demo' : ''), 1);
-      req.onupgradeneeded = e => {
-        const db = e.target.result;
-        if (!db.objectStoreNames.contains('state')) {
-          db.createObjectStore('state', { keyPath: 'id' });
-        }
-      };
-      req.onsuccess = e => { this._db = e.target.result; res(); };
-      req.onerror   = e => rej(e);
-    });
-  },
-
-  save(data) {
-    return new Promise((res, rej) => {
-      const tx    = this._db.transaction('state', 'readwrite');
-      const store = tx.objectStore('state');
-      store.put({ id: 'main', ...data });
-      tx.oncomplete = res;
-      tx.onerror    = rej;
-    });
-  },
-
-  load() {
-    return new Promise((res, rej) => {
-      const tx    = this._db.transaction('state', 'readonly');
-      const store = tx.objectStore('state');
-      const req   = store.get('main');
-      req.onsuccess = e => res(e.target.result || null);
-      req.onerror   = rej;
-    });
-  }
+  load: () => FlowanceStore.load(),
+  save: data => FlowanceStore.save(data),
 };
-
-/* ════════════════════════════════════════
-   History DB — separate database for monthly snapshots
-   ════════════════════════════════════════ */
 const HISTORY_DB = {
-  _db: null,
-
-  open() {
-    return new Promise((res, rej) => {
-      const req = indexedDB.open('flowance_history_v3' + (DEMO ? '_demo' : ''), 1);
-      req.onupgradeneeded = e => {
-        const db = e.target.result;
-        if (!db.objectStoreNames.contains('history')) {
-          db.createObjectStore('history', { keyPath: 'key' });
-        }
-      };
-      req.onsuccess = e => { this._db = e.target.result; res(); };
-      req.onerror   = e => rej(e);
-    });
-  },
-
-  saveSnapshot(key, data) {
-    return new Promise((res, rej) => {
-      const tx = this._db.transaction('history', 'readwrite');
-      const obj = { key };
-      Object.keys(data).forEach(k => { if (k !== 'id') obj[k] = data[k]; });
-      tx.objectStore('history').put(obj);
-      tx.oncomplete = res; tx.onerror = rej;
-    });
-  },
-
-  loadSnapshot(key) {
-    return new Promise((res, rej) => {
-      const tx = this._db.transaction('history', 'readonly');
-      const req = tx.objectStore('history').get(key);
-      req.onsuccess = e => res(e.target.result || null);
-      req.onerror = rej;
-    });
-  },
-
-  listSnapshots() {
-    return new Promise((res, rej) => {
-      const tx = this._db.transaction('history', 'readonly');
-      const req = tx.objectStore('history').getAll();
-      req.onsuccess = e => res((e.target.result || []).sort((a,b)=>b.key.localeCompare(a.key)));
-      req.onerror = rej;
-    });
-  },
-
-  deleteSnapshot(key) {
-    return new Promise((res, rej) => {
-      const tx = this._db.transaction('history', 'readwrite');
-      tx.objectStore('history').delete(key);
-      tx.oncomplete = res; tx.onerror = rej;
-    });
-  }
+  saveSnapshot: (key, data) => FlowanceStore.saveMonth(key, data),
+  loadSnapshot: key => FlowanceStore.month(key),
+  listSnapshots: () => FlowanceStore.months(),
+  deleteSnapshot: key => FlowanceStore.deleteMonth(key),
 };
 
 /* ════════════════════════════════════════
@@ -163,15 +75,6 @@ const CAT_COLORS = [
   { color:'#38BDF8', dim:'rgba(56,189,248,0.10)'  },
 ];
 
-const SEED = {
-  budget: 0,
-  salary: 0,
-  onboarded: false,
-  month_key: '',
-  cats_order: [],
-  cats: { misc: [] },
-  daily: [],
-};
 
 let S = null;
 
@@ -2873,41 +2776,12 @@ async function renderYearAnalysis() {
 }
 
 async function rolloverMonth(curKey, newKey) {
-  // Save current month snapshot
-  const snap = {};
-  Object.keys(S).forEach(k => { if (k!=='id') snap[k]=S[k]; });
-  await HISTORY_DB.saveSnapshot(curKey, snap);
-
-  // Build new state: keep categories, only recurring items
-  const newCats = { misc: [] };
-  const newCatsOrder = (S.cats_order||[]).map(cat=>({...cat}));
-  newCatsOrder.forEach(cat => {
-    newCats[cat.id] = (S.cats[cat.id]||[])
-      .filter(it=>it.recurring)
-      .map(it=>({...it, id:_id(), paid:false}));
-  });
-  newCats.misc = (S.cats.misc||[])
-    .filter(it=>it.recurring)
-    .map(it=>({...it, id:_id(), paid:false}));
-
-  S = {
-    budget: S.budget,
-    salary: S.salary,
-    onboarded: true,
-    month_key: newKey,
-    cats_order: newCatsOrder,
-    cats: newCats,
-    labels: {...(S.labels||{})},
-    daily: S.daily || [], // dated entries: totals filter by month, so keep the history
-  };
+  await HISTORY_DB.saveSnapshot(curKey, S);
+  S = FlowanceCore.rollover(S, newKey, _id);
   await DB.save(S);
 }
 
-function nextMonthKey(curKey) {
-  const [y, m] = curKey.split('-').map(Number);
-  const nm = m===12?1:m+1, ny = m===12?y+1:y;
-  return `${ny}-${String(nm).padStart(2,'0')}`;
-}
+function nextMonthKey(curKey) { return FlowanceCore.nextMonthKey(curKey); }
 
 async function restoreDaily() {
   if (localStorage.getItem('flowance_daily_restored')) return;
@@ -2940,8 +2814,7 @@ async function _purgeDevSeed() {
     const snaps = await HISTORY_DB.listSnapshots();
     for (const s of snaps) await HISTORY_DB.deleteSnapshot(s.key || s.month_key || s);
   } catch (e) {}
-  S = JSON.parse(JSON.stringify(SEED));
-  S.month_key = currentMonthKey();
+  S = FlowanceCore.emptyState(currentMonthKey());
   await DB.save(S);
   localStorage.removeItem('flowance_dev_seeded');
 }
@@ -3172,26 +3045,11 @@ async function boot() {
   initTheme();
   initMonth();
 
-  await DB.open();
-  await HISTORY_DB.open();
   const saved = await DB.load();
-
   if (saved) {
-    S = saved;
-    delete S.id;
-    if (S.salary === undefined) S.salary = 0;
-    if (!S.labels) S.labels = {};
-    if (!S.cats_order) S.cats_order = [];
-    if (!S.cats) S.cats = { misc: [] };
-    if (!S.cats.misc) S.cats.misc = [];
-    if (!Array.isArray(S.daily)) S.daily = [];
-    if (!S.month_key) S.month_key = currentMonthKey();
-    Object.keys(S.cats).forEach(catId => {
-      S.cats[catId].forEach(item => { if (item.paid === undefined) item.paid = false; });
-    });
+    S = FlowanceCore.normalize(saved, currentMonthKey());
   } else {
-    S = JSON.parse(JSON.stringify(SEED));
-    S.month_key = currentMonthKey();
+    S = FlowanceCore.emptyState(currentMonthKey());
     await DB.save(S);
   }
 

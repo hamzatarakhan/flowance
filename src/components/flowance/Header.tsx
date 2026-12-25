@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { pickBackup, saveBackup } from "@/data/backup-file";
 import { h } from "@/lib/flowance-runtime";
 
 const tour = () => window.dispatchEvent(new Event("flowance:tour"));
@@ -69,6 +70,18 @@ export function Header() {
                   <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" /><polyline points="14 2 14 8 20 8" />
                 </svg>
                 تصدير PDF
+              </button>
+              <button className="more-item" role="menuitem" onClick={() => void saveBackup()}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 3v12" /><polyline points="8 7 12 3 16 7" /><path d="M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6" />
+                </svg>
+                احفظ نسخة احتياطية
+              </button>
+              <button className="more-item" role="menuitem" onClick={pickBackup}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3L3 8" /><path d="M3 3v5h5" />
+                </svg>
+                رجّع نسخة
               </button>
             </div>
           )}
