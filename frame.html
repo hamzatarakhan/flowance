@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ar"><meta charset="utf-8"><title>Flowance على الموبايل</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1f26; font-family: -apple-system, "Segoe UI", sans-serif; }
+  .phone { position: absolute; left: 50%; top: 50%; width: 390px; height: 844px; padding: 12px; background: #0b0b0d;
+    border: 2px solid #4a4d55; border-radius: 62px; transform: translate(-50%, -50%) scale(var(--k, 1)); }
+  .screen { position: relative; width: 390px; height: 844px; overflow: hidden; border-radius: 50px; background: #f2f4f9; }
+  .bar { height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 0 34px; font-size: 15px; font-weight: 600; direction: ltr; }
+  .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 120px; height: 34px; border-radius: 99px; background: #000; }
+  iframe { display: block; width: 390px; height: 797px; border: 0; }
+  .home { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 9px; background: currentColor; pointer-events: none; }
+  .batt { width: 24px; height: 11px; border: 1.5px solid currentColor; border-radius: 4px; background: linear-gradient(currentColor, currentColor) 2px 50% / 16px 5px no-repeat; }
+</style>
+<div class="phone"><div class="screen">
+  <div class="bar"><span id="clock"></span><span class="batt"></span></div>
+  <div class="island"></div>
+  <iframe src="/" title="Flowance" allow="microphone; camera"></iframe>
+  <div class="home"></div>
+</div></div>
+<script>
+  const fit = () => document.documentElement.style.setProperty("--k", Math.min(1, (innerWidth - 16) / 418, (innerHeight - 16) / 872));
+  addEventListener("resize", fit); fit();
+  const screen = document.querySelector(".screen"), frame = document.querySelector("iframe");
+  /* status bar follows the app's theme; hide the desktop scrollbar inside the phone */
+  setInterval(() => {
+    const d = frame.contentDocument;
+    if (!d?.body) return;
+    screen.style.background = getComputedStyle(d.documentElement).getPropertyValue("--top") || getComputedStyle(d.body).backgroundColor;
+    screen.style.color = getComputedStyle(d.body).color;
+    if (!d.getElementById("frameCss")) d.head.insertAdjacentHTML("beforeend", '<style id="frameCss">*::-webkit-scrollbar{display:none}</style>');
+    document.getElementById("clock").textContent = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  }, 400);
+</script>
+</html>

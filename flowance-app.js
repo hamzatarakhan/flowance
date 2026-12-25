@@ -3201,6 +3201,7 @@ async function boot() {
   // let the splash finish its animation (time since the page opened, so slow loads add nothing)
   await new Promise(r => setTimeout(r, Math.max(0, 2000 - performance.now())));
   const ls = document.getElementById('loadScreen');
+  if (S.onboarded) window.dispatchEvent(new Event('flowance:capture')); // under the splash, so home never flashes
   ls.classList.add('hide');
   setTimeout(() => {
     ls.remove();
@@ -3507,6 +3508,114 @@ function addExpense(rawName, rawAmount, due, monthly) {
     toast(`تمت إضافة "${name}" إلى ${label}`, '#2DC9A2');
   });
   return true;
+}
+
+/* ════════════════════════════════════════
+   Capture screen: "what did you spend?" on open
+   ════════════════════════════════════════ */
+// "قهوة 2.5 وبنزين 20" or "2.5 قهوة" → [{name, amount}]
+function parseExpenseLine(line) {
+  const text = toWestern(String(line)).replace(/(\d),(\d)/g, '$1.$2');
+  const numbers = text.match(/\d+(?:\.\d+)?/g) || [];
+  const words = text.split(/\d+(?:\.\d+)?/).map(part => part
+    .replace(/[،,+]/g, ' ')
+    .replace(/(^|\s)(دنانير|دينار|ليرات|ليرة|JOD|JD)(?=\s|$)/gi, ' ')
+    .replace(/\s+/g, ' ').trim()
+    .replace(/^(صرفت|دفعت|اشتريت)(\s+|$)/, '').replace(/^(على|ع)\s+/, '').replace(/\s+(ب|بـ)$/, '').trim());
+  const nameFirst = !!words[0];
+  return numbers.map((number, i) => {
+    let name = (words[nameFirst ? i : i + 1] || '').replace(/^و\s+/, '');
+    // ponytail: the attached "and" (وقهوة). A short exception list; widen it if a name loses its first letter.
+    if (i > 0) name = name.replace(/^و(?!قود|رق|رد)(?=\S{3})/, '');
+    return { name: name || 'مصروف', amount: parseFloat(number) };
+  }).filter(item => item.amount > 0);
+}
+
+const _billKey = s => String(s || '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/^ال/, '');
+
+function unpaidBills() {
+  return (S.cats_order || []).flatMap(c => (S.cats[c.id] || []).filter(item => !item.paid).map(item => ({ item })));
+}
+
+/* a name that matches an unpaid bill pays that bill, anything else is a daily expense */
+function captureSave(items) {
+  const saved = items.map(({ name, amount }) => {
+    const key = _billKey(name);
+    const bill = unpaidBills().find(({ item }) => {
+      const other = _billKey(item.name);
+      return other === key || (key.length > 2 && other.includes(key)) || (other.length > 2 && key.includes(other));
+    })?.item;
+    if (bill) {
+      const before = bill.amount;
+      bill.paid = true;
+      bill.amount = +amount;
+      return { name: bill.name, amount: +amount, bill: true,
+        undo: () => { bill.paid = false; bill.amount = before; DB.save(S); render(); recalc(); } };
+    }
+    const added = dailyAdd(name, amount);
+    return { name: added.name, amount: added.amount, bill: false,
+      undo: () => {
+        const list = dailyItems(), i = list.indexOf(added);
+        if (i > -1) list.splice(i, 1);
+        DB.save(S); renderDaily();
+      } };
+  });
+  if (saved.some(e => e.bill)) { DB.save(S); render(); recalc(); }
+  return saved;
+}
+
+function captureSummary() {
+  const today = dailyItems().filter(i => i.date === todayKey()).reduce((sum, i) => sum + (+i.amount || 0), 0);
+  return {
+    today,
+    left: S.budget > 0 ? S.budget - grandTotal() - dailyMonthTotal() : null,
+    due: unpaidBills().slice(0, 3).map(({ item }) => ({ id: item.id, name: item.name, amount: +item.amount || 0 })),
+  };
+}
+
+let _capLevel = null;
+function _capStopLevel() {
+  clearInterval(_capLevel);
+  document.documentElement.style.removeProperty('--lvl');
+}
+
+async function captureRecordStart() {
+  clearVoiceRecording();
+  await toggleVoiceRecording();
+  if (_voiceRecorder?.state !== 'recording') return false;
+  // the orb swells with the voice
+  _capLevel = setInterval(() => {
+    const chunk = _voicePcm[_voicePcm.length - 1];
+    if (!chunk) return;
+    let sum = 0;
+    for (const v of chunk) sum += v * v;
+    document.documentElement.style.setProperty('--lvl', Math.min(1, Math.sqrt(sum / chunk.length) * 6).toFixed(2));
+  }, 90);
+  return true;
+}
+
+function captureRecordCancel() {
+  _capStopLevel();
+  clearVoiceRecording();
+}
+
+async function captureRecordStop() {
+  _capStopLevel();
+  await stopVoiceRecording();
+  if (!_voiceBlob) throw new Error('التسجيل قصير، جرّب كمان مرة');
+  try {
+    const raw = await runVoiceExtraction(prompt => aiRequest('/api/chat', {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'user', content: prompt }] })
+    }));
+    const items = (JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] || '{}').items || [])
+      .map(it => ({ name: it.name, amount: parseFloat(toWestern(String(it.amount))) }))
+      .filter(it => it.amount > 0);
+    if (!items.length) throw new Error('ما سمعت مبلغ. احكي مثلاً: قهوة دينارين');
+    return captureSave(items);
+  } finally {
+    clearVoiceRecording();
+  }
 }
 
 /* imported items the user already paid for go to the daily list */
