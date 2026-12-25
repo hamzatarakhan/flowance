@@ -576,9 +576,16 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .daily-item input { -webkit-user-select: text; user-select: text; }
 .swipe-del { position: fixed; z-index: 40; overflow: hidden; white-space: nowrap; padding: 0; border: none; border-radius: 16px; background: color-mix(in srgb, var(--c-danger) 14%, var(--bg)); color: var(--c-danger); font: inherit; font-size: 15px; font-weight: 700; }
 
-/* the tour acts the swipe out: the first group's row slides and shows what appears behind it */
+/* the tour draws the swipe: a finger drags a sample row and «حذف» appears behind it */
+.tour-demo { position: relative; overflow: hidden; height: 48px; margin: 12px 0 2px; direction: rtl; }
+.tour-demo > b { position: absolute; top: 0; bottom: 0; left: 0; width: 72px; display: grid; place-items: center; border-radius: 14px; background: color-mix(in srgb, var(--c-danger) 14%, var(--bg)); color: var(--c-danger); font-size: 14px; }
+.tour-demo > span { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 96px 0 14px; border-radius: 14px; border: 1px solid var(--border); background: color-mix(in srgb, var(--t-hi) 12%, var(--bg)); color: var(--t-hi); font-size: 14px; font-weight: 700; transform: translateX(80px); }
+.tour-demo i { position: absolute; top: 50%; left: 28%; width: 30px; height: 30px; margin-top: -15px; border-radius: 50%; background: color-mix(in srgb, var(--brand) 35%, transparent); border: 2px solid var(--brand); }
 @media (prefers-reduced-motion: no-preference) {
-  body:has(.tour[data-demo="swipe"]) #listViewArea .lv-cat:first-of-type .lv-cat-head { position: relative; animation: swipe-demo 2.6s ease-in-out infinite; }
-  body:has(.tour[data-demo="swipe"]) #listViewArea .lv-cat:first-of-type .lv-cat-head::after { content: 'حذف'; position: absolute; top: 6px; bottom: 6px; right: calc(100% + 8px); width: 68px; display: grid; place-items: center; border-radius: 16px; background: color-mix(in srgb, var(--c-danger) 14%, var(--bg)); color: var(--c-danger); font-size: 14px; font-weight: 700; }
+  .tour-demo > span { animation: swipe-demo 2.4s ease-in-out infinite; }
+  .tour-demo i { animation: swipe-finger 2.4s ease-in-out infinite; }
 }
-@keyframes swipe-demo { 0%, 15%, 100% { transform: none; } 45%, 75% { transform: translateX(82px); } }
+@keyframes swipe-demo { 0%, 20%, 100% { transform: none; } 55%, 85% { transform: translateX(80px); } }
+@keyframes swipe-finger { 0%, 100% { opacity: 0; } 15%, 60% { opacity: 1; } 75% { opacity: 0; } }
+
+.app:has(.gtab-empty) .lv-add-cat-btn { display: none; } /* the empty card already has the button */

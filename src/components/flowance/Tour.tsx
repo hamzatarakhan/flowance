@@ -8,7 +8,7 @@ const STEPS: {
   title: string;
   text: string;
   action?: { label: string; run: () => void };
-  demo?: "swipe"; // acts the gesture out on the lit element
+  demo?: "swipe"; // the card draws the gesture, so it shows even before there is anything to swipe
 }[] = [
   {
     target: ".budget-amt-wrap",
@@ -43,7 +43,7 @@ const STEPS: {
   {
     target: "#qaGroup",
     title: "ضيف مجموعة",
-    text: "اكبس «مجموعة جديدة» واكتب اسمها أو اختار من الاقتراحات. وبتلاقي كمان «+ إضافة مجموعة» تحت مجموعاتك.",
+    text: "اكبس «مجموعة جديدة»، واكتب اسمها أو اختار من الاقتراحات.",
     action: { label: "ضيف هسه", run: () => (window as any).addCategory() },
   },
   {
@@ -191,7 +191,7 @@ export function Tour() {
   };
 
   return (
-    <div className="tour" role="dialog" aria-label={s.title} data-demo={s.demo} ref={root}>
+    <div className="tour" role="dialog" aria-label={s.title} ref={root}>
       <button
         type="button"
         className="tour-hole"
@@ -224,6 +224,15 @@ export function Tour() {
             <h3>{s.title}</h3>
           </div>
           <p>{s.text}</p>
+          {s.demo && (
+            <div className="tour-demo" aria-hidden="true">
+              <b>حذف</b>
+              <span>
+                أكل وشرب
+                <i />
+              </span>
+            </div>
+          )}
           <div className="tour-dots">
             {steps.map((_, i) => (
               <span key={i} className={i === step ? "on" : ""}>
