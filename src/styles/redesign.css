@@ -324,10 +324,11 @@ body, .history-view, .search-overlay, .capture, .report { background: linear-gra
 /* ── Bottom sheets, as on a phone: on the bottom edge, with a grabber, pulled down to close ── */
 .scan-sheet, .history-sheet, .confirm-sheet {
   width: 100%; margin-bottom: 0; border: none; border-radius: 28px 28px 0 0; background: var(--bg); overscroll-behavior: contain;
-  padding: 0 16px calc(16px + max(0px, var(--safe-b) - var(--kb, 0px))) !important;
+  padding: 0 16px max(16px, calc(var(--safe-b) - var(--kb, 0px) - 10px)) !important; /* the last button sits just above the home bar */
 }
 .scan-sheet::before, .history-sheet::before, .confirm-sheet::before { content: ''; display: block; flex: none; width: 36px; height: 5px; margin: 8px auto 10px; border-radius: 9px; background: var(--border-hi); }
 .scan-handle { display: none; }
+.scan-status:empty { display: none; } /* it kept a blank line under the button */
 .scan-title, .history-title { font-size: 18px; }
 .history-new-btn { border: none; border-radius: 99px; background: var(--brand-tint); color: var(--brand); }
 .history-current-badge { background: transparent; border: none; padding: 0 4px; font-size: 12px; font-weight: 600; color: var(--t-low); }
