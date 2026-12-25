@@ -18,7 +18,7 @@ export function SpendRows({ rows, more }: { rows: SpendRow[]; more: string }) {
         >
           <span className="recent-name">
             {spend.name}
-            <small>{spend.date === today ? "اليوم" : dayLabel(spend.date)}</small>
+            <small>{spend.date === today ? "اليوم" : dayLabel(spend.date)} · مدفوع</small>
           </span>
           <b>{money(spend.amount)}</b>
         </button>

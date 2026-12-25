@@ -13,6 +13,7 @@ import {
   monthBreakdown,
   parseExpenseLine,
   sectionSummary,
+  paceOf,
   suggestGroup,
   toWestern,
   yearTotals,
@@ -88,7 +89,6 @@ test("the home screen: what is left, owed, spent today, and the last three spend
   assert.equal(s.today, 3);
   assert.equal(s.paidOut, 226);
   assert.equal(s.usedPercent, 30.75);
-  assert.deepEqual(s.recent.map((x) => x.id), ["d", "a", "b"]);
   assert.equal(homeSummary({}, [], new Date()).left, null);
   assert.equal(monthLabel("2026-12"), "ديسمبر 2026");
   assert.equal(dayLabel("2026-12-25"), "الجمعة 25 ديسمبر");
@@ -119,4 +119,18 @@ test("sections take their share, hold bills and spends, and keep saving aside", 
   assert.equal(leftThisMonth(noSaving, spends, "2026-12"), 578);
   const big = [{ id: "save", name: "ادخار", limit: 200, save: true }];
   assert.equal(leftThisMonth({ ...home, budget: 340, sections: big }, spends, "2026-12"), 0);
+});
+
+test("pace compares what was spent with what was free, not with the bills", () => {
+  const home = {
+    budget: 800,
+    sections: [],
+    cats_order: [{ id: "h", name: "البيت" }],
+    cats: { h: [{ id: "1", name: "إيجار", amount: 400, paid: true }] },
+  };
+  const day = (amount: number) => [{ id: "s", name: "x", amount, date: "2026-12-02" }];
+  assert.equal(paceOf(home, day(40), new Date(2026, 11, 2)), "ok");
+  assert.equal(paceOf(home, day(200), new Date(2026, 11, 2)), "fast");
+  assert.equal(paceOf(home, day(500), new Date(2026, 11, 2)), "over");
+  assert.equal(paceOf({ ...home, budget: 0 }, day(1), new Date(2026, 11, 2)), null);
 });

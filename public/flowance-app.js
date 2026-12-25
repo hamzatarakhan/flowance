@@ -7,9 +7,20 @@ async function seedDemo() {
   let seed = 7; // fixed, so the demo looks the same every time
   const rnd = (a, b) => { seed = (seed * 48271) % 2147483647; return a + (seed % 1000) / 999 * (b - a); };
   const jd = (a, b) => Math.round(rnd(a, b) * 4) / 4;
-  const cats_order = ['البيت', 'التزامات', 'أكل وشرب', 'مواصلات', 'متفرقات', 'مطاعم وقهوة', 'تسوق']
-    .map((name, i) => ({ id: 'demo' + i, name, dec: 3, colorIdx: i }));
+  // every section has groups, and there is one the user added
+  const groups = [
+    ['البيت', 'needs'], ['التزامات', 'needs'], ['أكل وشرب', 'needs'], ['مواصلات', 'needs'], ['صحة', 'needs'],
+    ['مطاعم وقهوة', 'wants'], ['ترفيه', 'wants'], ['تسوق', 'wants'],
+    ['جمعية', 'save'], ['توفير', 'save'], ['أهلي', 'family'],
+  ];
+  const cats_order = groups.map(([name, section], i) => ({ id: 'demo' + i, name, section, dec: 3, colorIdx: i }));
   const labels = Object.fromEntries(cats_order.map(c => [c.id, c.name]));
+  const sections = [
+    { id: 'needs', name: 'أساسيات', limit: 480 },
+    { id: 'wants', name: 'رفاهية', limit: 140 },
+    { id: 'save', name: 'ادخار', limit: 120, save: true },
+    { id: 'family', name: 'العيلة', limit: 60 },
+  ];
   const now = new Date(), all = [];
   for (let back = 11; back >= 0; back--) {
     const first = new Date(now.getFullYear(), now.getMonth() - back, 1);
@@ -17,34 +28,46 @@ async function seedDemo() {
     const key = first.getFullYear() + '-' + String(month + 1).padStart(2, '0');
     const last = back ? new Date(first.getFullYear(), month + 1, 0).getDate() : now.getDate();
     const heavy = [0, 1, 6, 7, 11].includes(month); // heating and air conditioning
-    const bill = (name, amount, paid = true) => ({ id: _id(), name, amount, paid, recurring: true });
-    const cats = {
-      demo0: [bill('الإيجار', 220), bill('كهرباء', heavy ? jd(32, 46) : jd(18, 28)), bill('مي', jd(7, 13)), bill('إنترنت', 20, back > 0)],
-      demo1: [bill('قسط السيارة', 120), bill('خط الموبايل', 12)],
-      demo2: [], demo3: [], demo4: [], demo5: [], demo6: [], misc: [],
-    };
+    const bill = (name, amount, paid = true) => ({ id: _id(), name, amount, paid: back > 0 || paid, recurring: true });
+    const cats = { misc: [] };
+    cats_order.forEach(c => { cats[c.id] = []; });
+    cats.demo0 = [bill('الإيجار', 180), bill('كهرباء', heavy ? jd(32, 40) : jd(18, 26)), bill('مي', jd(7, 12)), bill('إنترنت', 20, false)];
+    cats.demo1 = [bill('قسط السيارة', 90), bill('خط الموبايل', 12)];
+    cats.demo6 = [bill('اشتراك نتفليكس', 8)];
+    cats.demo8 = [bill('دور الجمعية', 50)];
+    cats.demo9 = [bill('حساب التوفير', 25, false)];
+    cats.demo10 = [bill('مصروف الأهل', 40)];
     const daily = [];
     const spend = (day, name, amount, group) => {
-      if (day <= last) daily.push({ id: _id(), name, amount, group, date: key + '-' + String(day).padStart(2, '0') });
+      if (day >= 1 && day <= last) daily.push({ id: _id(), name, amount, group, date: key + '-' + String(day).padStart(2, '0') });
     };
     for (let day = 1; day <= last; day++) {
-      if (rnd(0, 1) < 0.65) spend(day, 'قهوة', jd(1, 2), 'demo5');
-      if (rnd(0, 1) < 0.3) spend(day, 'غدا', jd(3, 5.5), 'demo2');
-      if (rnd(0, 1) < 0.08) spend(day, 'تكسي', jd(2, 4), 'demo3');
-      if (day % 7 === 2) spend(day, 'سوبرماركت', jd(18, 30), 'demo2');
-      if (day % 8 === 4) spend(day, 'بنزين', jd(14, 20), 'demo3');
-      if (day === 6 || day === 19) spend(day, 'عشا برا', jd(8, 16), 'demo5');
+      if (rnd(0, 1) < 0.6) spend(day, 'قهوة', jd(0.75, 1.5), 'demo5');
+      if (rnd(0, 1) < 0.18) spend(day, 'غدا', jd(3, 4.5), 'demo2');
+      if (rnd(0, 1) < 0.06) spend(day, 'تكسي', jd(1.5, 3), 'demo3');
+      if (day % 8 === 2) spend(day, 'سوبرماركت', jd(12, 20), 'demo2');
+      if (day % 10 === 4) spend(day, 'بنزين', jd(10, 15), 'demo3');
+      if (day === 6 || day === 19) spend(day, 'عشا برا', jd(6, 10), 'demo5');
     }
-    spend(11, ['صيدلية', 'حلاق', 'هدية', 'ملابس'][month % 4], jd(6, 30), month % 4 < 2 ? 'demo4' : 'demo6');
     spend(9, 'حلاق', 5, 'demo4');
-    if (month === 2 || month === 4) { spend(18, 'عيدية', 60, 'demo4'); spend(17, 'ملابس العيد', jd(55, 75), 'demo6'); }
-    if (month === 7) spend(14, 'طلعة العطلة', 90, 'demo6');
+    spend(11, 'صيدلية', jd(5, 12), 'demo4');
+    spend(12, 'سينما', 10, 'demo6');
+    spend(14, ['ملابس', 'حذاء', 'هدية', 'أغراض بيت'][month % 4], jd(14, 30), 'demo7');
+    if (month === 2 || month === 4) { spend(18, 'عيدية', 60, 'demo10'); spend(17, 'ملابس العيد', jd(55, 75), 'demo7'); }
+    if (month === 7) spend(14, 'طلعة العطلة', 70, 'demo6');
+    if (!back) {
+      spend(last, 'قهوة', 1.5, 'demo5');
+      spend(last, 'غدا', 4, 'demo2');
+      spend(last, 'بنزين', 10, 'demo3');
+      spend(last, 'هدية', 5); // not filed yet, so the home shows that too
+    }
     all.push(...daily);
-    const data = { budget: 800, salary: 800, onboarded: true, month_key: key, cats_order, cats, labels };
+    const data = { budget: 800, salary: 800, onboarded: true, month_key: key, cats_order, cats, labels, sections };
     if (back) await HISTORY_DB.saveSnapshot(key, { ...data, daily });
     else S = { ...data, daily: all };
   }
   await DB.save(S);
+  localStorage.setItem('flowance_profile_demo', JSON.stringify({ name: 'أحمد', photo: '' }));
 }
 
 /* ════════════════════════════════════════
@@ -52,7 +75,8 @@ async function seedDemo() {
    ════════════════════════════════════════ */
 const DB = {
   load: () => FlowanceStore.load(),
-  save: data => FlowanceStore.save(data),
+  // a write that fails must be said out loud, or the money is lost without a word
+  save: data => FlowanceStore.save(data).catch(() => toast('ما قدرت أحفظ! شيّك على مساحة الموبايل', 'var(--c-danger)')),
 };
 const HISTORY_DB = {
   saveSnapshot: (key, data) => FlowanceStore.saveMonth(key, data),
@@ -518,6 +542,7 @@ function _lvInitItemSortable(wrapEl, catId) {
 function initLvSortables() {
   _lvSortables.forEach(s => { try { s.destroy(); } catch(e){} });
   _lvSortables = [];
+  if (typeof Sortable === 'undefined') return; // still loading, or no network: everything but dragging works
 
   // Groups reorder, and move between sections
   const wrap = document.getElementById('listViewArea');
@@ -1252,7 +1277,7 @@ function applyScanResults() {
 }
 
 function exportCSV() {
-  if (typeof XLSX === 'undefined') { toast('جاري تحميل المكتبة...', 'var(--t-low)'); return; }
+  if (typeof XLSX === 'undefined') { toast('تصدير Excel بده إنترنت، جرّب كمان شوي', 'var(--t-low)'); return; }
 
   const now    = new Date();
   const months = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -2339,7 +2364,7 @@ function addExpense(rawName, rawAmount, due, monthly, group, date) {
   if (!due) {
     const added = dailyAdd(name, amount, date);
     if (group) setDailyGroup(added.id, group); else pickDailyGroup(added.id);
-    const left = S.budget - grandTotal() - dailyMonthTotal();
+    const left = FlowanceCore.leftThisMonth(S, dailyItems(), currentMonthKey());
     toast(`سجّلت "${name}"` + (S.budget > 0 ? ` · باقي معك ${f(left, 3)}` : ''), '#2DC9A2');
     return true;
   }

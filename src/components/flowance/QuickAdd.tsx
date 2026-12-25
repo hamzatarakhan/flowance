@@ -39,7 +39,9 @@ export function QuickAdd() {
 
   useEffect(() => {
     const show = (e: Event) => {
-      setGroup((e as CustomEvent).detail);
+      const from = (e as CustomEvent).detail;
+      setGroup(from);
+      setDue(!!from?.due);
       setOpen(true);
     };
     window.addEventListener("flowance:add", show);

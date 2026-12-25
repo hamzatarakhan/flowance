@@ -131,7 +131,10 @@ export function Settings() {
         <Row label="تصدير Excel" onClick={() => w().exportCSV()} />
         <Row label="تصدير PDF" onClick={() => w().exportPDF()} />
       </div>
-      <p className="set-note">بياناتك محفوظة على هالجهاز بس. الحساب والمزامنة لسا عم نبنيهم.</p>
+      <p className="set-note">
+        بياناتك محفوظة على هالجهاز بس. الصوت والصورة والرسالة اللي بتسجّل منها بتروح لخدمة Google عشان
+        تنقرأ. الحساب والمزامنة لسا عم نبنيهم.
+      </p>
 
       <h2>مساعدة</h2>
       <div className="set-group">

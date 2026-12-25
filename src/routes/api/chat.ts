@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { refuse } from "@/lib/api-guard";
+
 type OAIPart = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
 type OAIMessage = { role: string; content: string | OAIPart[] };
 
@@ -17,6 +19,8 @@ export const Route = createFileRoute("/api/chat")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const refused = refuse(request, 4_500_000);
+        if (refused) return refused;
         try {
           const key = process.env["GOOGLE_API_KEY"];
           if (!key) return Response.json({ error: "الذكاء الاصطناعي لسا مش مفعّل: المفتاح مش مضاف على السيرفر" }, { status: 500 });
@@ -55,7 +59,8 @@ export const Route = createFileRoute("/api/chat")({
           const data = await res.json() as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
           return Response.json({ text: data.candidates?.[0]?.content?.parts?.[0]?.text || '' });
         } catch (error) {
-          return Response.json({ error: error instanceof Error ? error.message : 'Unknown error' }, { status: 500 });
+          return (console.error(error),
+          Response.json({ error: 'صار خطأ على السيرفر، جرّب كمان مرة' }, { status: 500 }));
         }
       },
     },

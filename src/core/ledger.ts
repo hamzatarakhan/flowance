@@ -325,6 +325,7 @@ export function homeSummary(month: Month, spends: Spend[], now: Date) {
   return {
     budget,
     spent,
+    pace: paceOf(month, spends, now),
     /** Null until there is a salary. */
     left: leftThisMonth(month, spends, monthKey(now)),
     owed: Math.max(0, total - paid),
@@ -332,11 +333,20 @@ export function homeSummary(month: Month, spends: Spend[], now: Date) {
     today: spentIn(spends, dayKey(now)),
     paidOut: paid + thisMonth,
     usedPercent: budget > 0 ? Math.min(100, (spent / budget) * 100) : 0,
-    /** The last three spends; on the same day the later entry comes first. */
-    recent: spends
-      .map((s, i) => [s, i] as const)
-      .sort((a, b) => String(b[0].date).localeCompare(String(a[0].date)) || b[1] - a[1])
-      .slice(0, 3)
-      .map(([s]) => s),
+    paidPercent: budget > 0 ? Math.min(100, ((paid + thisMonth) / budget) * 100) : 0,
   };
+}
+
+/**
+ * How the month is going: "over" the salary, spending "fast", or "ok". Bills are left out of the pace
+ * (rent on the 1st is not overspending): what was spent is compared with what was free to spend.
+ */
+export function paceOf(month: Month, spends: Spend[], now: Date): "over" | "fast" | "ok" | null {
+  const left = leftThisMonth(month, spends, monthKey(now));
+  if (left === null) return null;
+  if (left < 0) return "over";
+  const spent = spentIn(spends, monthKey(now));
+  const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  // ponytail: assumes an even month, with 15% slack so the first days don't cry wolf
+  return spent > (left + spent) * Math.min(1, now.getDate() / days + 0.15) ? "fast" : "ok";
 }

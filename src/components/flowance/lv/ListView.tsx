@@ -38,9 +38,12 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
           <section className="home-sec" key={section.id} style={{ ["--sec" as any]: color }}>
             <button type="button" className="home-sec-head" onClick={() => editSection(section.id)}>
               <h2>{section.name}</h2>
-              <span>
-                {whole(section.used)}
-                {budget > 0 && " من " + whole(section.amount)}
+              <span className={over ? "over" : ""}>
+                {budget <= 0
+                  ? whole(section.used)
+                  : over
+                    ? `زدت ${whole(section.used - section.amount)} عن ${whole(section.amount)}`
+                    : `باقي ${whole(section.amount - section.used)} من ${whole(section.amount)}`}
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"

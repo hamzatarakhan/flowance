@@ -23,9 +23,7 @@ export function h(code: string) {
 
 function loadScript(src: string) {
   return new Promise<void>((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(
-      `script[data-flowance="${src}"]`,
-    );
+    const existing = document.querySelector<HTMLScriptElement>(`script[data-flowance="${src}"]`);
     if (existing) {
       resolve();
       return;
@@ -55,11 +53,17 @@ export async function bootFlowance() {
   const system = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
   document.documentElement.setAttribute("data-theme", localStorage.getItem("ftheme_ar") || system);
 
-  await loadScript(
-    "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js",
+  // Excel export and dragging are extras: the app must not wait for their servers
+  void loadScript("https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js").catch(
+    () => {},
   );
-  await loadScript(
-    "https://cdn.jsdelivr.net/npm/sortablejs@1.15.3/Sortable.min.js",
-  );
+  void loadScript("https://cdn.jsdelivr.net/npm/sortablejs@1.15.3/Sortable.min.js")
+    .then(() => (window as unknown as { initLvSortables?: () => void }).initLvSortables?.())
+    .catch(() => {});
   await loadScript(`${import.meta.env.BASE_URL}flowance-app.js`);
+  // without this a phone short on space may clear the data on its own
+  void navigator.storage?.persist?.().catch(() => {});
+  // opens without a network once it has been used (not in development, where it would serve stale files)
+  if (import.meta.env.PROD)
+    void navigator.serviceWorker?.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
 }

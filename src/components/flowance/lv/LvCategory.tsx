@@ -20,9 +20,12 @@ export interface LvCatData {
 export function LvCategory({ cat }: { cat: LvCatData }) {
   const w = g();
   const [open, setOpen] = useState(false);
-  // folded until tapped, so many groups stay one short list
-  const [shown, setExpanded] = useState(false);
   const { id, color, label, items, total, spends = [], dec, isMisc } = cat;
+  // open while something in it is unpaid, so the tick is in sight; it stays open once you tick it
+  const [toggled, setExpanded] = useState<boolean | null>(null);
+  const due = items.some((r) => !r.paid);
+  if (due && toggled === null) setExpanded(true);
+  const shown = toggled ?? due;
   const spent = spends.reduce((a, s) => a + s.amount, 0);
   const paidCnt = items.filter((r) => r.paid).length;
   const paidPct = items.length > 0 ? Math.round((paidCnt / items.length) * 100) : 0;
@@ -69,7 +72,9 @@ export function LvCategory({ cat }: { cat: LvCatData }) {
           </span>
           <small className="lv-cat-paid">
             {items.length > 0
-              ? `${paidCnt} من ${items.length} التزام مدفوع`
+              ? allPaid
+                ? "✓ كل التزاماتها مدفوعة"
+                : `${paidCnt} من ${items.length} التزام مدفوع`
               : spent
                 ? "مصاريف يومية"
                 : "لا يوجد بنود"}
@@ -184,7 +189,17 @@ export function LvCategory({ cat }: { cat: LvCatData }) {
         ))}
         {spends.length > 0 && items.length > 0 && <p className="lv-part">مصاريف هالشهر</p>}
         <SpendRows rows={spends} more={id} />
-        {!items.length && !spends.length && <p className="lv-part">لسا ما فيها إشي، اكبس ＋</p>}
+        <button
+          type="button"
+          className="lv-add-due"
+          onClick={() =>
+            window.dispatchEvent(
+              new CustomEvent("flowance:add", { detail: { id, name: label, due: true } }),
+            )
+          }
+        >
+          + إشي لسا ما دفعته
+        </button>
       </div>
     </div>
   );
