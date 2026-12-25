@@ -3195,50 +3195,24 @@ async function boot() {
   document.getElementById('budgetLbl').textContent = fJOD(S.budget ?? 0);
   updateMonthLabel();
   render();
-  try { if (localStorage.getItem('flowance_mode') === 'daily') setMode('daily'); } catch (e) {}
 
   setInterval(checkMonthRollover, 5 * 60 * 1000); // catches rollover if tab stays open across midnight
 
+  // let the splash finish its animation (time since the page opened, so slow loads add nothing)
+  await new Promise(r => setTimeout(r, Math.max(0, 2000 - performance.now())));
   const ls = document.getElementById('loadScreen');
   ls.classList.add('hide');
   setTimeout(() => {
     ls.remove();
-    if (!S.onboarded) showOnboarding();
-  }, 400);
+    if (!S.onboarded) window.dispatchEvent(new Event('flowance:tour'));
+  }, 600);
 }
 
 /* ════════════════════════════════════════
    Onboarding
    ════════════════════════════════════════ */
-let _obCur = 0;
-const _obTotal = 4;
-
-function showOnboarding() {
-  const ob = document.getElementById('onboarding');
-  ob.style.display = 'flex';
-  requestAnimationFrame(() => ob.style.opacity = '1');
-}
-
-function obNext() {
-  const slides = document.querySelectorAll('.ob-slide');
-  const dots   = document.querySelectorAll('.ob-dot');
-  const prev   = _obCur;
-  _obCur++;
-  if (_obCur >= _obTotal) { finishOnboarding(); return; }
-  slides[prev].classList.remove('ob-active');
-  slides[prev].classList.add('ob-out');
-  setTimeout(() => slides[prev].classList.remove('ob-out'), 400);
-  slides[_obCur].classList.add('ob-active');
-  dots.forEach((d, i) => d.classList.toggle('active', i === _obCur));
-  document.getElementById('obNextBtn').textContent = _obCur === _obTotal - 1 ? 'ابدأ الآن' : 'التالي';
-  document.getElementById('obSkip').style.display = _obCur === _obTotal - 1 ? 'none' : '';
-}
-
 function finishOnboarding() {
   S.onboarded = true; DB.save(S);
-  const ob = document.getElementById('onboarding');
-  ob.classList.add('ob-exit');
-  setTimeout(() => ob.remove(), 420);
 }
 
 
@@ -3284,7 +3258,6 @@ function setMode(mode) {
     switchView(_viewMode);
   }
 
-  try { localStorage.setItem('flowance_mode', _mode); } catch (e) {}
 }
 
 function todayKey() {
