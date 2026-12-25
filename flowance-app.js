@@ -1019,7 +1019,7 @@ function renderRecent(items) {
   el.hidden = !last.length;
   el.innerHTML = last.length
     ? '<span class="recent-head"><b>آخر مصاريفك</b><span>الكل</span></span><span class="recent-list">'
-      + last.map(([it]) => `<span class="recent-row"><span class="recent-name">${esc(it.name || 'مصروف')}<small>${it.date === todayKey() ? 'اليوم' : dayLabel(it.date)}</small></span><b>${f(it.amount, 3)}</b></span>`).join('')
+      + last.map(([it]) => `<span class="recent-row" data-id="${it.id}"><span class="recent-name">${esc(it.name || 'مصروف')}<small>${it.date === todayKey() ? 'اليوم' : dayLabel(it.date)}</small></span><b>${f(it.amount, 3)}</b></span>`).join('')
       + '</span>'
     : '';
 }
@@ -3916,6 +3916,76 @@ document.addEventListener('gesturestart', e => e.preventDefault()); // iOS pinch
   document.addEventListener('mousedown', start);
   document.addEventListener('mousemove', move);
   document.addEventListener('mouseup', end);
+})();
+
+// swipe a row sideways to delete it, as in iOS: it stays open on «حذف», a long swipe deletes at once
+(() => {
+  const OPEN = 88;
+  let row, del, run, x0, y0, base, dx, lock, swallow = false;
+  const close = () => {
+    if (!del) return;
+    const r = row; del.remove(); del = row = null;
+    r.style.transition = 'transform 0.2s ease'; r.style.transform = '';
+  };
+  const fire = () => { const go = run; close(); go(); };
+  const find = t => {
+    let el;
+    if ((el = t.closest('.lv-item'))) { const id = el.id.replace('lv-item-', ''), cat = el.closest('.lv-cat').dataset.catid; return [el, () => lvDeleteItem(id, cat)]; }
+    if ((el = t.closest('.daily-item'))) { const id = el.dataset.id; return [el, () => dailyDelete(id)]; }
+    if ((el = t.closest('.recent-row'))) { const id = el.dataset.id; return [el, () => dailyDelete(id)]; }
+    if ((el = t.closest('.lv-cat-head')?.closest('.lv-cat')) && el.dataset.catid !== 'misc') { const id = el.dataset.catid; return [el, () => deleteCategory(id)]; }
+  };
+  const start = e => {
+    swallow = false;
+    if (e.target === del) return;
+    const hit = e.target.closest && find(e.target), again = hit && hit[0] === row;
+    if (del && !again) { close(); swallow = true; return; } // a touch elsewhere only closes, as on iOS
+    if (!hit) { row = null; return; }
+    base = again ? parseFloat(row.style.transform.slice(11)) || 0 : 0;
+    [row, run] = hit; x0 = e.clientX; y0 = e.clientY; dx = base; lock = 0;
+  };
+  const move = e => {
+    if (!row || lock < 0 || (e.pointerType === 'mouse' && !e.buttons)) return;
+    const mx = e.clientX - x0, my = e.clientY - y0;
+    if (!lock) {
+      if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
+      lock = Math.abs(mx) > Math.abs(my) * 1.3 ? 1 : -1;
+      if (lock < 0) return;
+      if (!del) {
+        del = document.createElement('button'); del.type = 'button'; del.className = 'swipe-del'; del.textContent = 'حذف';
+        del.onclick = fire;
+        const r = row.getBoundingClientRect();
+        del.dataset.left = r.left; del.dataset.right = r.right;
+        Object.assign(del.style, { top: r.top + 'px', height: r.height + 'px' });
+        document.body.appendChild(del);
+      }
+    }
+    dx = base + mx;
+    row.style.transition = 'none'; row.style.transform = 'translateX(' + dx + 'px)';
+    paint(Math.abs(dx));
+  };
+  // the button fills exactly the strip the row left empty
+  const paint = w => { if (del) Object.assign(del.style, { width: w + 'px', left: (dx > 0 ? +del.dataset.left : +del.dataset.right - w) + 'px' }); };
+  const end = e => {
+    if (!row || e.target === del) return;
+    if (lock !== 1) { if (del) { swallow = true; close(); } row = null; return; } // a tap on an open row closes it
+    swallow = true; lock = 0;
+    if (Math.abs(dx) > row.offsetWidth * 0.6) return fire();
+    if (Math.abs(dx) < 40) return close();
+    dx = dx > 0 ? OPEN : -OPEN;
+    row.style.transition = 'transform 0.2s ease'; row.style.transform = 'translateX(' + dx + 'px)';
+    paint(OPEN);
+  };
+  // pointer events: the rows' touch-action keeps vertical scrolling with the browser
+  document.addEventListener('pointerdown', start);
+  document.addEventListener('pointermove', move);
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', end);
+  document.addEventListener('click', e => { // the click that ends a swipe must not open anything
+    if (swallow && e.target !== del) { e.stopPropagation(); e.preventDefault(); }
+    swallow = false;
+  }, true);
+  document.addEventListener('scroll', close, true);
 })();
 
 boot();
