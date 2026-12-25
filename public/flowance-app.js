@@ -562,7 +562,8 @@ let activeEdit = null;
 function toWestern(str) {
   return String(str)
     .replace(/[٠١٢٣٤٥٦٧٨٩]/g, d => d.charCodeAt(0) - 0x0660)
-    .replace(/[۰۱۲۳۴۵۶۷۸۹]/g, d => d.charCodeAt(0) - 0x06F0);
+    .replace(/[۰۱۲۳۴۵۶۷۸۹]/g, d => d.charCodeAt(0) - 0x06F0)
+    .replace(/٫/g, '.'); // the decimal key of the Arabic keyboard
 }
 
 function applyArabicNums(inp) {
@@ -3850,7 +3851,6 @@ function setKeyboardInset() {
   const v = window.visualViewport, root = document.documentElement; // offsetTop: iOS also pans the page when the keyboard opens
   root.style.setProperty('--kb', Math.max(0, window.innerHeight - v.height - v.offsetTop) + 'px');
   root.style.setProperty('--vv-top', v.offsetTop + 'px');
-  root.classList.toggle('ios-kb', /iP(hone|ad|od)/.test(navigator.userAgent) && window.innerHeight - v.height > 120);
 }
 // iOS can leave the page shifted after the keyboard closes: put it back
 document.addEventListener('focusout', () => setTimeout(() => {

@@ -272,7 +272,7 @@ body, .history-view, .search-overlay, .capture, .report { background: linear-gra
 /* ── Full screens ── */
 .history-view { gap: 16px; }
 .history-view-header { background: transparent; border-bottom: none; flex-direction: row; padding: calc(12px + env(safe-area-inset-top)) 16px 8px; gap: 12px; }
-.history-view-header { background: var(--top); }
+.history-view-header { background: linear-gradient(180deg, var(--top) 0, var(--bg) 320px) var(--bg); } /* the same as the page, so no seam */
 .history-view-title { font-size: 22px; font-weight: 700; }
 .history-view-body { padding: 0 0 40px; gap: 16px; }
 .history-view-body > div:is([style*="font-size:13px"], [style*="font-size: 13px"]) { margin: 8px 20px -6px !important; font-size: 17px !important; color: var(--t-hi) !important; }
@@ -375,17 +375,18 @@ html body .add-amount input { font-size: 48px !important; }
 .confirm-overlay, .scan-overlay, .history-overlay { bottom: 0 !important; padding: var(--vv-top, 0px) 0 var(--kb, 0px); }
 .confirm-sheet { max-height: 100%; overflow-y: auto; }
 .scan-sheet, .history-sheet { max-height: min(90vh, 100%); }
-/* iOS floats its arrows-and-tick bar over the page: keep clear of it */
-html.ios-kb .confirm-sheet, html.ios-kb .scan-sheet { padding-bottom: 64px !important; }
+/* The dim is painted by an inner layer: Safari 26 takes the status bar colour from a fixed element's background and keeps it */
+.confirm-overlay, .scan-overlay, .history-overlay { background: none !important; }
+.confirm-overlay::before, .scan-overlay::before, .history-overlay::before { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.6); }
+.confirm-sheet, .scan-sheet, .history-sheet { position: relative; }
 
-/* add sheet: the action is in the top row, as in an iOS sheet, so the keyboard can never cover it */
+/* add sheet: the button stays at the bottom of what the keyboard leaves visible */
 .add-sheet { animation: sheet-rise 0.22s ease-out; } /* a full slide makes iOS scroll the page to find the focused field */
 @keyframes sheet-rise { from { transform: translateY(40px); opacity: 0.3; } }
-.add-head { display: flex; align-items: center; gap: 8px; }
-.add-head .scan-tabs { flex: 1; }
-.add-head > button { flex: none; height: 40px; padding: 0 14px; border: 0; border-radius: 99px; background: none; color: var(--brand); font-size: 15px; font-weight: 700; cursor: pointer; }
-.add-head > .add-save { background: var(--brand-solid); color: #fff; }
-.add-head > .add-save:disabled { opacity: 0.45; }
+.add-sheet > * { flex: none; }
+.add-sheet > input { scroll-margin-bottom: 84px; } /* a focused field stops above the sticky button */
+.add-sheet > .scan-apply-btn { position: sticky; bottom: 0; }
+.add-sheet > .scan-apply-btn:disabled { opacity: 1; background: color-mix(in srgb, var(--brand-solid) 45%, var(--bg)); }
 
 /* ── Splash ── */
 html { background: var(--top); } /* Safari 26 paints the status bar from this, not from theme-color */
@@ -474,7 +475,6 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .capture-head b { color: var(--t-hi); }
 .capture-skip { flex: none; margin-top: auto; height: 46px; border: 1px solid var(--border); border-radius: 99px; background: var(--bg-card); color: var(--t-hi); font: 600 15px 'IBM Plex Sans Arabic', sans-serif; cursor: pointer; }
 .capture-skip.done { border-color: transparent; background: var(--brand-solid); color: #fff; }
-html.ios-kb .capture { padding-bottom: calc(var(--kb, 0px) + 64px); }
 .capture.has-saved .capture-saved { flex: 0 1 auto; min-height: 140px; overflow-y: auto; overscroll-behavior: contain; } /* the list scrolls, the buttons stay put */
 .capture-stage { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding-block: 14px; }
 .capture-stage p { font-size: 15px; color: var(--t-mid); text-align: center; }

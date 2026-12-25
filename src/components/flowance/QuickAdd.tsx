@@ -61,28 +61,20 @@ export function QuickAdd() {
       {open && (
         <div className="confirm-overlay" onClick={(e) => e.target === e.currentTarget && close()}>
           <form className="confirm-sheet add-sheet" onSubmit={save}>
-            <div className="add-head">
-              <button type="button" className="add-cancel" onClick={close}>
-                إلغاء
+            <div className="scan-tabs">
+              <button
+                type="button"
+                className={"scan-tab" + (due ? "" : " active")}
+                onClick={() => setDue(false)}
+              >
+                صرفته
               </button>
-              <div className="scan-tabs">
-                <button
-                  type="button"
-                  className={"scan-tab" + (due ? "" : " active")}
-                  onClick={() => setDue(false)}
-                >
-                  صرفته
-                </button>
-                <button
-                  type="button"
-                  className={"scan-tab" + (due ? " active" : "")}
-                  onClick={() => setDue(true)}
-                >
-                  لسا عليّ
-                </button>
-              </div>
-              <button type="submit" className="add-save" disabled={!amount.trim()}>
-                {due ? "أضف" : "سجّل"}
+              <button
+                type="button"
+                className={"scan-tab" + (due ? " active" : "")}
+                onClick={() => setDue(true)}
+              >
+                لسا عليّ
               </button>
             </div>
 
@@ -128,6 +120,10 @@ export function QuickAdd() {
                 />
               </label>
             )}
+
+            <button className="scan-apply-btn" type="submit" disabled={!amount.trim()}>
+              {due ? "أضفه للي عليّ" : "سجّل المصروف"}
+            </button>
           </form>
         </div>
       )}
