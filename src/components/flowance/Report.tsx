@@ -15,6 +15,7 @@ type Month = {
   bills: number;
   daily: number;
   due: number;
+  keep: number;
   total: number;
   groups: Group[];
 };
@@ -111,6 +112,12 @@ export function Report() {
               <div>
                 <dt>ناقص اللي لسا عليك</dt>
                 <dd>{money(data.due)}</dd>
+              </div>
+            )}
+            {data.current && data.keep > 0 && (
+              <div>
+                <dt>ناقص الادخار اللي لسا ما حطيته</dt>
+                <dd>{money(data.keep)}</dd>
               </div>
             )}
             <div className="sum">

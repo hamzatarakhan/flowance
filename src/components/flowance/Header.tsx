@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { Avatar } from "@/components/flowance/Avatar";
-import { openSettings, PageHeader } from "@/components/flowance/PageHeader";
+import { PageHeader } from "@/components/flowance/PageHeader";
 import { useProfile } from "@/lib/profile";
 
 /** The home greets by name; «مصاريفي» shows its title. */
@@ -22,11 +21,6 @@ export function Header() {
     <PageHeader
       eyebrow={new Date().getHours() < 12 ? "صباح الخير" : "مسا الخير"}
       title={name ? `أهلاً، ${name}` : "أهلاً فيك"}
-      lead={
-        <button type="button" className="avatar-btn" onClick={openSettings} aria-label="حسابك">
-          <Avatar profile={profile} />
-        </button>
-      }
     />
   );
 }

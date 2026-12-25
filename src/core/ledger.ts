@@ -8,7 +8,9 @@ export type Bill = {
   paid?: boolean;
   recurring?: boolean;
 };
-export type Group = { id: string; name: string; colorIdx?: number };
+export type Group = { id: string; name: string; colorIdx?: number; section?: string };
+/** A part of the salary. `limit` null means "its share of the salary"; `save` money is kept aside. */
+export type Section = { id: string; name: string; limit: number | null; save?: boolean };
 export type Spend = { id: string; name: string; amount: number; date: string; group?: string };
 export type Month = {
   budget?: number;
@@ -16,6 +18,7 @@ export type Month = {
   cats?: Record<string, Bill[]>;
   cats_order?: Group[];
   labels?: Record<string, string>;
+  sections?: Section[];
 };
 export type ReportItem = { id: string; name: string; amount: number; bill: boolean; date: string };
 export type ReportGroup = {
@@ -57,10 +60,62 @@ export function billTotals(month: Month) {
 export const spentIn = (spends: Spend[], prefix: string) =>
   sum(spends.filter((s) => String(s.date || "").startsWith(prefix)));
 
-/** Salary, minus every bill (paid or still owed), minus what was spent. Null with no salary. */
+// ── sections: needs, wants, saving (the 50/30/20 starting point), and any the user adds ──
+
+export const DEFAULT_SECTIONS: Section[] = [
+  { id: "needs", name: "أساسيات", limit: null },
+  { id: "wants", name: "رفاهية", limit: null },
+  { id: "save", name: "ادخار", limit: null, save: true },
+];
+const SHARES: Record<string, number> = { needs: 0.5, wants: 0.3, save: 0.2 };
+
+export const sectionsOf = (month: Month) => month.sections ?? DEFAULT_SECTIONS;
+
+/** The section a group sits in: the one it was put in, else what its name says. */
+export function sectionOf(group: Group, sections: Section[], name = group.name) {
+  if (sections.some((s) => s.id === group.section)) return group.section!;
+  if (/ادخار|توفير|جمعي|استثمار/.test(name)) return "save";
+  if (/ترفيه|مطعم|مطاعم|قهو|تسوق|سينما|سفر|رحل/.test(name)) return "wants";
+  return "needs";
+}
+
+/** Each section's amount for the month, and what its groups take of it: every bill, plus the spends. */
+export function sectionSummary(month: Month, spends: Spend[], key: string) {
+  const sections = sectionsOf(month);
+  const budget = Number(month.budget) || 0;
+  const mine = spends.filter((s) => String(s.date || "").startsWith(key));
+  return sections.map((section) => {
+    const groups = (month.cats_order ?? []).filter(
+      (g) => sectionOf(g, sections, groupName(g, month.labels)) === section.id,
+    );
+    const used = groups.reduce(
+      (a, g) => a + sum(month.cats?.[g.id]) + sum(mine.filter((s) => s.group === g.id)),
+      0,
+    );
+    const amount = section.limit ?? budget * (SHARES[section.id] ?? 0);
+    return { ...section, groupIds: groups.map((g) => g.id), used, amount };
+  });
+}
+
+/**
+ * Saving not yet put aside, so not money to spend. Only once the user has asked to save (set an amount,
+ * or made a group for it), and never more than what is left: unmet saving is not overspending.
+ */
+export function savingsToKeep(month: Month, spends: Spend[], key: string) {
+  const wanted = sectionSummary(month, spends, key).reduce(
+    (a, s) =>
+      a + (s.save && (s.limit !== null || s.groupIds.length) ? Math.max(0, s.amount - s.used) : 0),
+    0,
+  );
+  const free = (Number(month.budget) || 0) - billTotals(month).total - spentIn(spends, key);
+  return Math.max(0, Math.min(wanted, free));
+}
+
+/** Salary, minus every bill (paid or owed), what was spent and the saving still to do. Null with no salary. */
 export function leftThisMonth(month: Month, spends: Spend[], key: string): number | null {
   const budget = Number(month.budget) || 0;
-  return budget > 0 ? budget - billTotals(month).total - spentIn(spends, key) : null;
+  if (budget <= 0) return null;
+  return budget - billTotals(month).total - spentIn(spends, key) - savingsToKeep(month, spends, key);
 }
 
 /** What can be spent per day, today included, until the month ends. */
@@ -136,6 +191,7 @@ export function monthBreakdown(month: Month, now: Month, spends: Spend[], key: s
   }
   return {
     budget: Number(month.budget) || 0,
+    keep: savingsToKeep(now.sections ? { ...month, sections: now.sections } : month, spends, key),
     bills,
     daily,
     due,
@@ -233,8 +289,10 @@ export function suggestGroup(name: string, now: Month, spends: Spend[]): string 
 }
 
 /** What is left in a month's report. Owed bills only count while the month is still running. */
-export const reportLeft = (r: { budget: number; total: number; due: number }, running: boolean) =>
-  r.budget - r.total - (running ? r.due : 0);
+export const reportLeft = (
+  r: { budget: number; total: number; due: number; keep?: number },
+  running: boolean,
+) => r.budget - r.total - (running ? r.due + (r.keep ?? 0) : 0);
 
 // ── labels ──
 
@@ -270,6 +328,7 @@ export function homeSummary(month: Month, spends: Spend[], now: Date) {
     /** Null until there is a salary. */
     left: leftThisMonth(month, spends, monthKey(now)),
     owed: Math.max(0, total - paid),
+    reserved: budget > 0 ? savingsToKeep(month, spends, monthKey(now)) : 0,
     today: spentIn(spends, dayKey(now)),
     paidOut: paid + thisMonth,
     usedPercent: budget > 0 ? Math.min(100, (spent / budget) * 100) : 0,

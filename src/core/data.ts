@@ -63,6 +63,7 @@ export function rollover(state: Saved, newKey: string, newId: () => string): Sav
     month_key: newKey,
     cats_order,
     cats,
+    ...(state.sections && { sections: state.sections }),
     labels: { ...state.labels },
     daily: state.daily ?? [],
   };
@@ -140,6 +141,7 @@ function cleanMonth(value: unknown): Saved {
       const extra = g["budget"] === undefined ? {} : { budget: num(g["budget"]) };
       return {
         id: id(g["id"]),
+        ...(g["section"] ? { section: id(g["section"]) } : {}),
         name: text(g["name"]),
         dec: num(g["dec"]) || 3,
         colorIdx: Math.abs(Math.trunc(num(g["colorIdx"]))),
@@ -161,6 +163,17 @@ function cleanMonth(value: unknown): Saved {
       };
     }),
   };
+  if (m["sections"] !== undefined) {
+    month.sections = list(m["sections"]).map((value) => {
+      const s = object(value);
+      return {
+        id: id(s["id"]),
+        name: text(s["name"]),
+        limit: s["limit"] === null || s["limit"] === undefined ? null : num(s["limit"]),
+        ...(s["save"] ? { save: true } : {}),
+      };
+    });
+  }
   const key = matching(m["month_key"], MONTH);
   return key ? { ...month, month_key: key } : month;
 }

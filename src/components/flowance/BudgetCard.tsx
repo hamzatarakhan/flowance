@@ -19,7 +19,8 @@ export function BudgetCard() {
   } else if (home && home.left !== null) {
     const { left, owed } = home;
     over = left < 0;
-    label = over ? "صرفت زيادة عن راتبك" : owed > 0 ? "باقي معك بعد اللي عليك" : "باقي معك";
+    const after = [owed > 0 && "اللي عليك", home.reserved > 0 && "الادخار"].filter(Boolean).join(" و");
+    label = over ? "صرفت زيادة عن راتبك" : after ? "باقي معك بعد " + after : "باقي معك";
     number = money(Math.abs(left));
     const { daysLeft, perDay } = dailyAllowance(left, new Date());
     note = over

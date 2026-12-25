@@ -15,9 +15,8 @@ import { BudgetCard } from "@/components/flowance/BudgetCard";
 import { BottomNav } from "@/components/flowance/BottomNav";
 import { QuickActions } from "@/components/flowance/QuickActions";
 import { DailyArea } from "@/components/flowance/DailyArea";
-import { Recent } from "@/components/flowance/Recent";
+import { SectionSheet } from "@/components/flowance/SectionSheet";
 
-import { GroupTabsBar } from "@/components/flowance/GroupTabsBar";
 import { ListViewArea } from "@/components/flowance/ListViewArea";
 import { QuickAdd } from "@/components/flowance/QuickAdd";
 import { StickyBar } from "@/components/flowance/StickyBar";
@@ -75,13 +74,10 @@ function FlowancePage() {
               <StickyBar />
             </div>
           </div>
-          <QuickActions />
-          <Recent />
-          <div className="control-stack">
-            <div className="sec-head">
-              <h2 className="sec-title">مجموعاتي</h2>
-            </div>
-            <GroupTabsBar />
+          <div className="record">
+            <h2 className="sec-title">سجّل مصروفك</h2>
+            <p>احكيه، صوّره، أو الصق رسالته</p>
+            <QuickActions />
           </div>
           <ListViewArea />
           <DailyArea />
@@ -90,6 +86,7 @@ function FlowancePage() {
       </div>
 
       <QuickAdd />
+      <SectionSheet />
       <Toasts />
       <ScanOverlay />
       <HistoryOverlay />

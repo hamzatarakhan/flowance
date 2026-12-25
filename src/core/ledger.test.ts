@@ -12,6 +12,7 @@ import {
   leftThisMonth,
   monthBreakdown,
   parseExpenseLine,
+  sectionSummary,
   suggestGroup,
   toWestern,
   yearTotals,
@@ -20,6 +21,7 @@ import {
 } from "./ledger.ts";
 
 const month: Month = {
+  sections: [],
   budget: 800,
   salary: 800,
   cats_order: [{ id: "home", name: "البيت", colorIdx: 1 }],
@@ -79,7 +81,7 @@ test("the home screen: what is left, owed, spent today, and the last three spend
     { id: "c", name: "قديم", amount: 100, date: "2026-11-30" },
     { id: "d", name: "عصير", amount: 1, date: "2026-12-25" },
   ];
-  const s = homeSummary(month, spends, new Date(2026, 11, 25));
+  const s = homeSummary({ ...month, sections: [] }, spends, new Date(2026, 11, 25));
   assert.equal(s.spent, 246);
   assert.equal(s.left, 554);
   assert.equal(s.owed, 20);
@@ -90,4 +92,31 @@ test("the home screen: what is left, owed, spent today, and the last three spend
   assert.equal(homeSummary({}, [], new Date()).left, null);
   assert.equal(monthLabel("2026-12"), "ديسمبر 2026");
   assert.equal(dayLabel("2026-12-25"), "الجمعة 25 ديسمبر");
+});
+
+test("sections take their share, hold bills and spends, and keep saving aside", () => {
+  const home = {
+    budget: 800,
+    cats_order: [
+      { id: "h", name: "البيت" },
+      { id: "f", name: "مطاعم وقهوة" },
+      { id: "j", name: "جمعية" },
+    ],
+    cats: {
+      h: [{ id: "1", name: "إيجار", amount: 220, paid: true }],
+      j: [{ id: "2", name: "دور", amount: 100 }],
+    },
+  };
+  const spends = [{ id: "s", name: "قهوة", amount: 2, date: "2026-12-26", group: "f" }];
+  assert.deepEqual(
+    sectionSummary(home, spends, "2026-12").map((s) => [s.id, s.amount, s.used]),
+    [["needs", 400, 220], ["wants", 240, 2], ["save", 160, 100]],
+  );
+  // 800 - 320 bills - 2 spent - 60 still to save
+  assert.equal(leftThisMonth(home, spends, "2026-12"), 418);
+  // nothing is held back until saving is asked for, and unmet saving never reads as overspending
+  const noSaving = { ...home, cats_order: home.cats_order.slice(0, 2), cats: { h: home.cats.h } };
+  assert.equal(leftThisMonth(noSaving, spends, "2026-12"), 578);
+  const big = [{ id: "save", name: "ادخار", limit: 200, save: true }];
+  assert.equal(leftThisMonth({ ...home, budget: 340, sections: big }, spends, "2026-12"), 0);
 });

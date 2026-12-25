@@ -7,7 +7,7 @@ async function seedDemo() {
   let seed = 7; // fixed, so the demo looks the same every time
   const rnd = (a, b) => { seed = (seed * 48271) % 2147483647; return a + (seed % 1000) / 999 * (b - a); };
   const jd = (a, b) => Math.round(rnd(a, b) * 4) / 4;
-  const cats_order = ['البيت', 'التزامات', 'أكل وشرب', 'مواصلات', 'متفرقات']
+  const cats_order = ['البيت', 'التزامات', 'أكل وشرب', 'مواصلات', 'متفرقات', 'مطاعم وقهوة', 'تسوق']
     .map((name, i) => ({ id: 'demo' + i, name, dec: 3, colorIdx: i }));
   const labels = Object.fromEntries(cats_order.map(c => [c.id, c.name]));
   const now = new Date(), all = [];
@@ -21,23 +21,24 @@ async function seedDemo() {
     const cats = {
       demo0: [bill('الإيجار', 220), bill('كهرباء', heavy ? jd(32, 46) : jd(18, 28)), bill('مي', jd(7, 13)), bill('إنترنت', 20, back > 0)],
       demo1: [bill('قسط السيارة', 120), bill('خط الموبايل', 12)],
-      demo2: [], demo3: [], demo4: [], misc: [],
+      demo2: [], demo3: [], demo4: [], demo5: [], demo6: [], misc: [],
     };
     const daily = [];
     const spend = (day, name, amount, group) => {
       if (day <= last) daily.push({ id: _id(), name, amount, group, date: key + '-' + String(day).padStart(2, '0') });
     };
     for (let day = 1; day <= last; day++) {
-      if (rnd(0, 1) < 0.65) spend(day, 'قهوة', jd(1, 2), 'demo2');
+      if (rnd(0, 1) < 0.65) spend(day, 'قهوة', jd(1, 2), 'demo5');
       if (rnd(0, 1) < 0.3) spend(day, 'غدا', jd(3, 5.5), 'demo2');
       if (rnd(0, 1) < 0.08) spend(day, 'تكسي', jd(2, 4), 'demo3');
       if (day % 7 === 2) spend(day, 'سوبرماركت', jd(18, 30), 'demo2');
       if (day % 8 === 4) spend(day, 'بنزين', jd(14, 20), 'demo3');
-      if (day === 6 || day === 19) spend(day, 'عشا برا', jd(8, 16), 'demo2');
+      if (day === 6 || day === 19) spend(day, 'عشا برا', jd(8, 16), 'demo5');
     }
-    spend(11, ['صيدلية', 'حلاق', 'هدية', 'ملابس'][month % 4], jd(6, 30), 'demo4');
-    if (month === 2 || month === 4) { spend(18, 'عيدية', 60, 'demo4'); spend(17, 'ملابس العيد', jd(55, 75), 'demo4'); }
-    if (month === 7) spend(14, 'طلعة العطلة', 90, 'demo4');
+    spend(11, ['صيدلية', 'حلاق', 'هدية', 'ملابس'][month % 4], jd(6, 30), month % 4 < 2 ? 'demo4' : 'demo6');
+    spend(9, 'حلاق', 5, 'demo4');
+    if (month === 2 || month === 4) { spend(18, 'عيدية', 60, 'demo4'); spend(17, 'ملابس العيد', jd(55, 75), 'demo6'); }
+    if (month === 7) spend(14, 'طلعة العطلة', 90, 'demo6');
     all.push(...daily);
     const data = { budget: 800, salary: 800, onboarded: true, month_key: key, cats_order, cats, labels };
     if (back) await HISTORY_DB.saveSnapshot(key, { ...data, daily });
@@ -105,7 +106,7 @@ function miscTotal()   { return sub('misc'); }
 function render() {
   recalc();
   renderListView();
-  renderGroupTabs();
+
   requestAnimationFrame(initLvSortables);
 }
 
@@ -236,7 +237,7 @@ function showMoveSheet(itemId, fromCatId) {
       if (!S.cats[cat.id]) S.cats[cat.id] = [];
       S.cats[cat.id].push(item);
       DB.save(S);
-      render(); renderGroupTabs();
+      render();
       toast(`تم نقل "${item.name}" إلى ${cat.name}`, 'var(--c-ok)');
     };
     list.appendChild(btn);
@@ -335,9 +336,46 @@ function showConfirm(msg, label, onYes) {
    Category Management
    ════════════════════════════════════════ */
 // ask for the name first: creating "new group" silently looked like nothing had happened
-function addCategory() {
+const GROUP_IDEAS = {
+  needs: ['البيت', 'فواتير', 'أقساط', 'أكل وشرب', 'مواصلات', 'صحة'],
+  wants: ['ترفيه', 'مطاعم وقهوة', 'تسوق', 'اشتراكات', 'سفر'],
+  save: ['جمعية', 'توفير'],
+};
+
+/* one tap on a suggested name */
+function quickGroup(name, section) {
+  makeGroup(name, section);
+  DB.save(S);
+  render();
+}
+
+function setSections(sections) {
+  S.sections = sections;
+  DB.save(S);
+  render();
+}
+
+function pickSection(catId) {
+  const cat = (S.cats_order || []).find(c => c.id === catId);
+  if (!cat) return;
+  const overlay = document.createElement('div');
+  overlay.className = 'confirm-overlay';
+  overlay.innerHTML = '<div class="confirm-sheet"><p class="confirm-msg">بأي قسم؟</p><div class="move-cats-list"></div><button class="confirm-no">إلغاء</button></div>';
+  for (const s of FlowanceCore.sectionsOf(S)) {
+    const b = document.createElement('button');
+    b.className = 'move-cat-option';
+    b.textContent = s.name;
+    b.onclick = () => { overlay.remove(); cat.section = s.id; DB.save(S); render(); };
+    overlay.querySelector('.move-cats-list').appendChild(b);
+  }
+  overlay.querySelector('.confirm-no').onclick = () => overlay.remove();
+  overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
+  document.body.appendChild(overlay);
+}
+
+function addCategory(section = 'needs') {
   const have = new Set((S.cats_order || []).map(c => groupName(c)));
-  const ideas = [...FlowanceCore.STARTER_GROUPS.map(([n]) => n), 'فواتير', 'اشتراكات', 'صحة'].filter(n => !have.has(n));
+  const ideas = (GROUP_IDEAS[section] || []).filter(n => !have.has(n));
   const overlay = document.createElement('div');
   overlay.className = 'confirm-overlay';
   overlay.innerHTML = `
@@ -353,11 +391,9 @@ function addCategory() {
     if (!name) return;
     overlay.remove();
     if (have.has(name)) return toast(`«${name}» موجودة أصلاً`);
-    makeGroup(name);
+    makeGroup(name, section);
     DB.save(S);
-    _activeGroup = 'all';
     render();
-    renderGroupTabs();
     toast(`✓ انضافت «${name}»`, 'var(--c-day-bd)');
     setTimeout(() => [...document.querySelectorAll('.lv-cat')].at(-1)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
   };
@@ -377,10 +413,9 @@ function deleteCategory(catId) {
     S.cats_order = (S.cats_order||[]).filter(c=>c.id!==catId);
     delete S.cats[catId];
     delete S.labels?.[catId];
-    if (_activeGroup === catId) _activeGroup = 'all';
     DB.save(S);
     render();
-    renderGroupTabs();
+
     toast('تم حذف "'+name+'"', 'var(--c-danger)');
   });
 }
@@ -388,19 +423,6 @@ function deleteCategory(catId) {
 /* ════════════════════════════════════════
    Group Filter Chips
    ════════════════════════════════════════ */
-let _activeGroup = 'all';
-
-function renderGroupTabs() {
-  const container = document.getElementById('groupTabs');
-  if (!container || !window.FlowanceUI) return;
-  const tabs = (S.cats_order || []).map(cat => ({
-    id: cat.id,
-    label: S.labels?.[cat.id] || cat.name,
-    color: (CAT_COLORS[cat.colorIdx % CAT_COLORS.length] || CAT_COLORS[0]).color,
-    active: _activeGroup === cat.id
-  }));
-  window.FlowanceUI.groupTabs(container, tabs, _activeGroup === 'all');
-}
 
 function toggleAllPaid(catId) {
   const items = S.cats[catId] || [];
@@ -411,11 +433,6 @@ function toggleAllPaid(catId) {
   render();
 }
 
-function filterGroup(id) {
-  _activeGroup = id;
-  renderGroupTabs();
-  renderListView();
-}
 
 /* ════════════════════════════════════════
    View Toggle (Cards / List)
@@ -427,23 +444,25 @@ function renderListView() {
   // Don't tear down the DOM while a name is being edited inline
   if (activeEdit || wrap.querySelector('.lv-cat-name input, .lv-item-name input, .lv-item-amt input')) return;
 
-  const catsToShow = _activeGroup === 'all' ? (S.cats_order || [])
-    : (S.cats_order || []).filter(c => c.id === _activeGroup);
-
   const month = dailyMonthItems();
-  const cats = catsToShow.map(cat => ({
-    spent: month.filter(i => i.group === cat.id).reduce((a, i) => a + (+i.amount || 0), 0),
-    spentCount: month.filter(i => i.group === cat.id).length,
+  const spend = i => ({ id: i.id, name: i.name || 'مصروف', amount: +i.amount || 0, date: i.date });
+  const newest = list => list.slice().reverse().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const sections = FlowanceCore.sectionSummary(S, dailyItems(), currentMonthKey());
+  const cats = (S.cats_order || []).map(cat => ({
     id: cat.id,
+    section: sections.find(s => s.groupIds.includes(cat.id))?.id,
     color: (CAT_COLORS[cat.colorIdx % CAT_COLORS.length] || CAT_COLORS[0]).color,
     label: S.labels?.[cat.id] || cat.name,
     items: S.cats[cat.id] || [],
     total: sub(cat.id),
+    spends: newest(month.filter(i => i.group === cat.id)).map(spend),
     dec: cat.dec || 3,
     isMisc: false
   }));
+  const known = new Set(cats.map(c => c.id));
+  const loose = newest(month.filter(i => !known.has(i.group))).map(spend);
 
-  window.FlowanceUI.listView(wrap, cats, _activeGroup === 'all');
+  window.FlowanceUI.listView(wrap, { sections, cats, loose, budget: S.budget || 0 });
 }
 
 /* ════════════════════════════════════════
@@ -500,22 +519,26 @@ function initLvSortables() {
   _lvSortables.forEach(s => { try { s.destroy(); } catch(e){} });
   _lvSortables = [];
 
-  // Category-level reorder
+  // Groups reorder, and move between sections
   const wrap = document.getElementById('listViewArea');
-  if (wrap) {
-    _lvSortables.push(Sortable.create(wrap, {
+  for (const box of wrap ? wrap.querySelectorAll('.sec-groups') : []) {
+    _lvSortables.push(Sortable.create(box, {
+      group: 'lv-cats',
       animation: 200,
       handle: '.lv-cat-drag',
       draggable: '.lv-cat',
       ghostClass: 'sort-ghost',
       chosenClass: 'sort-chosen',
-      onEnd() {
-        const newOrder = [...wrap.querySelectorAll('.lv-cat')]
-          .map(s => s.dataset.catid)
-          .filter(id => id && id !== 'misc');
-        S.cats_order = newOrder.map(id => S.cats_order.find(c => c.id === id)).filter(Boolean);
+      onEnd(evt) {
+        const moved = (S.cats_order || []).find(c => c.id === evt.item.dataset.catid);
+        const section = evt.to.dataset.section;
+        const order = [...wrap.querySelectorAll('.lv-cat')].map(el => el.dataset.catid);
+        // React owns these nodes: put the dragged one back, then let it redraw from the state
+        evt.from.insertBefore(evt.item, evt.from.children[evt.oldIndex] || null);
+        if (moved) moved.section = section;
+        S.cats_order.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
         DB.save(S);
-        renderGroupTabs(); recalc();
+        render();
       }
     }));
   }
@@ -605,7 +628,7 @@ function editCatTitle(catId) {
       DB.save(S);
       lvEl.textContent = label;
       lvEl.onclick = () => editCatTitle(catId);
-      renderGroupTabs();
+
       toast('تم تعديل الاسم: "'+label+'"', catColor);
     };
     inp.addEventListener('blur', commit);
@@ -2017,10 +2040,8 @@ function jumpToItem(itemId, catId) {
   closeSearch();
   if (catId==='daily') { setDailyRange('all'); setMode('daily'); return; }
   setMode('monthly');
-  if (catId==='misc') { filterGroup('misc'); }
-  else {
-    filterGroup(catId);
-  }
+  // open the group the item sits in
+  document.querySelector(`.lv-cat[data-catid="${catId}"] .lv-cat-text[aria-expanded="false"]`)?.click();
   setTimeout(()=>{
     const row = document.getElementById('lv-item-' + itemId);
     if (row) {
@@ -2328,7 +2349,7 @@ function addExpense(rawName, rawAmount, due, monthly, group, date) {
     S.cats[catId].push({ id: _id(), name, amount, paid: false, recurring: !!monthly });
     DB.save(S);
     render();
-    renderGroupTabs();
+
     recalc();
     const label = (S.labels && S.labels[catId]) || (S.cats_order || []).find(c => c.id === catId)?.name || 'المجموعة';
     toast(`تمت إضافة "${name}" إلى ${label}`, '#2DC9A2');
@@ -2353,10 +2374,10 @@ function groupChoices() {
 // last time's choice for this name, then what the word means, then a bill with a like name
 function suggestGroup(name) { return FlowanceCore.suggestGroup(name, S, dailyItems()); }
 
-function makeGroup(name) {
+function makeGroup(name, section) {
   const id = _id();
   if (!S.cats_order) S.cats_order = [];
-  S.cats_order.push({ id, name, dec: 3, colorIdx: S.cats_order.length % CAT_COLORS.length });
+  S.cats_order.push({ id, name, dec: 3, colorIdx: S.cats_order.length % CAT_COLORS.length, ...(section && { section }) });
   S.cats[id] = [];
   if (!S.labels) S.labels = {};
   S.labels[id] = name;
@@ -2373,7 +2394,7 @@ function setDailyGroup(itemId, key) {
   const item = dailyItems().find(i => i.id === itemId);
   if (!item) return null;
   item.group = resolveGroup(key);
-  DB.save(S); render(); renderGroupTabs(); renderDaily();
+  DB.save(S); render(); renderDaily();
   return item.group;
 }
 

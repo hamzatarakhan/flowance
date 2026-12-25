@@ -1,8 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createRoot, type Root } from "react-dom/client";
-import { ListView } from "@/components/flowance/lv/ListView";
-import type { LvCatData } from "@/components/flowance/lv/LvCategory";
-import { GroupTabs, type GroupTabData } from "@/components/flowance/lv/GroupTabs";
+import { ListView, type ListData } from "@/components/flowance/lv/ListView";
 import { DailyView, type DailyDay } from "@/components/flowance/lv/DailyView";
 import { publish } from "@/lib/month-store";
 
@@ -30,11 +28,8 @@ function renderSync(el: Element, node: React.ReactNode) {
 export function registerFlowanceUI() {
   (window as any).FlowanceUI = {
     publish,
-    listView(el: Element, cats: LvCatData[], showAddCat: boolean) {
-      renderSync(el, <ListView cats={cats} showAddCat={showAddCat} />);
-    },
-    groupTabs(el: Element, tabs: GroupTabData[], allActive: boolean) {
-      renderSync(el, <GroupTabs tabs={tabs} allActive={allActive} />);
+    listView(el: Element, data: ListData) {
+      renderSync(el, <ListView {...data} />);
     },
     dailyView(
       el: Element,

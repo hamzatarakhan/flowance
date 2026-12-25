@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from "react";
 import { LvItem, type LvItemData } from "./LvItem";
+import { SpendRows, type SpendRow } from "./SpendRows";
 
 const g = (): any => window as any;
 
@@ -10,19 +11,19 @@ export interface LvCatData {
   label: string;
   items: LvItemData[];
   total: number;
-  spent?: number;
-  spentCount?: number;
+  section?: string;
+  spends?: SpendRow[];
   dec: number;
   isMisc: boolean;
 }
 
-export function LvCategory({ cat, solo }: { cat: LvCatData; solo: boolean }) {
+export function LvCategory({ cat }: { cat: LvCatData }) {
   const w = g();
   const [open, setOpen] = useState(false);
-  // folded until tapped, so many groups stay one short list; alone on screen it starts open
-  const [expanded, setExpanded] = useState<boolean | null>(null);
-  const shown = expanded ?? solo;
-  const { id, color, label, items, total, spent = 0, spentCount = 0, dec, isMisc } = cat;
+  // folded until tapped, so many groups stay one short list
+  const [shown, setExpanded] = useState(false);
+  const { id, color, label, items, total, spends = [], dec, isMisc } = cat;
+  const spent = spends.reduce((a, s) => a + s.amount, 0);
   const paidCnt = items.filter((r) => r.paid).length;
   const paidPct = items.length > 0 ? Math.round((paidCnt / items.length) * 100) : 0;
   const allPaid = items.length > 0 && paidCnt === items.length;
@@ -134,6 +135,12 @@ export function LvCategory({ cat, solo }: { cat: LvCatData; solo: boolean }) {
           </button>
 
           {!isMisc && (
+            <button className="lv-cat-section" onClick={() => w.pickSection(id)}>
+              انقل لقسم
+            </button>
+          )}
+
+          {!isMisc && (
             <button className="lv-cat-del" onClick={() => w.deleteCategory(id)}>
               <svg
                 viewBox="0 0 16 16"
@@ -175,16 +182,9 @@ export function LvCategory({ cat, solo }: { cat: LvCatData; solo: boolean }) {
         {items.map((item) => (
           <LvItem key={item.id} item={item} catId={id} dec={dec} />
         ))}
-        {spent > 0 && (
-          <button
-            type="button"
-            className="lv-spent"
-            onClick={() => window.dispatchEvent(new CustomEvent("flowance:report", { detail: id }))}
-          >
-            <span>صرفته من هالمجموعة ({spentCount})</span>
-            <b>{w.f ? w.f(spent, dec) : spent}</b>
-          </button>
-        )}
+        {spends.length > 0 && items.length > 0 && <p className="lv-part">مصاريف هالشهر</p>}
+        <SpendRows rows={spends} more={id} />
+        {!items.length && !spends.length && <p className="lv-part">لسا ما فيها إشي، اكبس ＋</p>}
       </div>
     </div>
   );
