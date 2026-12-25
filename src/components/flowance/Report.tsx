@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState } from "react";
+
+import { reportLeft } from "@/core/ledger";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 type Item = { id: string; name: string; amount: number; bill: boolean; date: string };
@@ -63,7 +65,7 @@ export function Report() {
   }, [months, at, version]);
 
   if (!months.length || !data) return null;
-  const left = data.budget - data.total - (data.current ? data.due : 0);
+  const left = reportLeft(data, data.current);
 
   return (
     <div className="report" role="region" aria-label="وين راحت مصاريك">

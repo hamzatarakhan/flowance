@@ -32,6 +32,8 @@ export function Capture() {
   const [saved, setSaved] = useState<Entry[]>([]);
   const [error, setError] = useState("");
   const [sum, setSum] = useState<Summary | null>(null);
+  const [salary, setSalary] = useState("");
+  const [noSalary, setNoSalary] = useState(false);
   const refresh = () => setSum(w().captureSummary());
 
   useEffect(() => {
@@ -60,6 +62,42 @@ export function Capture() {
   }, []);
 
   if (!open) return null;
+
+  // a first-time user says what comes in before being asked what went out
+  if (sum?.firstTime && sum.left === null && !noSalary) {
+    return (
+      <div className="capture" role="dialog" aria-label="الراتب">
+        <form
+          className="capture-salary"
+          onSubmit={(e) => {
+            e.preventDefault();
+            (document.activeElement as HTMLElement | null)?.blur();
+            if (w().setBudget(salary)) refresh();
+          }}
+        >
+          <h1>قديش راتبك بالشهر؟</h1>
+          <p>عشان نحكيلك قديش باقي معك</p>
+          <label className="add-amount">
+            <input
+              inputMode="decimal"
+              dir="ltr"
+              placeholder="0"
+              aria-label="الراتب"
+              value={salary}
+              onChange={(e) => setSalary(e.target.value)}
+            />
+            <span>JOD</span>
+          </label>
+          <button type="submit" className="capture-skip done" disabled={!salary.trim()}>
+            كمّل
+          </button>
+          <button type="button" className="capture-skip" onClick={() => setNoSalary(true)}>
+            بعدين
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   const add = (entries: Entry[]) => {
     setSaved((old) => [...entries, ...old]);

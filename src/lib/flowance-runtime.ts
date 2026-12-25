@@ -1,5 +1,7 @@
 import type { SyntheticEvent } from "react";
 
+import * as core from "@/core/ledger";
+
 /**
  * Bridges the legacy inline `onclick="..."` handlers to React.
  * The app logic lives in /flowance-app.js and registers its functions
@@ -42,6 +44,8 @@ let booted = false;
 export async function bootFlowance() {
   if (booted) return;
   booted = true;
+  // flowance-app.js calls these, so they have to be there before it loads
+  Object.assign(window, { FlowanceCore: core });
 
   document.documentElement.setAttribute("dir", "rtl");
   document.documentElement.setAttribute("lang", "ar");

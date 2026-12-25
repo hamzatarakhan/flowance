@@ -68,7 +68,7 @@ export function LvCategory({ cat, solo }: { cat: LvCatData; solo: boolean }) {
           </span>
           <small className="lv-cat-paid">
             {items.length > 0
-              ? `${paidCnt} من ${items.length} مدفوع`
+              ? `${paidCnt} من ${items.length} التزام مدفوع`
               : spent
                 ? "مصاريف يومية"
                 : "لا يوجد بنود"}
@@ -171,6 +171,7 @@ export function LvCategory({ cat, solo }: { cat: LvCatData; solo: boolean }) {
       </div>
 
       <div className="lv-items-wrap" hidden={!shown}>
+        {items.length > 0 && <p className="lv-part">التزامات، علّم لما تدفع</p>}
         {items.map((item) => (
           <LvItem key={item.id} item={item} catId={id} dec={dec} />
         ))}
@@ -180,7 +181,7 @@ export function LvCategory({ cat, solo }: { cat: LvCatData; solo: boolean }) {
             className="lv-spent"
             onClick={() => window.dispatchEvent(new CustomEvent("flowance:report", { detail: id }))}
           >
-            <span>مصاريف يومية ({spentCount})</span>
+            <span>صرفته من هالمجموعة ({spentCount})</span>
             <b>{w.f ? w.f(spent, dec) : spent}</b>
           </button>
         )}

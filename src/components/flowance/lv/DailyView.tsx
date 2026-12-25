@@ -55,7 +55,7 @@ function DailyRow({ item }: { item: DailyItem }) {
           type="number"
           inputMode="decimal"
           step="0.001"
-          defaultValue={item.amount}
+          defaultValue={(+item.amount || 0).toFixed(3)}
           onBlur={(e) => w.dailyUpdate(item.id, "amount", e.currentTarget.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur();

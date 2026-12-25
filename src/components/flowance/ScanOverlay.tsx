@@ -93,7 +93,7 @@ export function ScanOverlay() {
             if (el) el.disabled = true;
           }}
         >
-          تحليل
+          اقرأ المصاريف
         </button>
 
         <div className="scan-loader" id="scanLoader">

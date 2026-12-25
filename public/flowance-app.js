@@ -186,13 +186,13 @@ function esc(s)  { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').r
 /* ════════════════════════════════════════
    Calculations
    ════════════════════════════════════════ */
-function sub(id)       { return (S.cats[id]||[]).reduce((a,r)=>a+(+r.amount||0),0); }
-function subPaid(id)   { return (S.cats[id]||[]).filter(r=>r.paid).reduce((a,r)=>a+(+r.amount||0),0); }
+function sub(id)       { return FlowanceCore.sum(S.cats[id]); }
+function subPaid(id)   { return FlowanceCore.sum((S.cats[id]||[]).filter(r=>r.paid)); }
 function catIds()      { return (S.cats_order||[]).map(c=>c.id); }
-function grandTotal()  { return catIds().reduce((a,id)=>a+sub(id),0); }
-function grandPaid()   { return catIds().reduce((a,id)=>a+subPaid(id),0); }
-function paidCount()   { return catIds().reduce((a,id)=>a+(S.cats[id]||[]).filter(r=>r.paid).length,0); }
-function totalCount()  { return catIds().reduce((a,id)=>a+(S.cats[id]||[]).length,0); }
+function grandTotal()  { return FlowanceCore.billTotals(S).total; }
+function grandPaid()   { return FlowanceCore.billTotals(S).paid; }
+function paidCount()   { return FlowanceCore.billTotals(S).paidCount; }
+function totalCount()  { return FlowanceCore.billTotals(S).count; }
 function miscTotal()   { return sub('misc'); }
 
 function updateInsights() {
@@ -563,12 +563,8 @@ function togglePaid(itemId, catId) {
    ════════════════════════════════════════ */
 let activeEdit = null;
 
-function toWestern(str) {
-  return String(str)
-    .replace(/[٠١٢٣٤٥٦٧٨٩]/g, d => d.charCodeAt(0) - 0x0660)
-    .replace(/[۰۱۲۳۴۵۶۷۸۹]/g, d => d.charCodeAt(0) - 0x06F0)
-    .replace(/٫/g, '.'); // the decimal key of the Arabic keyboard
-}
+// The money rules live in src/core/ledger.ts, shared with the tests and, later, a React Native app.
+function toWestern(str) { return FlowanceCore.toWestern(str); }
 
 function applyArabicNums(inp) {
   inp.addEventListener('input', () => {
@@ -935,7 +931,7 @@ function _recalcNow() {
 
   const ul = document.getElementById('budgetUsed'); if(ul) ul.textContent = fJOD(spent)+' مستخدم';
   const bgt2 = S.budget ?? 0;
-  const remain = bgt2 - spent;
+  const remain = FlowanceCore.leftThisMonth(S, dailyItems(), currentMonthKey()) ?? -spent;
   const rl = document.getElementById('budgetRemain');
   if (rl) {
     rl.textContent = bgt2 <= 0 ? '' : remain >= 0 ? 'متبقي '+fJOD(remain) : 'تجاوز '+fJOD(Math.abs(remain));
@@ -957,11 +953,9 @@ function _recalcNow() {
       bhN.textContent = f(Math.abs(remain), 3);
       bhN.className = 'budget-hero-num' + (remain < 0 ? ' over' : '');
       if (bhD) {
-        const now = new Date();
-        const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-        const daysLeft = Math.max(1, lastDay - now.getDate() + 1);
+        const { daysLeft, perDay } = FlowanceCore.dailyAllowance(remain, new Date());
         bhD.textContent = remain >= 0
-          ? `بتقدر تصرف ${f(remain / daysLeft, 3)} JOD باليوم لآخر الشهر (${daysLeft === 1 ? 'يوم واحد' : daysLeft === 2 ? 'يومين' : daysLeft + (daysLeft <= 10 ? ' أيام' : ' يوم')})`
+          ? `بتقدر تصرف ${f(perDay, 3)} JOD باليوم لآخر الشهر (${daysLeft === 1 ? 'يوم واحد' : daysLeft === 2 ? 'يومين' : daysLeft + (daysLeft <= 10 ? ' أيام' : ' يوم')})`
           : `تجاوزت بمقدار ${fJOD(Math.abs(remain))}`;
       }
     }
@@ -1100,7 +1094,7 @@ function showConfirm(msg, label, onYes) {
 // ask for the name first: creating "new group" silently looked like nothing had happened
 function addCategory() {
   const have = new Set((S.cats_order || []).map(c => groupName(c)));
-  const ideas = [...STARTER_GROUPS.map(([n]) => n), 'فواتير', 'اشتراكات', 'صحة'].filter(n => !have.has(n));
+  const ideas = [...FlowanceCore.STARTER_GROUPS.map(([n]) => n), 'فواتير', 'اشتراكات', 'صحة'].filter(n => !have.has(n));
   const overlay = document.createElement('div');
   overlay.className = 'confirm-overlay';
   overlay.innerHTML = `
@@ -1468,13 +1462,17 @@ function editBudget() {
   overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
   overlay.querySelector('form').onsubmit = e => {
     e.preventDefault();
-    const n = parseFloat(toWestern(inp.value).replace(',', '.'));
-    if (!(n > 0)) return;
-    S.budget = n; DB.save(S);
-    document.getElementById('budgetLbl').textContent = fJOD(n);
-    overlay.remove();
-    recalc();
+    if (setBudget(inp.value)) overlay.remove();
   };
+}
+
+function setBudget(value) {
+  const n = parseFloat(toWestern(String(value)).replace(',', '.'));
+  if (!(n > 0)) return false;
+  S.budget = n; DB.save(S);
+  document.getElementById('budgetLbl').textContent = fJOD(n);
+  recalc();
+  return true;
 }
 
 /* ════════════════════════════════════════
@@ -2349,10 +2347,7 @@ function exportCSV() {
    ════════════════════════════════════════ */
 const MONTHS_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 
-function currentMonthKey() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
-}
+function currentMonthKey() { return FlowanceCore.monthKey(new Date()); }
 function monthKeyToLabel(key) {
   if (!key) return '';
   const [y, m] = key.split('-');
@@ -2390,9 +2385,7 @@ async function openHistorySheet() {
   }
   listEl.innerHTML = '';
   snapshots.forEach(snap => {
-    const catTot  = (snap.cats_order||[]).reduce((a,c)=>a+(snap.cats[c.id]||[]).reduce((s,r)=>s+(+r.amount||0),0),0);
-    const catPaid = (snap.cats_order||[]).reduce((a,c)=>a+(snap.cats[c.id]||[]).filter(r=>r.paid).reduce((s,r)=>s+(+r.amount||0),0),0);
-    const itemCnt = (snap.cats_order||[]).reduce((a,c)=>a+(snap.cats[c.id]||[]).length,0);
+    const { total: catTot, paid: catPaid, count: itemCnt } = FlowanceCore.billTotals(snap);
     const item = document.createElement('div');
     item.className = 'history-month-item';
     item.innerHTML = `
@@ -2438,10 +2431,9 @@ function openSnapshotView(snap) {
   body.innerHTML = '';
 
   const miscItems = snap.cats?.misc || [];
-  const grandTot  = (snap.cats_order||[]).reduce((a,c)=>a+(snap.cats[c.id]||[]).reduce((s,r)=>s+(+r.amount||0),0),0)
-                  + miscItems.reduce((s,r)=>s+(+r.amount||0),0);
-  const grandPaid = (snap.cats_order||[]).reduce((a,c)=>a+(snap.cats[c.id]||[]).filter(r=>r.paid).reduce((s,r)=>s+(+r.amount||0),0),0)
-                  + miscItems.filter(r=>r.paid).reduce((s,r)=>s+(+r.amount||0),0);
+  const listed    = FlowanceCore.billTotals(snap);
+  const grandTot  = listed.total + FlowanceCore.sum(miscItems);
+  const grandPaid = listed.paid + FlowanceCore.sum(miscItems.filter(r=>r.paid));
   const bgt       = snap.budget || 0;
   const sal       = snap.salary || 0;
   const remaining = sal > 0 ? sal - grandTot : null;
@@ -2635,18 +2627,7 @@ async function _yaGetMonthData(key) {
 }
 
 function _yaTotals(data, key) {
-  if (!data) return null;
-  let total = 0, paid = 0;
-  (data.cats_order||[]).forEach(cat => (data.cats[cat.id]||[]).forEach(r => {
-    total += (+r.amount||0); if (r.paid) paid += (+r.amount||0);
-  }));
-  (data.cats?.misc||[]).forEach(r => { total += (+r.amount||0); if (r.paid) paid += (+r.amount||0); });
-  const spent = dailyTotalFor(key);
-  total += spent; paid += spent;
-  const salary = +data.salary || 0;
-  const budget = +data.budget || 0;
-  const saved  = salary > 0 ? salary - total : null;
-  return { total, paid, salary, budget, saved };
+  return data ? FlowanceCore.yearTotals(data, dailyTotalFor(key)) : null;
 }
 
 async function renderYearAnalysis() {
@@ -3257,6 +3238,8 @@ function setMode(mode) {
   _mode = mode === 'daily' ? 'daily' : 'monthly';
   document.getElementById('modeTabMonthly')?.classList.toggle('on', _mode === 'monthly');
   document.getElementById('modeTabDaily')?.classList.toggle('on', _mode === 'daily');
+  const title = document.querySelector('.brand-name');
+  if (title) title.textContent = _mode === 'daily' ? 'مصاريفي' : 'مرحبا';
 
   const gtBar   = document.querySelector('.group-tabs-bar');
   const panels  = document.getElementById('panelsArea');
@@ -3284,10 +3267,7 @@ function setMode(mode) {
 
 }
 
-function todayKey() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-}
+function todayKey() { return FlowanceCore.dayKey(new Date()); } // local day, not UTC
 
 const _AR_DAYS = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const _AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -3308,9 +3288,7 @@ function dailyMonthItems() {
   return dailyItems().filter(it => String(it.date || '').startsWith(mk));
 }
 
-function dailyTotalFor(monthKey) {
-  return dailyItems().reduce((a, r) => String(r.date || '').startsWith(monthKey) ? a + (+r.amount || 0) : a, 0);
-}
+function dailyTotalFor(key) { return FlowanceCore.spentIn(dailyItems(), key); }
 
 function dailyMonthTotal() {
   return dailyTotalFor(currentMonthKey());
@@ -3432,26 +3410,7 @@ function dailyDelete(id) {
   });
 }
 
-function _qaGuessCat(name) {
-  const n = name.toLowerCase();
-  const cats = (S.cats_order || []);
-  // 1) match against existing item names
-  for (const c of cats) {
-    for (const it of (S.cats[c.id] || [])) {
-      const inm = String(it.name || '').toLowerCase();
-      if (inm.length > 1 && (n.includes(inm) || inm.includes(n))) return c.id;
-    }
-  }
-  // 2) match against category labels
-  for (const c of cats) {
-    const label = String((S.labels && S.labels[c.id]) || c.name || '').toLowerCase();
-    if (!label) continue;
-    for (const w of n.split(' ')) {
-      if (w.length > 2 && label.includes(w)) return c.id;
-    }
-  }
-  return null;
-}
+function _qaGuessCat(name) { return FlowanceCore.similarGroup(name, S); }
 
 /* Ask the user which group the new item belongs to (existing or brand new) */
 function _qaPickGroup(itemName, suggestedId, onPick, cancelLabel = 'إلغاء') {
@@ -3536,31 +3495,18 @@ function addExpense(rawName, rawAmount, due, monthly, group, date) {
 /* ════════════════════════════════════════
    Groups: daily spends go under the same groups as the bills
    ════════════════════════════════════════ */
-const STARTER_GROUPS = [
-  ['أكل وشرب', /قهو|شاي|عصير|اكل|أكل|غدا|فطور|عشا|مطعم|شاورما|ساندويش|برجر|بيتزا|كنافه|كنافة/],
-  ['مواصلات', /بنزين|وقود|تكسي|باص|مواصلات|كريم|اوبر|أوبر/],
-  ['البيت', /خضار|خضرا|خبز|سوبر|بقال|مونة|لحم|دجاج|جاج/],
-];
 
-function groupName(c, labels) { return labels?.[c.id] || S.labels?.[c.id] || c.name; }
+function groupName(c, labels) { return FlowanceCore.groupName(c, labels, S.labels); }
 
 // the user's groups, then the starters they don't have yet (key "new:name")
 function groupChoices() {
   const mine = (S.cats_order || []).map(c => ({ key: c.id, name: groupName(c), color: CAT_COLORS[c.colorIdx % CAT_COLORS.length].color }));
-  const missing = STARTER_GROUPS.filter(([n]) => !mine.some(m => m.name === n)).map(([n]) => ({ key: 'new:' + n, name: n, color: '' }));
+  const missing = FlowanceCore.STARTER_GROUPS.filter(([n]) => !mine.some(m => m.name === n)).map(([n]) => ({ key: 'new:' + n, name: n, color: '' }));
   return [...mine, ...missing];
 }
 
 // last time's choice for this name, then what the word means, then a bill with a like name
-function suggestGroup(name) {
-  const ids = (S.cats_order || []).map(c => c.id);
-  const key = _billKey(name);
-  const last = [...dailyItems()].reverse().find(i => _billKey(i.name) === key && ids.includes(i.group));
-  if (last) return last.group;
-  const starter = STARTER_GROUPS.find(([, words]) => words.test(name))?.[0];
-  if (starter) return (S.cats_order || []).find(c => groupName(c) === starter)?.id || 'new:' + starter;
-  return _qaGuessCat(name);
-}
+function suggestGroup(name) { return FlowanceCore.suggestGroup(name, S, dailyItems()); }
 
 function makeGroup(name) {
   const id = _id();
@@ -3603,33 +3549,10 @@ async function reportMonths() {
 async function monthReport(key) {
   const current = key === (S.month_key || currentMonthKey());
   const data = current ? S : (await HISTORY_DB.loadSnapshot(key)) || { cats_order: [], cats: {} };
-  const known = [...(data.cats_order || []), ...(S.cats_order || [])];
-  const groups = {};
-  let bills = 0, daily = 0, due = 0;
-  const add = (id, item) => {
-    const c = known.find(c => c.id === id);
-    const g = groups[c ? c.id : ''] ||= {
-      id: c ? c.id : '', name: c ? groupName(c, data.labels) : 'بدون مجموعة',
-      color: c ? CAT_COLORS[c.colorIdx % CAT_COLORS.length].color : '#8a93a6', total: 0, items: [],
-    };
-    g.total += item.amount;
-    g.items.push(item);
-  };
-  (data.cats_order || []).forEach(c => (data.cats[c.id] || []).forEach(r => {
-    const amount = +r.amount || 0;
-    if (!amount) return;
-    if (!r.paid) { due += amount; return; }
-    bills += amount;
-    add(c.id, { id: r.id, name: r.name, amount, bill: true, date: '' });
-  }));
-  dailyItems().filter(i => String(i.date).startsWith(key)).forEach(i => {
-    const amount = +i.amount || 0;
-    daily += amount;
-    add(i.group, { id: i.id, name: i.name || 'مصروف', amount, bill: false, date: i.date });
-  });
+  const report = FlowanceCore.monthBreakdown(data, S, dailyItems(), key);
   return {
-    key, current, label: monthKeyToLabel(key), budget: +data.budget || 0, bills, daily, due,
-    total: bills + daily, groups: Object.values(groups).sort((a, b) => b.total - a.total),
+    ...report, key, current, label: monthKeyToLabel(key),
+    groups: report.groups.map(({ colorIdx, ...g }) => ({ ...g, color: colorIdx === null ? '#8a93a6' : CAT_COLORS[colorIdx % CAT_COLORS.length].color })),
   };
 }
 
@@ -3637,24 +3560,9 @@ async function monthReport(key) {
    Capture screen: "what did you spend?" on open
    ════════════════════════════════════════ */
 // "قهوة 2.5 وبنزين 20" or "2.5 قهوة" → [{name, amount}]
-function parseExpenseLine(line) {
-  const text = toWestern(String(line)).replace(/(\d),(\d)/g, '$1.$2');
-  const numbers = text.match(/\d+(?:\.\d+)?/g) || [];
-  const words = text.split(/\d+(?:\.\d+)?/).map(part => part
-    .replace(/[،,+]/g, ' ')
-    .replace(/(^|\s)(دنانير|دينار|ليرات|ليرة|JOD|JD)(?=\s|$)/gi, ' ')
-    .replace(/\s+/g, ' ').trim()
-    .replace(/^(صرفت|دفعت|اشتريت)(\s+|$)/, '').replace(/^(على|ع)\s+/, '').replace(/\s+(ب|بـ)$/, '').trim());
-  const nameFirst = !!words[0];
-  return numbers.map((number, i) => {
-    let name = (words[nameFirst ? i : i + 1] || '').replace(/^و\s+/, '');
-    // ponytail: the attached "and" (وقهوة). A short exception list; widen it if a name loses its first letter.
-    if (i > 0) name = name.replace(/^و(?!قود|رق|رد)(?=\S{3})/, '');
-    return { name: name || 'مصروف', amount: parseFloat(number) };
-  }).filter(item => item.amount > 0);
-}
+function parseExpenseLine(line) { return FlowanceCore.parseExpenseLine(line); }
 
-const _billKey = s => String(s || '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/^ال/, '');
+const _billKey = s => FlowanceCore.nameKey(s);
 
 function unpaidBills() {
   return (S.cats_order || []).flatMap(c => (S.cats[c.id] || []).filter(item => !item.paid).map(item => ({ item })));
@@ -3693,7 +3601,7 @@ function captureSummary() {
   return {
     today,
     firstTime: !S.onboarded,
-    left: S.budget > 0 ? S.budget - grandTotal() - dailyMonthTotal() : null,
+    left: FlowanceCore.leftThisMonth(S, dailyItems(), currentMonthKey()),
     due: unpaidBills().filter(({ item }) => +item.amount > 0).slice(0, 3).map(({ item }) => ({ id: item.id, name: item.name, amount: +item.amount || 0 })),
   };
 }

@@ -1,0 +1,237 @@
+// Flowance's money rules, with no screen and no storage, so a React Native app can use this file as it is.
+// Do not import anything from the DOM, React or the browser here.
+
+export type Bill = {
+  id: string;
+  name: string;
+  amount: number;
+  paid?: boolean;
+  recurring?: boolean;
+};
+export type Group = { id: string; name: string; colorIdx?: number };
+export type Spend = { id: string; name: string; amount: number; date: string; group?: string };
+export type Month = {
+  budget?: number;
+  salary?: number;
+  cats?: Record<string, Bill[]>;
+  cats_order?: Group[];
+  labels?: Record<string, string>;
+};
+export type ReportItem = { id: string; name: string; amount: number; bill: boolean; date: string };
+export type ReportGroup = {
+  id: string;
+  name: string;
+  colorIdx: number | null;
+  total: number;
+  items: ReportItem[];
+};
+
+// ── numbers and dates ──
+
+/** Arabic and Persian digits, and the Arabic decimal key, as plain ones. */
+export function toWestern(value: unknown): string {
+  return String(value)
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/٫/g, ".");
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+/** Local calendar day, never UTC. */
+export const dayKey = (d: Date) => `${monthKey(d)}-${pad(d.getDate())}`;
+export const monthKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+
+// ── totals ──
+
+type Priced = { amount?: number | string };
+export const sum = (items: Priced[] = []) => items.reduce((a, r) => a + (Number(r.amount) || 0), 0);
+
+/** The listed groups' bills: everything, what is paid, and how many of each. */
+export function billTotals(month: Month) {
+  const bills = (month.cats_order ?? []).flatMap((g) => month.cats?.[g.id] ?? []);
+  const paid = bills.filter((b) => b.paid);
+  return { total: sum(bills), paid: sum(paid), count: bills.length, paidCount: paid.length };
+}
+
+/** Daily spends whose date starts with `prefix`: a day or a month key. */
+export const spentIn = (spends: Spend[], prefix: string) =>
+  sum(spends.filter((s) => String(s.date || "").startsWith(prefix)));
+
+/** Salary, minus every bill (paid or still owed), minus what was spent. Null with no salary. */
+export function leftThisMonth(month: Month, spends: Spend[], key: string): number | null {
+  const budget = Number(month.budget) || 0;
+  return budget > 0 ? budget - billTotals(month).total - spentIn(spends, key) : null;
+}
+
+/** What can be spent per day, today included, until the month ends. */
+export function dailyAllowance(left: number, today: Date) {
+  const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const daysLeft = Math.max(1, lastDay - today.getDate() + 1);
+  return { daysLeft, perDay: left / daysLeft };
+}
+
+/** A month as the yearly view counts it. `spent` is that month's daily total. */
+export function yearTotals(month: Month, spent: number) {
+  const listed = billTotals(month);
+  const misc = month.cats?.["misc"] ?? [];
+  const total = listed.total + sum(misc) + spent;
+  const paid = listed.paid + sum(misc.filter((b) => b.paid)) + spent;
+  const salary = Number(month.salary) || 0;
+  const budget = Number(month.budget) || 0;
+  return { total, paid, salary, budget, saved: salary > 0 ? salary - total : null };
+}
+
+/**
+ * Where one month's money went, by group. `now` supplies the groups and names that exist today,
+ * for spends filed under a group the saved month did not have.
+ */
+export function monthBreakdown(month: Month, now: Month, spends: Spend[], key: string) {
+  const known = [...(month.cats_order ?? []), ...(now.cats_order ?? [])];
+  const groups = new Map<string, ReportGroup>();
+  let bills = 0;
+  let daily = 0;
+  let due = 0;
+
+  const add = (groupId: string | undefined, item: ReportItem) => {
+    const group = known.find((g) => g.id === groupId);
+    const id = group?.id ?? "";
+    let entry = groups.get(id);
+    if (!entry) {
+      entry = {
+        id,
+        name: group ? groupName(group, month.labels, now.labels) : "بدون مجموعة",
+        colorIdx: group ? (group.colorIdx ?? 0) : null,
+        total: 0,
+        items: [],
+      };
+      groups.set(id, entry);
+    }
+    entry.total += item.amount;
+    entry.items.push(item);
+  };
+
+  for (const group of month.cats_order ?? []) {
+    for (const bill of month.cats?.[group.id] ?? []) {
+      const amount = Number(bill.amount) || 0;
+      if (!amount) continue;
+      if (!bill.paid) {
+        due += amount;
+        continue;
+      }
+      bills += amount;
+      add(group.id, { id: bill.id, name: bill.name, amount, bill: true, date: "" });
+    }
+  }
+  for (const spend of spends) {
+    if (!String(spend.date).startsWith(key)) continue;
+    const amount = Number(spend.amount) || 0;
+    daily += amount;
+    add(spend.group, {
+      id: spend.id,
+      name: spend.name || "مصروف",
+      amount,
+      bill: false,
+      date: spend.date,
+    });
+  }
+  return {
+    budget: Number(month.budget) || 0,
+    bills,
+    daily,
+    due,
+    total: bills + daily,
+    groups: [...groups.values()].sort((a, b) => b.total - a.total),
+  };
+}
+
+// ── understanding what was typed or said ──
+
+/** "قهوة 2.5 وبنزين 20" or "2.5 قهوة" → [{ name, amount }] */
+export function parseExpenseLine(line: unknown) {
+  const text = toWestern(line).replace(/(\d),(\d)/g, "$1.$2");
+  const numbers = text.match(/\d+(?:\.\d+)?/g) ?? [];
+  const words = text.split(/\d+(?:\.\d+)?/).map((part) =>
+    part
+      .replace(/[،,+]/g, " ")
+      .replace(/(^|\s)(دنانير|دينار|ليرات|ليرة|JOD|JD)(?=\s|$)/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/^(صرفت|دفعت|اشتريت)(\s+|$)/, "")
+      .replace(/^(على|ع)\s+/, "")
+      .replace(/\s+(ب|بـ)$/, "")
+      .trim(),
+  );
+  const nameFirst = !!words[0];
+  return numbers
+    .map((number, i) => {
+      let name = (words[nameFirst ? i : i + 1] ?? "").replace(/^و\s+/, "");
+      // ponytail: the attached "and" (وقهوة). A short exception list; widen it if a name loses its first letter.
+      if (i > 0) name = name.replace(/^و(?!قود|رق|رد)(?=\S{3})/, "");
+      return { name: name || "مصروف", amount: parseFloat(number) };
+    })
+    .filter((item) => item.amount > 0);
+}
+
+/** Two spellings of the same name compare equal. */
+export const nameKey = (value: unknown) =>
+  String(value || "")
+    .trim()
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/^ال/, "");
+
+export const STARTER_GROUPS: [string, RegExp][] = [
+  ["أكل وشرب", /قهو|شاي|عصير|اكل|أكل|غدا|فطور|عشا|مطعم|شاورما|ساندويش|برجر|بيتزا|كنافه|كنافة/],
+  ["مواصلات", /بنزين|وقود|تكسي|باص|مواصلات|كريم|اوبر|أوبر/],
+  ["البيت", /خضار|خضرا|خبز|سوبر|بقال|مونة|لحم|دجاج|جاج/],
+];
+
+/** A month's own name for a group wins over today's name, then the group's first name. */
+export function groupName(
+  group: Group,
+  monthLabels?: Record<string, string>,
+  nowLabels?: Record<string, string>,
+) {
+  return monthLabels?.[group.id] || nowLabels?.[group.id] || group.name;
+}
+
+/** A group whose bills or label look like this name. */
+export function similarGroup(name: string, now: Month): string | null {
+  const wanted = name.toLowerCase();
+  const groups = now.cats_order ?? [];
+  for (const group of groups) {
+    for (const bill of now.cats?.[group.id] ?? []) {
+      const other = String(bill.name || "").toLowerCase();
+      if (other.length > 1 && (wanted.includes(other) || other.includes(wanted))) return group.id;
+    }
+  }
+  for (const group of groups) {
+    const label = groupName(group, undefined, now.labels).toLowerCase();
+    if (wanted.split(" ").some((word) => word.length > 2 && label.includes(word))) return group.id;
+  }
+  return null;
+}
+
+/**
+ * The group to offer for a spend: last time's choice for this name, then what the word means,
+ * then a bill with a like name. "new:name" means a starter group that does not exist yet.
+ */
+export function suggestGroup(name: string, now: Month, spends: Spend[]): string | null {
+  const groups = now.cats_order ?? [];
+  const key = nameKey(name);
+  const last = [...spends]
+    .reverse()
+    .find((s) => nameKey(s.name) === key && groups.some((g) => g.id === s.group));
+  if (last?.group) return last.group;
+  const starter = STARTER_GROUPS.find(([, words]) => words.test(name))?.[0];
+  if (starter) {
+    return (
+      groups.find((g) => groupName(g, undefined, now.labels) === starter)?.id ?? "new:" + starter
+    );
+  }
+  return similarGroup(name, now);
+}
+
+/** What is left in a month's report. Owed bills only count while the month is still running. */
+export const reportLeft = (r: { budget: number; total: number; due: number }, running: boolean) =>
+  r.budget - r.total - (running ? r.due : 0);

@@ -1,0 +1,70 @@
+/// <reference types="node" />
+// Run: npm test
+import { strict as assert } from "node:assert";
+import { test } from "node:test";
+
+import {
+  billTotals,
+  dailyAllowance,
+  leftThisMonth,
+  monthBreakdown,
+  parseExpenseLine,
+  suggestGroup,
+  toWestern,
+  yearTotals,
+  type Month,
+  type Spend,
+} from "./ledger.ts";
+
+const month: Month = {
+  budget: 800,
+  salary: 800,
+  cats_order: [{ id: "home", name: "البيت", colorIdx: 1 }],
+  cats: {
+    home: [
+      { id: "1", name: "الإيجار", amount: 220, paid: true },
+      { id: "2", name: "نت", amount: 20 },
+    ],
+    misc: [{ id: "3", name: "قديم", amount: 5, paid: true }],
+  },
+};
+const spends: Spend[] = [
+  { id: "a", name: "قهوة", amount: 2.5, date: "2026-12-25", group: "home" },
+  { id: "b", name: "بنزين", amount: 10, date: "2026-11-30" },
+];
+
+test("what is left counts owed bills and only this month's spends", () => {
+  assert.deepEqual(billTotals(month), { total: 240, paid: 220, count: 2, paidCount: 1 });
+  assert.equal(leftThisMonth(month, spends, "2026-12"), 557.5);
+  assert.equal(leftThisMonth({ ...month, budget: 0 }, spends, "2026-12"), null);
+});
+
+test("the daily allowance includes today", () => {
+  assert.deepEqual(dailyAllowance(70, new Date(2026, 11, 25)), { daysLeft: 7, perDay: 10 });
+  assert.equal(dailyAllowance(70, new Date(2026, 11, 31)).daysLeft, 1);
+});
+
+test("the breakdown keeps owed bills apart from money gone", () => {
+  const r = monthBreakdown(month, month, spends, "2026-12");
+  assert.deepEqual([r.bills, r.daily, r.due, r.total], [220, 2.5, 20, 222.5]);
+  assert.deepEqual(
+    r.groups.map((g) => [g.name, g.total]),
+    [["البيت", 222.5]],
+  );
+  assert.equal(yearTotals(month, 2.5).total, 247.5);
+});
+
+test("Arabic digits and several spends in one line", () => {
+  assert.equal(toWestern("٨٫٥"), "8.5");
+  assert.deepEqual(parseExpenseLine("قهوة 2.5 وبنزين 20"), [
+    { name: "قهوة", amount: 2.5 },
+    { name: "بنزين", amount: 20 },
+  ]);
+});
+
+test("a group is suggested from memory, then from the word", () => {
+  assert.equal(suggestGroup("قهوة", month, spends), "home");
+  assert.equal(suggestGroup("شاورما", month, spends), "new:أكل وشرب");
+  assert.equal(suggestGroup("خبز", month, spends), "home");
+  assert.equal(suggestGroup("هدية", month, spends), null);
+});
