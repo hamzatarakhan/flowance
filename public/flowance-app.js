@@ -3,6 +3,10 @@
    ════════════════════════════════════════ */
 const DEMO = /[?&]demo\b/.test(location.search);
 
+// Everyone starts empty (the owner's call, 2026-12-25): the databases got new names and the old ones are deleted.
+// Never reuse these four names.
+['flowance_v5', 'flowance_history_v2', 'flowance_v5_demo', 'flowance_history_v2_demo'].forEach(n => indexedDB.deleteDatabase(n));
+
 async function seedDemo() {
   let seed = 7; // fixed, so the demo looks the same every time
   const rnd = (a, b) => { seed = (seed * 48271) % 2147483647; return a + (seed % 1000) / 999 * (b - a); };
@@ -54,7 +58,7 @@ const DB = {
 
   open() {
     return new Promise((res, rej) => {
-      const req = indexedDB.open('flowance_v5' + (DEMO ? '_demo' : ''), 1);
+      const req = indexedDB.open('flowance_v6' + (DEMO ? '_demo' : ''), 1);
       req.onupgradeneeded = e => {
         const db = e.target.result;
         if (!db.objectStoreNames.contains('state')) {
@@ -95,7 +99,7 @@ const HISTORY_DB = {
 
   open() {
     return new Promise((res, rej) => {
-      const req = indexedDB.open('flowance_history_v2' + (DEMO ? '_demo' : ''), 1);
+      const req = indexedDB.open('flowance_history_v3' + (DEMO ? '_demo' : ''), 1);
       req.onupgradeneeded = e => {
         const db = e.target.result;
         if (!db.objectStoreNames.contains('history')) {
