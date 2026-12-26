@@ -1,10 +1,10 @@
 // Short sounds for what the user does, cut from the brand folder into public/sounds.
 // Web Audio, so an iPhone's silent switch mutes them like any app.
 
-export type Sound = "tap" | "tick" | "pop" | "bubble" | "air";
+export type Sound = "tap" | "tick" | "bubble" | "air" | "money";
 
 // the files peak at -6 dB; these are set by ear on a phone speaker, where quiet clicks vanish
-const VOLUME: Record<Sound, number> = { tap: 1, tick: 1.9, pop: 1, bubble: 1.4, air: 0.8 };
+const VOLUME: Record<Sound, number> = { tap: 1, tick: 1.9, bubble: 1.4, air: 0.8, money: 0.9 };
 
 export const soundOn = () => localStorage.getItem("fsound") !== "off";
 export const setSound = (on: boolean) => localStorage.setItem("fsound", on ? "on" : "off");
@@ -31,37 +31,6 @@ export async function play(name: Sound) {
   if (!soundOn()) return;
   last = performance.now();
   await emit(wake(), name, VOLUME[name]);
-}
-
-/**
- * A number rolling to its new value: a few soft clicks that slow as it settles, like a counting
- * wheel, rising when it goes up. A new roll drops what is left of the last, so a dragged slider
- * clicks along with the finger. Silent until a press has opened the audio.
- */
-let rolled = 0;
-let wheel: AudioBufferSourceNode[] = [];
-export async function countRoll(up: boolean) {
-  const audio = ctx;
-  if (!audio || audio.state !== "running" || !soundOn()) return;
-  if (performance.now() - rolled < 100) return; // several numbers roll together: one wheel
-  rolled = performance.now();
-  const buffer = await load(audio, "tick").catch(() => null);
-  if (!buffer) return;
-  wheel.forEach((s) => s.stop());
-  const soft = audio.createBiquadFilter();
-  soft.type = "lowpass";
-  soft.frequency.value = 2600;
-  soft.connect(audio.destination);
-  wheel = [0, 0.09, 0.2, 0.34, 0.53].map((at, i) => {
-    const source = audio.createBufferSource();
-    source.buffer = buffer;
-    source.playbackRate.value = up ? 0.9 + i * 0.05 : 1.1 - i * 0.05;
-    const gain = audio.createGain();
-    gain.gain.value = 1.3;
-    source.connect(gain).connect(soft);
-    source.start(audio.currentTime + at);
-    return source;
-  });
 }
 
 function load(audio: AudioContext, name: Sound) {
@@ -123,6 +92,24 @@ if (typeof document !== "undefined") {
       if (soundOn()) wake();
     },
     { capture: true, passive: true },
+  );
+  // the salary slider: money sounds when the finger lifts on a bigger number than it started on
+  let was = 0;
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (e.target instanceof HTMLInputElement && e.target.type === "range") was = +e.target.value;
+    },
+    true,
+  );
+  document.addEventListener(
+    "change",
+    (e) => {
+      const el = e.target;
+      if (el instanceof HTMLInputElement && el.type === "range" && +el.value > was)
+        void play("money");
+    },
+    true,
   );
   window.addEventListener("flowance:sound", (e) => void play((e as CustomEvent<Sound>).detail));
 }
