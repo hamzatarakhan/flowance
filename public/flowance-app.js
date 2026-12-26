@@ -816,7 +816,7 @@ async function toggleVoiceRecording() {
   // the phone's own recorder: it holds up take after take, where reading raw samples went silent on iPhone
   const recorder = new MediaRecorder(stream);
   recorder.ondataavailable = e => _voiceChunks.push(e.data);
-  recorder.start();
+  recorder.start(1000); // a piece a second, so the words can be written out while you talk
   _voiceRecorder = { state: 'recording', media: recorder, stop: stopVoiceRecording };
   // only so the orb can move with the voice: recording does not depend on it
   try {
@@ -859,6 +859,21 @@ function _encodeVoiceWav(chunks, inputRate) {
   return new Blob([buffer], { type: 'audio/wav' });
 }
 
+// a recording as the WAV the transcriber takes, and whether anyone spoke: it makes up a sentence for silence
+async function _voiceWav(chunks, type) {
+  let blob = new Blob(chunks, { type });
+  let heard = blob.size > 0;
+  const reader = new (window.AudioContext || window.webkitAudioContext)();
+  try {
+    const audio = await reader.decodeAudioData(await blob.arrayBuffer());
+    const samples = audio.getChannelData(0);
+    heard = samples.some(v => Math.abs(v) > 0.02);
+    blob = _encodeVoiceWav([samples], audio.sampleRate);
+  } catch (e) { /* a format this browser cannot read back is sent as it is */ }
+  reader.close();
+  return { blob, heard };
+}
+
 async function stopVoiceRecording() {
   if (!_voiceRecorder || _voiceRecorder.state !== 'recording') return;
   _voiceRecorder.state = 'inactive';
@@ -868,19 +883,9 @@ async function stopVoiceRecording() {
   _voiceStream?.getTracks().forEach(t => t.stop());
   _voiceAudioCtx?.close();
   _voiceAudioCtx = _voiceMeter = null;
-  // turned into the WAV the transcriber takes, and checked for silence: it makes up a sentence for a silent take
-  const recorded = new Blob(_voiceChunks, { type: recorder.mimeType });
+  const { blob, heard } = await _voiceWav(_voiceChunks, recorder.mimeType);
   _voiceChunks = [];
-  let heard = recorded.size > 0;
-  _voiceBlob = recorded;
-  const reader = new (window.AudioContext || window.webkitAudioContext)();
-  try {
-    const audio = await reader.decodeAudioData(await recorded.arrayBuffer());
-    const samples = audio.getChannelData(0);
-    heard = samples.some(v => Math.abs(v) > 0.02);
-    _voiceBlob = _encodeVoiceWav([samples], audio.sampleRate);
-  } catch (e) { /* a format this browser cannot read back is sent as it is */ }
-  reader.close();
+  _voiceBlob = blob;
   document.getElementById('scanVoiceBtn')?.classList.remove('recording');
   if (_voiceBlob.size < 16000 || !heard) {
     _voiceBlob = null;
@@ -2485,6 +2490,7 @@ function captureSummary() {
 
 let _capLevel = null;
 function _capStopLevel() {
+  clearInterval(_capWords);
   clearInterval(_capLevel);
   document.documentElement.style.removeProperty('--lvl');
 }
@@ -2547,6 +2553,27 @@ function _liveStart(onText, onFail) {
   _live = live;
 }
 
+// the words while you talk, without the phone's dictation: what was said so far is written out every few seconds
+// ponytail: the whole take is sent again each time, 8 times at most (the app allows 30 requests a minute)
+let _capWords = null;
+function _liveWords(onText) {
+  const take = _voiceRecorder;
+  let rounds = 0, busy = false;
+  _capWords = setInterval(async () => {
+    if (busy || rounds >= 8 || take.state !== 'recording' || !_voiceChunks.length) return;
+    busy = true;
+    try {
+      const { blob, heard } = await _voiceWav([..._voiceChunks], take.media.mimeType);
+      if (heard && take.state === 'recording') {
+        rounds++;
+        const text = (await transcribeVoice(blob)).trim();
+        if (text && take.state === 'recording') onText(text);
+      }
+    } catch (e) { /* the whole take is written out at the end anyway */ }
+    busy = false;
+  }, 2500);
+}
+
 async function captureRecordStart(onText, onFail) {
   if (_speech() && !_noLive) {
     try { _liveStart(onText, onFail); return true; } catch (e) { _noLive = true; }
@@ -2563,6 +2590,7 @@ async function captureRecordStart(onText, onFail) {
     for (const v of chunk) sum += v * v;
     document.documentElement.style.setProperty('--lvl', Math.min(1, Math.sqrt(sum / chunk.length) * 6).toFixed(2));
   }, 90);
+  _liveWords(onText);
   return true;
 }
 
