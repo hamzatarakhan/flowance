@@ -795,7 +795,7 @@ function updateScanBtn() {
 
 /* ── Voice recording ── */
 let _voiceBlob = null, _voiceRecorder = null, _voiceStream = null, _voiceTimerInt = null, _voiceStartTs = 0;
-let _voiceAudioCtx = null, _voiceSource = null, _voiceProcessor = null, _voicePcm = [];
+let _voiceAudioCtx = null, _voiceMeter = null, _voiceChunks = [];
 
 function _voiceFmtTime(ms) {
   const s = Math.floor(ms / 1000);
@@ -805,25 +805,25 @@ function _voiceFmtTime(ms) {
 async function toggleVoiceRecording() {
   if (_voiceRecorder && _voiceRecorder.state === 'recording') { await stopVoiceRecording(); return; }
   let stream;
-  const context = new (window.AudioContext || window.webkitAudioContext)();
-  context.resume().catch(() => {});
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   } catch (e) {
-    context.close();
     toast('لم يتم السماح بالوصول للمايكروفون', 'var(--c-danger)');
     return;
   }
   _voiceStream = stream;
-  _voicePcm = [];
-  _voiceAudioCtx = context;
-  await _voiceAudioCtx.resume();
-  _voiceSource = _voiceAudioCtx.createMediaStreamSource(stream);
-  _voiceProcessor = _voiceAudioCtx.createScriptProcessor(4096, 1, 1);
-  _voiceProcessor.onaudioprocess = e => _voicePcm.push(new Float32Array(e.inputBuffer.getChannelData(0)));
-  _voiceSource.connect(_voiceProcessor);
-  _voiceProcessor.connect(_voiceAudioCtx.destination);
-  _voiceRecorder = { state: 'recording', stop: stopVoiceRecording };
+  _voiceChunks = [];
+  // the phone's own recorder: it holds up take after take, where reading raw samples went silent on iPhone
+  const recorder = new MediaRecorder(stream);
+  recorder.ondataavailable = e => _voiceChunks.push(e.data);
+  recorder.start();
+  _voiceRecorder = { state: 'recording', media: recorder, stop: stopVoiceRecording };
+  // only so the orb can move with the voice: recording does not depend on it
+  try {
+    _voiceAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    _voiceMeter = _voiceAudioCtx.createAnalyser();
+    _voiceAudioCtx.createMediaStreamSource(stream).connect(_voiceMeter);
+  } catch (e) { _voiceMeter = null; }
   _voiceStartTs = Date.now();
   document.getElementById('scanVoiceBtn').classList.add('recording');
   document.getElementById('scanVoiceTimer').textContent = '00:00 — اضغط للإيقاف';
@@ -863,20 +863,29 @@ async function stopVoiceRecording() {
   if (!_voiceRecorder || _voiceRecorder.state !== 'recording') return;
   _voiceRecorder.state = 'inactive';
   clearInterval(_voiceTimerInt);
+  const recorder = _voiceRecorder.media;
+  await new Promise(done => { recorder.onstop = done; recorder.stop(); });
   _voiceStream?.getTracks().forEach(t => t.stop());
-  _voiceProcessor?.disconnect();
-  _voiceSource?.disconnect();
-  const sampleRate = _voiceAudioCtx?.sampleRate || 48000;
-  // a silent take must not be sent: the transcriber makes up a sentence for it
-  const heard = _voicePcm.some(chunk => chunk.some(v => Math.abs(v) > 0.02));
-  _voiceBlob = _encodeVoiceWav(_voicePcm, sampleRate);
-  await _voiceAudioCtx?.close();
-  _voiceAudioCtx = _voiceSource = _voiceProcessor = null;
-  _voicePcm = [];
+  _voiceAudioCtx?.close();
+  _voiceAudioCtx = _voiceMeter = null;
+  // turned into the WAV the transcriber takes, and checked for silence: it makes up a sentence for a silent take
+  const recorded = new Blob(_voiceChunks, { type: recorder.mimeType });
+  _voiceChunks = [];
+  let heard = recorded.size > 0;
+  _voiceBlob = recorded;
+  const reader = new (window.AudioContext || window.webkitAudioContext)();
+  try {
+    const audio = await reader.decodeAudioData(await recorded.arrayBuffer());
+    const samples = audio.getChannelData(0);
+    heard = samples.some(v => Math.abs(v) > 0.02);
+    _voiceBlob = _encodeVoiceWav([samples], audio.sampleRate);
+  } catch (e) { /* a format this browser cannot read back is sent as it is */ }
+  reader.close();
   document.getElementById('scanVoiceBtn')?.classList.remove('recording');
   if (_voiceBlob.size < 16000 || !heard) {
     _voiceBlob = null;
-    toast('ما سمعت إشي، حاول مرة أخرى', 'var(--c-danger)');
+    // the opening screen says it itself; a second notice would sit on top of its field
+    if (document.getElementById('scanOverlay').style.display === 'flex') toast('ما سمعت إشي، حاول مرة أخرى', 'var(--c-danger)');
     updateScanBtn();
     return;
   }
@@ -892,12 +901,11 @@ function clearVoiceRecording(reRecord) {
   if (audio && audio.src) { URL.revokeObjectURL(audio.src); audio.src = ''; }
   hideVoiceTranscript();
   _voiceBlob = null;
+  if (_voiceRecorder?.state === 'recording') { _voiceRecorder.state = 'inactive'; _voiceRecorder.media.stop(); }
   _voiceStream?.getTracks().forEach(t => t.stop());
-  _voiceProcessor?.disconnect();
-  _voiceSource?.disconnect();
   if (_voiceAudioCtx && _voiceAudioCtx.state !== 'closed') _voiceAudioCtx.close();
-  _voiceAudioCtx = _voiceSource = _voiceProcessor = null;
-  _voicePcm = [];
+  _voiceAudioCtx = _voiceMeter = null;
+  _voiceChunks = [];
   document.getElementById('scanVoicePreview').style.display = 'none';
   document.getElementById('scanVoiceIdle').style.display = '';
   document.getElementById('scanVoiceBtn')?.classList.remove('recording');
@@ -2481,12 +2489,11 @@ function _capStopLevel() {
   document.documentElement.style.removeProperty('--lvl');
 }
 
-/* the phone's own dictation shows the words while you talk; without it we record and transcribe */
-const _speech = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+/* the browser's own dictation shows the words while you talk; without it we record and transcribe.
+   Not on iPhone: there it hears one take and leaves the microphone silent for every take after */
+const _isIPhone = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const _speech = () => _isIPhone() ? null : window.SpeechRecognition || window.webkitSpeechRecognition;
 let _live = null, _noLive = false;
-// on iPhone the dictation hears one take and then nothing until the app is reopened:
-// so it gets the first take, and every take after it is recorded and sent to be written out
-const _oneLiveOnly = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 // ponytail: some phones repeat everything said so far in each new result: keep the longer one, don't add them up
 function _joinHeard(parts) {
@@ -2549,8 +2556,9 @@ async function captureRecordStart(onText, onFail) {
   if (_voiceRecorder?.state !== 'recording') return false;
   // the orb swells with the voice
   _capLevel = setInterval(() => {
-    const chunk = _voicePcm[_voicePcm.length - 1];
-    if (!chunk) return;
+    if (!_voiceMeter) return;
+    const chunk = new Float32Array(_voiceMeter.fftSize);
+    _voiceMeter.getFloatTimeDomainData(chunk);
     let sum = 0;
     for (const v of chunk) sum += v * v;
     document.documentElement.style.setProperty('--lvl', Math.min(1, Math.sqrt(sum / chunk.length) * 6).toFixed(2));
@@ -2560,7 +2568,7 @@ async function captureRecordStart(onText, onFail) {
 
 function captureRecordCancel() {
   _capStopLevel();
-  if (_live) { _live.stopped = true; _live.r.abort(); _live = null; if (_oneLiveOnly()) _noLive = true; }
+  if (_live) { _live.stopped = true; _live.r.abort(); _live = null; }
   clearVoiceRecording();
 }
 
@@ -2571,7 +2579,6 @@ async function _capTranscript(onText) {
     if (!live.ended) await new Promise(done => { live.resolve = done; live.r.stop(); setTimeout(done, 800); });
     live.r.onresult = null;
     live.r.abort(); // let go of the microphone, even if it never said it ended
-    if (_oneLiveOnly()) _noLive = true;
     if (!live.text()) { _noLive = true; throw new Error('ما وصلني كلام. اكبس الكرة واحكي كمان مرة'); }
     return live.text();
   }

@@ -252,7 +252,10 @@ export function Capture() {
         </div>
         {heard && <p className="capture-heard">{heard}</p>}
         <p aria-live="polite">
-          {mic === "idle" && draft === null && !saved.length && "اكبس واحكي: «قهوة دينارين»"}
+          {mic === "idle" &&
+            draft === null &&
+            !error &&
+            (saved.length ? "اكبس الكرة إذا بدك تضيف كمان" : "اكبس واحكي: «قهوة دينارين»")}
           {mic === "listening" && "بسمعك… اكبس لما تخلص"}
           {mic === "thinking" && "عم بفهم عليك…"}
         </p>
