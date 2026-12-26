@@ -651,6 +651,7 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .set-seg { display: flex; gap: 2px; padding: 3px; border-radius: 99px; background: color-mix(in srgb, var(--t-hi) 6%, transparent); }
 .set-seg button { flex: 1; height: 40px; border: 0; border-radius: 99px; background: transparent; font-size: 14px; font-weight: 600; }
 .set-seg button[aria-pressed="true"] { background: var(--seg-on); }
+.set-seg + .set-seg { margin-top: -2px; } /* one group with the one above */
 
 /* ── home: record, then the salary by sections ── */
 .record { display: flex; flex: none; flex-direction: column; gap: 2px; margin-top: 8px; }

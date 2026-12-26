@@ -46,7 +46,8 @@ export function Settings() {
   const [open, setOpen] = useState(false);
   const [erasing, setErasing] = useState(false);
   const [account, setAccount] = useState(false);
-  const [theme, setTheme] = useState("dark");
+  const [theme, setTheme] = useState("auto");
+  const [look, setLook] = useState("glass");
   const profile = useProfile();
   const state = useMonth();
 
@@ -59,7 +60,8 @@ export function Settings() {
     };
     const show = () => {
       window.dispatchEvent(new Event("flowance:report-close"));
-      setTheme(document.documentElement.dataset["theme"] ?? "dark");
+      setTheme(localStorage.getItem("ftheme_ar") ?? "auto");
+      setLook(document.documentElement.dataset["look"] ?? "glass");
       setOpen(true);
       tab(true);
       document
@@ -83,8 +85,14 @@ export function Settings() {
   if (!open) return null;
 
   const pickTheme = (next: string) => {
-    if (next !== theme) w().toggleTheme();
+    w().setTheme(next);
     setTheme(next);
+  };
+
+  const pickLook = (next: string) => {
+    document.documentElement.dataset["look"] = next;
+    localStorage.setItem("flook", next);
+    setLook(next);
   };
 
   const sample = isDemo();
@@ -177,12 +185,29 @@ export function Settings() {
           {[
             ["light", "فاتح"],
             ["dark", "غامق"],
+            ["auto", "حسب الجهاز"],
           ].map(([key, label]) => (
             <button
               type="button"
               key={key}
               aria-pressed={theme === key}
               onClick={() => pickTheme(key!)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="set-seg" role="group" aria-label="الشكل">
+          {[
+            ["glass", "زجاجي"],
+            ["plain", "عادي"],
+          ].map(([key, label]) => (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={look === key}
+              onClick={() => pickLook(key!)}
             >
               {label}
             </button>

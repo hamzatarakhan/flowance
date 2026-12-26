@@ -126,3 +126,15 @@ body, .report, .settings, .welcome, .capture, .history-view, .search-overlay {
 @keyframes m-sheet { from { transform: translateY(100%); } }
 @keyframes m-fade { from { opacity: 0; } }
 @keyframes m-glint { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
+
+/* ── the plain look, chosen in settings: the same screens on solid surfaces, nothing lit or blurred ── */
+html[data-look="plain"] { --glass: var(--bg-card); --glass-edge: var(--border); --glass-shadow: none; }
+html[data-look="plain"], html[data-look="plain"] .night { --rim: var(--border); --sheen: linear-gradient(transparent, transparent); --gloss: linear-gradient(transparent, transparent); }
+html[data-look="plain"] *, html[data-look="plain"] *::before, html[data-look="plain"] *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html[data-look="plain"] :is(body, .report, .settings, .history-view, .search-overlay) { background: linear-gradient(180deg, var(--top) 0, var(--bg) 320px) var(--top); }
+html[data-look="plain"] :is(.quick-actions button, .report-total, .report-chart, .report ul li, .set-group, .chart-card, .wl-video, .wl-account, .wl-ways li, .capture-saved li, .capture-line, .capture-due button, .report-links button, .report-month button) { background-color: var(--bg-card); }
+html[data-look="plain"] .sec-tabs.stuck { background: var(--top); }
+html[data-look="plain"] .in-sky { background: none; }
+html[data-look="plain"] .night { --pane: #11141f; --go: #2f66d6; }
+html[data-look="plain"][data-theme="light"] .night { --pane: #fff; }
+html[data-look="plain"] .night :is(.capture-skip.done, .wl-primary, .capture-line button, .capture-draft button:first-child) { background: #2f66d6; }
