@@ -13,6 +13,7 @@ import {
   monthBreakdown,
   parseExpenseLine,
   sectionSummary,
+  sectionOf,
   paceOf,
   suggestGroup,
   toWestern,
@@ -163,4 +164,18 @@ test("periodRange covers the day, week, month and year around a date", () => {
   assert.deepEqual(periodRange("week", "2027-01-01"), ["2026-12-27", "2027-01-02"]);
   assert.deepEqual(periodRange("month", "2026-02-10"), ["2026-02-01", "2026-02-28"]);
   assert.deepEqual(periodRange("year", "2026-02-10"), ["2026-01-01", "2026-12-31"]);
+});
+
+test("a section takes its own percentage, and a group with no section stays in none", () => {
+  const groups = [
+    { id: "j", name: "جمعية" },
+    { id: "h", name: "البيت" },
+  ];
+  const month = { budget: 1000, cats_order: groups, cats: {} };
+  const mine = [{ id: "save", name: "ادخار", limit: null, share: 10, save: true }];
+  assert.equal(sectionSummary({ ...month, sections: mine }, [], "2026-12")[0]!.amount, 100);
+  // saving asked for at a percentage is held back even before a group is made for it
+  assert.equal(leftThisMonth({ ...month, cats_order: [], sections: mine }, [], "2026-12"), 900);
+  assert.equal(sectionOf(groups[1]!, mine), "");
+  assert.equal(sectionOf(groups[0]!, []), "");
 });

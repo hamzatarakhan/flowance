@@ -1,6 +1,6 @@
 // What Flowance keeps, and the rules for loading, carrying over and backing it up.
 // No DOM and no browser APIs: a React Native app supplies its own Store and reuses the rest.
-import type { Bill, Month, Spend } from "./ledger.ts";
+import { DEFAULT_SECTIONS, type Bill, type Month, type Spend } from "./ledger.ts";
 
 export type Saved = Month & { daily?: Spend[]; month_key?: string; onboarded?: boolean };
 export type Snapshot = Saved & { key: string };
@@ -27,6 +27,7 @@ export const emptyState = (monthKey: string): Saved => ({
   cats: { misc: [] },
   labels: {},
   daily: [],
+  sections: [], // none until the user adds them
 });
 
 /** Data saved by any older version, with everything the app expects filled in. */
@@ -40,6 +41,8 @@ export function normalize(saved: Saved, thisMonth: string): Saved {
   state.cats["misc"] ||= [];
   if (!Array.isArray(state.daily)) state.daily = [];
   state.month_key ||= thisMonth;
+  // saved before sections could be removed: whoever has groups keeps the three they were seeing
+  state.sections ??= state.cats_order.length ? DEFAULT_SECTIONS.map((s) => ({ ...s })) : [];
   for (const bills of Object.values(state.cats)) for (const bill of bills) bill.paid ??= false;
   return state;
 }
@@ -170,6 +173,7 @@ function cleanMonth(value: unknown): Saved {
         id: id(s["id"]),
         name: text(s["name"]),
         limit: s["limit"] === null || s["limit"] === undefined ? null : num(s["limit"]),
+        ...(s["share"] === undefined ? {} : { share: num(s["share"]) }),
         ...(s["save"] ? { save: true } : {}),
       };
     });

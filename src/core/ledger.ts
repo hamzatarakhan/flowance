@@ -10,7 +10,14 @@ export type Bill = {
 };
 export type Group = { id: string; name: string; colorIdx?: number; section?: string };
 /** A part of the salary. `limit` null means "its share of the salary"; `save` money is kept aside. */
-export type Section = { id: string; name: string; limit: number | null; save?: boolean };
+/** `limit` is a fixed monthly amount; without it the section takes `share` percent of the salary. */
+export type Section = {
+  id: string;
+  name: string;
+  limit: number | null;
+  share?: number | undefined;
+  save?: boolean;
+};
 export type Spend = { id: string; name: string; amount: number; date: string; group?: string };
 export type Month = {
   budget?: number;
@@ -69,14 +76,21 @@ export const DEFAULT_SECTIONS: Section[] = [
 ];
 const SHARES: Record<string, number> = { needs: 0.5, wants: 0.3, save: 0.2 };
 
+/** The usual percentage of the salary for one of the three; 0 for a section the user made up. */
+export const shareOf = (id: string) => (SHARES[id] ?? 0) * 100;
+
 export const sectionsOf = (month: Month) => month.sections ?? DEFAULT_SECTIONS;
 
-/** The section a group sits in: the one it was put in, else what its name says. */
+/** The section a group sits in: the one it was put in, else what its name says. "" if there is none. */
 export function sectionOf(group: Group, sections: Section[], name = group.name) {
-  if (sections.some((s) => s.id === group.section)) return group.section!;
-  if (/ادخار|توفير|جمعي|استثمار/.test(name)) return "save";
-  if (/ترفيه|مطعم|مطاعم|قهو|تسوق|سينما|سفر|رحل/.test(name)) return "wants";
-  return "needs";
+  const has = (id?: string) => sections.some((s) => s.id === id);
+  if (has(group.section)) return group.section!;
+  const guess = /ادخار|توفير|جمعي|استثمار/.test(name)
+    ? "save"
+    : /ترفيه|مطعم|مطاعم|قهو|تسوق|سينما|سفر|رحل/.test(name)
+      ? "wants"
+      : "needs";
+  return has(guess) ? guess : has("needs") ? "needs" : "";
 }
 
 /** Each section's amount for the month, and what its groups take of it: every bill, plus the spends. */
@@ -92,7 +106,7 @@ export function sectionSummary(month: Month, spends: Spend[], key: string) {
       (a, g) => a + sum(month.cats?.[g.id]) + sum(mine.filter((s) => s.group === g.id)),
       0,
     );
-    const amount = section.limit ?? budget * (SHARES[section.id] ?? 0);
+    const amount = section.limit ?? (budget * (section.share ?? shareOf(section.id))) / 100;
     // what is set aside but not paid yet: part of `used`, not yet spent
     const owed = groups.reduce((a, g) => a + sum(month.cats?.[g.id]?.filter((b) => !b.paid)), 0);
     return { ...section, groupIds: groups.map((g) => g.id), used, owed, amount };
@@ -106,7 +120,10 @@ export function sectionSummary(month: Month, spends: Spend[], key: string) {
 export function savingsToKeep(month: Month, spends: Spend[], key: string) {
   const wanted = sectionSummary(month, spends, key).reduce(
     (a, s) =>
-      a + (s.save && (s.limit !== null || s.groupIds.length) ? Math.max(0, s.amount - s.used) : 0),
+      a +
+      (s.save && (s.limit !== null || s.share !== undefined || s.groupIds.length)
+        ? Math.max(0, s.amount - s.used)
+        : 0),
     0,
   );
   const free = (Number(month.budget) || 0) - billTotals(month).total - spentIn(spends, key);

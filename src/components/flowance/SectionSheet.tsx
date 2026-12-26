@@ -2,15 +2,16 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { DEFAULT_SECTIONS, sectionsOf, toWestern, type Section } from "@/core/ledger";
+import { DEFAULT_SECTIONS, sectionsOf, shareOf, toWestern, type Section } from "@/core/ledger";
 import { useMonth } from "@/lib/month-store";
 
-/** Add a section, or change one's name and amount. The defaults stay; added ones can be removed. */
+/** Add a section, change its name and its share or amount, or remove it. */
 export function SectionSheet() {
   const state = useMonth();
   const [id, setId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
+  const [byShare, setByShare] = useState(true); // a percentage of the salary, else a fixed sum
 
   const sections = state ? sectionsOf(state) : DEFAULT_SECTIONS;
 
@@ -21,7 +22,10 @@ export function SectionSheet() {
       const current = section ?? sections.find((s) => s.id === next);
       setId(next);
       setName(current?.name ?? "");
-      setAmount(current?.limit === null || current === undefined ? "" : String(current.limit));
+      const fixed = current?.limit ?? null;
+      const share = current?.share ?? (shareOf(next) || undefined);
+      setByShare(fixed === null);
+      setAmount(String(fixed ?? share ?? ""));
     };
     window.addEventListener("flowance:section", open);
     return () => window.removeEventListener("flowance:section", open);
@@ -30,8 +34,10 @@ export function SectionSheet() {
   if (id === null) return null;
   const isNew = id === "";
   const builtIn = DEFAULT_SECTIONS.some((s) => s.id === id);
+  const missing = DEFAULT_SECTIONS.filter((d) => !sections.some((s) => s.id === d.id));
   const value = Number(toWestern(amount));
-  const ready = !!name.trim() && (amount.trim() ? value >= 0 : !isNew);
+  const ready =
+    !!name.trim() && (amount.trim() ? value >= 0 && (!byShare || value <= 100) : !isNew);
   const close = () => setId(null);
   const save = (list: Section[]) => {
     (window as any).setSections(list);
@@ -41,7 +47,12 @@ export function SectionSheet() {
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!ready) return;
-    const changed = { name: name.trim().slice(0, 30), limit: amount.trim() ? value : null };
+    const typed = amount.trim() ? value : undefined;
+    const changed = {
+      name: name.trim().slice(0, 30),
+      limit: byShare ? null : (typed ?? null),
+      share: byShare ? typed : undefined,
+    };
     save(
       isNew
         ? [...sections, { id: "s" + Date.now().toString(36), ...changed }]
@@ -53,6 +64,19 @@ export function SectionSheet() {
     <div className="confirm-overlay" onClick={(e) => e.target === e.currentTarget && close()}>
       <form className="confirm-sheet add-sheet" onSubmit={submit}>
         <p className="confirm-msg">{isNew ? "قسم جديد" : "تعديل القسم"}</p>
+        {isNew && missing.length > 0 && (
+          <div className="add-chips">
+            {missing.map((d) => (
+              <button
+                type="button"
+                key={d.id}
+                onClick={() => save([...sections, { ...d, share: shareOf(d.id) }])}
+              >
+                {d.name} {shareOf(d.id)}%
+              </button>
+            ))}
+          </div>
+        )}
         <input
           className="add-name"
           value={name}
@@ -60,21 +84,45 @@ export function SectionSheet() {
           placeholder="اسم القسم، مثلاً: تعليم"
           aria-label="اسم القسم"
         />
+        <div className="set-seg" role="group" aria-label="كيف بتحدده">
+          {[
+            [true, "نسبة من الراتب"],
+            [false, "مبلغ ثابت"],
+          ].map(([share, label]) => (
+            <button
+              type="button"
+              key={String(label)}
+              aria-pressed={byShare === share}
+              onClick={() => {
+                setByShare(share as boolean);
+                setAmount("");
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <input
           className="add-name"
           inputMode="decimal"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
-          placeholder={builtIn ? "فاضي = نسبته من الراتب" : "كم بالشهر؟"}
-          aria-label="المبلغ بالشهر"
+          placeholder={
+            byShare
+              ? builtIn
+                ? `فاضي = ${shareOf(id)}%`
+                : "كم بالمية من راتبك؟"
+              : "كم دينار بالشهر؟"
+          }
+          aria-label={byShare ? "النسبة من الراتب" : "المبلغ بالشهر"}
         />
-        {!isNew && !builtIn && (
+        {!isNew && (
           <button
             type="button"
             className="confirm-no"
             onClick={() => save(sections.filter((s) => s.id !== id))}
           >
-            احذف القسم (مجموعاته بترجع للأساسيات)
+            احذف القسم (مجموعاته ومصاريفك بتضل)
           </button>
         )}
         <button type="submit" className="scan-apply-btn" disabled={!ready}>

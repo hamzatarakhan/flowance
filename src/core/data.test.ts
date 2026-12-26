@@ -98,3 +98,14 @@ test("a file that is not ours is refused, and markup in names is defused", () =>
   const badId = makeBackup({ cats_order: [{ id: "a');alert(1)//", name: "x" }] }, [], new Date());
   assert.throws(() => readBackup(JSON.stringify(badId)));
 });
+
+test("sections start empty; data with groups from before keeps the three it was showing", () => {
+  assert.deepEqual(emptyState("2026-12").sections, []);
+  const old = { cats_order: [{ id: "h", name: "البيت" }], cats: {} };
+  assert.deepEqual(
+    normalize(old, "2026-12").sections?.map((s) => s.id),
+    ["needs", "wants", "save"],
+  );
+  assert.deepEqual(normalize({ cats: {} }, "2026-12").sections, []);
+  assert.deepEqual(normalize({ ...old, sections: [] }, "2026-12").sections, []);
+});
