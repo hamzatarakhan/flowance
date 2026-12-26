@@ -93,7 +93,9 @@ export function sectionSummary(month: Month, spends: Spend[], key: string) {
       0,
     );
     const amount = section.limit ?? budget * (SHARES[section.id] ?? 0);
-    return { ...section, groupIds: groups.map((g) => g.id), used, amount };
+    // what is set aside but not paid yet: part of `used`, not yet spent
+    const owed = groups.reduce((a, g) => a + sum(month.cats?.[g.id]?.filter((b) => !b.paid)), 0);
+    return { ...section, groupIds: groups.map((g) => g.id), used, owed, amount };
   });
 }
 

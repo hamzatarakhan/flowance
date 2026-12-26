@@ -111,13 +111,18 @@ test("sections take their share, hold bills and spends, and keep saving aside", 
   };
   const spends = [{ id: "s", name: "قهوة", amount: 2, date: "2026-12-26", group: "f" }];
   assert.deepEqual(
-    sectionSummary(home, spends, "2026-12").map((s) => [s.id, s.amount, s.used]),
+    sectionSummary(home, spends, "2026-12").map((s) => [s.id, s.amount, s.used, s.owed]),
     [
-      ["needs", 400, 220],
-      ["wants", 240, 2],
-      ["save", 160, 100],
+      ["needs", 400, 220, 0],
+      ["wants", 240, 2, 0],
+      ["save", 160, 100, 100],
     ],
   );
+  // ticking a bill moves it from owed to spent, and what is left stays the same
+  const ticked = { ...home, cats: { h: home.cats.h, j: [{ ...home.cats.j[0]!, paid: true }] } };
+  const save = sectionSummary(ticked, spends, "2026-12")[2]!;
+  assert.deepEqual([save.used, save.owed], [100, 0]);
+  assert.equal(leftThisMonth(ticked, spends, "2026-12"), leftThisMonth(home, spends, "2026-12"));
   // 800 - 320 bills - 2 spent - 60 still to save
   assert.equal(leftThisMonth(home, spends, "2026-12"), 418);
   // nothing is held back until saving is asked for, and unmet saving never reads as overspending

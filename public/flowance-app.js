@@ -282,6 +282,7 @@ function recalc() {
 }
 function _recalcNow() {
   window.FlowanceUI.publish(S); // the home screen is React and redraws from the state
+  renderListView(); // the sections and groups carry their own totals
 }
 
 /* the last three things you paid for, on the home screen */
@@ -581,7 +582,6 @@ function lvTogglePaid(itemId, catId) {
   item.paid = !item.paid;
   DB.save(S);
   document.getElementById('lv-item-' + itemId)?.classList.toggle('paid', item.paid);
-  renderListView(); // keeps the group's "paid x of y" line current
   recalc();
 }
 

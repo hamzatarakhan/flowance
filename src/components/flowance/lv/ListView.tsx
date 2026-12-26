@@ -4,7 +4,13 @@ import { LvCategory, type LvCatData } from "./LvCategory";
 import { SpendRows, type SpendRow } from "./SpendRows";
 import { money } from "@/core/ledger";
 
-export type SectionData = { id: string; name: string; amount: number; used: number };
+export type SectionData = {
+  id: string;
+  name: string;
+  amount: number;
+  used: number;
+  owed: number;
+};
 export type ListData = {
   sections: SectionData[];
   cats: LvCatData[];
@@ -66,6 +72,8 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
       <div ref={bar} className="sec-tabs" role="tablist" aria-label="أقسام الراتب">
         {sections.map((s) => {
           const over = budget > 0 && s.used > s.amount;
+          const share = (n: number) =>
+            budget > 0 ? Math.min(100, (n / (s.amount || 1)) * 100) : 0;
           return (
             <button
               key={s.id}
@@ -84,12 +92,10 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
                     ? `زدت ${whole(s.used - s.amount)}`
                     : `باقي ${whole(s.amount - s.used)}`}
               </span>
+              {/* solid: paid and spent; faint: still owed */}
               <em>
-                <i
-                  style={{
-                    width: `${budget > 0 ? Math.min(100, (s.used / (s.amount || 1)) * 100) : 0}%`,
-                  }}
-                />
+                <i className="owed" style={{ width: `${share(s.used)}%` }} />
+                <i style={{ width: `${share(s.used - s.owed)}%` }} />
               </em>
             </button>
           );
@@ -112,7 +118,9 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
               <span className={over ? "over" : ""}>
                 {budget <= 0
                   ? "عدّل القسم"
-                  : `صرفت ${whole(section.used)} من ${whole(section.amount)}`}
+                  : `صرفت ${whole(section.used - section.owed)} من ${whole(section.amount)}${
+                      section.owed > 0 ? ` · لسا عليك ${whole(section.owed)}` : ""
+                    }`}
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
