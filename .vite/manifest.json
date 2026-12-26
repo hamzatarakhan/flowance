@@ -3,11 +3,18 @@
     "file": "assets/styles-DHaMQ2Lv.css",
     "src": "/home/runner/work/flowance/flowance/src/styles.css"
   },
+  "_rolldown-runtime-BLXQ4ufn.js": {
+    "file": "assets/rolldown-runtime-BLXQ4ufn.js",
+    "name": "rolldown-runtime"
+  },
   "node_modules/@tanstack/react-start/dist/plugin/default-entry/client.tsx": {
-    "file": "assets/index-CGS3yk18.js",
+    "file": "assets/index-DJ80S56c.js",
     "name": "index",
     "src": "node_modules/@tanstack/react-start/dist/plugin/default-entry/client.tsx",
     "isEntry": true,
+    "imports": [
+      "_rolldown-runtime-BLXQ4ufn.js"
+    ],
     "dynamicImports": [
       "src/routes/index.tsx?tsr-split=component"
     ],
@@ -19,11 +26,12 @@
     ]
   },
   "src/routes/index.tsx?tsr-split=component": {
-    "file": "assets/routes-5Nhf-IX4.js",
+    "file": "assets/routes-BCkTidJe.js",
     "name": "routes",
     "src": "src/routes/index.tsx?tsr-split=component",
     "isDynamicEntry": true,
     "imports": [
+      "_rolldown-runtime-BLXQ4ufn.js",
       "node_modules/@tanstack/react-start/dist/plugin/default-entry/client.tsx"
     ]
   }
