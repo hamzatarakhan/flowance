@@ -111,6 +111,13 @@ function RootShell({ children }: { children: ReactNode }) {
               "document.documentElement.dataset.theme=localStorage.getItem('ftheme_ar')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')",
           }}
         />
+        {/* a splash that never leaves gets a way out, and says what it was waiting for */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "var fe='';addEventListener('error',function(e){fe=e.message||fe});addEventListener('unhandledrejection',function(e){fe=String(e.reason&&e.reason.message||e.reason)});setTimeout(function(){if(!document.getElementById('loadScreen'))return;var d=document.createElement('div');d.style.cssText='position:fixed;left:20px;right:20px;bottom:48px;z-index:10001;text-align:center;font:500 14px system-ui;color:#8a94a8';d.innerHTML='<p>التطبيق معلّق. بياناتك محفوظة، لا تحذف الأيقونة.</p><button style=\"height:46px;padding:0 28px;border:0;border-radius:99px;background:#3f6fd8;color:#fff;font:700 15px system-ui\">أعد المحاولة</button><p dir=\"ltr\"></p>';d.querySelector('button').onclick=function(){location.reload()};d.lastChild.textContent=(typeof boot==='function'?'data':'files')+' '+fe;document.body.appendChild(d)},12000)",
+          }}
+        />
         {/* local preview only: a wide window shows the app inside a phone, at real phone width */}
         <script
           dangerouslySetInnerHTML={{
