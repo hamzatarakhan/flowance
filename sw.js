@@ -5,6 +5,7 @@ self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).pathname.startsWith("/api/")) return;
+  if (req.headers.has("range")) return; // video plays in pieces, which the cache cannot keep
   e.respondWith(
     fetch(req)
       .then((res) => {

@@ -4,7 +4,7 @@
     "src": "/home/runner/work/flowance/flowance/src/styles.css"
   },
   "node_modules/@tanstack/react-start/dist/plugin/default-entry/client.tsx": {
-    "file": "assets/index-DVXD_0j8.js",
+    "file": "assets/index-B4CEXTVj.js",
     "name": "index",
     "src": "node_modules/@tanstack/react-start/dist/plugin/default-entry/client.tsx",
     "isEntry": true,
@@ -12,14 +12,14 @@
       "src/routes/index.tsx?tsr-split=component"
     ],
     "css": [
-      "assets/index-CRqT6V3w.css"
+      "assets/index-BK3qzjYH.css"
     ],
     "assets": [
       "assets/styles-Ygeo92QS.css"
     ]
   },
   "src/routes/index.tsx?tsr-split=component": {
-    "file": "assets/routes-CAawLHBJ.js",
+    "file": "assets/routes-DOlkLZFa.js",
     "name": "routes",
     "src": "src/routes/index.tsx?tsr-split=component",
     "isDynamicEntry": true,
