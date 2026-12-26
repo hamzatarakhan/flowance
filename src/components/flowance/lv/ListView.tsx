@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LvCategory, type LvCatData } from "./LvCategory";
 import { SpendRows, type SpendRow } from "./SpendRows";
 import { money } from "@/core/ledger";
@@ -44,9 +44,26 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
     return () => window.removeEventListener("flowance:show-group", show);
   }, [cats]);
 
+  // the tabs get a backing only once they pin under the status bar
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = bar.current;
+    const box = el?.closest(".scroll-body");
+    if (!el || !box) return;
+    const check = () =>
+      el.classList.toggle(
+        "stuck",
+        box.scrollTop > 0 &&
+          el.getBoundingClientRect().top <= parseFloat(getComputedStyle(el).top) + 1,
+      );
+    box.addEventListener("scroll", check, { passive: true });
+    check();
+    return () => box.removeEventListener("scroll", check);
+  }, []);
+
   return (
     <>
-      <div className="sec-tabs" role="tablist" aria-label="أقسام الراتب">
+      <div ref={bar} className="sec-tabs" role="tablist" aria-label="أقسام الراتب">
         {sections.map((s) => {
           const over = budget > 0 && s.used > s.amount;
           return (

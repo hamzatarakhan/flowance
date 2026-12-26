@@ -99,6 +99,13 @@ export function Capture() {
           <button type="button" className="capture-skip" onClick={() => setNoSalary(true)}>
             بعدين
           </button>
+          <button
+            type="button"
+            className="capture-skip"
+            onClick={() => window.dispatchEvent(new Event("flowance:video"))}
+          >
+            ▶ شوف كيف بتستخدمه
+          </button>
         </form>
       </div>
     );

@@ -125,11 +125,6 @@ export function Settings() {
             <h2>حسابك (معاينة)</h2>
             <div className="set-group">
               <Row
-                label="كيف بيشتغل التطبيق"
-                value="فيديو"
-                onClick={() => window.dispatchEvent(new Event("flowance:video"))}
-              />
-              <Row
                 label="تسجيل خروج"
                 value="حساب Google"
                 onClick={() => {
@@ -193,6 +188,10 @@ export function Settings() {
 
         <h2>مساعدة</h2>
         <div className="set-group">
+          <Row
+            label="فيديو: كيف بتستخدمه"
+            onClick={() => window.dispatchEvent(new Event("flowance:video"))}
+          />
           <Row
             label="كيف أستخدمه؟"
             onClick={() => {

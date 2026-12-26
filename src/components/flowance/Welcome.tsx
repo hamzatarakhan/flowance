@@ -39,10 +39,16 @@ export function Welcome() {
   const sheet = video && (
     <div className="video-shade" onClick={() => setVideo(false)}>
       <div className="video-sheet" role="dialog" aria-label="كيف بيشتغل التطبيق">
-        <div className="video-slot">
-          <span className="video-play" />
-          <p>الفيديو عم يتجهّز</p>
-        </div>
+        <video
+          className="video-slot"
+          src={`${import.meta.env.BASE_URL}how.mp4`}
+          poster={`${import.meta.env.BASE_URL}how.jpg`}
+          controls
+          autoPlay
+          muted
+          playsInline
+          onClick={(e) => e.stopPropagation()} // the shade behind closes on a tap
+        />
         <button type="button" className="wl-ghost">
           سكّر
         </button>

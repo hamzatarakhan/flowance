@@ -82,17 +82,20 @@ export function Report() {
         >
           <ChevronRight />
         </button>
-        <select
-          aria-label="اختار الشهر"
-          value={months[at]}
-          onChange={(e) => setAt(months.indexOf(e.target.value))}
-        >
-          {months.map((key) => (
-            <option key={key} value={key}>
-              {monthLabel(key)}
-            </option>
-          ))}
-        </select>
+        <label className="period-name">
+          <b>{monthLabel(months[at]!)} ▾</b>
+          <select
+            aria-label="اختار الشهر"
+            value={months[at]}
+            onChange={(e) => setAt(months.indexOf(e.target.value))}
+          >
+            {months.map((key) => (
+              <option key={key} value={key}>
+                {monthLabel(key)}
+              </option>
+            ))}
+          </select>
+        </label>
         <button
           type="button"
           aria-label="الشهر اللي بعد"
