@@ -29,6 +29,15 @@ body, .report, .settings, .welcome, .capture, .history-view, .search-overlay {
 }
 .quick-actions svg { background-image: var(--gloss); border: 1px solid var(--rim); }
 
+/* quiet buttons, as iOS draws them: a clear tinted pane that blurs what is behind, with a hair of
+   light along the top edge and no sheen */
+.capture-skip:not(.done), .wl-ghost, .sec-add .sec-add-new {
+  background: color-mix(in srgb, var(--brand) 10%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--brand) 13%, transparent) !important;
+  border-top-color: color-mix(in srgb, var(--brand) 30%, var(--rim)) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+}
+
 /* the pinned sections become a pane of glass over the list */
 .sec-tabs { top: max(11px, env(safe-area-inset-top)); }
 .sec-tabs.stuck { background: color-mix(in srgb, var(--top) 62%, transparent); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
