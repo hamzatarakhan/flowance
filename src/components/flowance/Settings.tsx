@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/flowance/Avatar";
 import { EraseAll } from "@/components/flowance/EraseAll";
 import { PageHeader } from "@/components/flowance/PageHeader";
-import { loginPreview } from "@/components/flowance/Welcome";
+import { previewAccount, SAMPLE_EMAIL, setPreviewAccount } from "@/components/flowance/Welcome";
 import { money } from "@/core/ledger";
 import { pickBackup, saveBackup } from "@/data/backup-file";
 import { isDemo, SAMPLE_DATA, showSample } from "@/data/idb";
@@ -45,6 +45,7 @@ function Row({
 export function Settings() {
   const [open, setOpen] = useState(false);
   const [erasing, setErasing] = useState(false);
+  const [account, setAccount] = useState(false);
   const [theme, setTheme] = useState("dark");
   const profile = useProfile();
   const state = useMonth();
@@ -65,10 +66,14 @@ export function Settings() {
         .querySelectorAll("#modeTabMonthly, #modeTabDaily")
         .forEach((t) => t.classList.remove("on"));
     };
+    const signed = () => setAccount(previewAccount());
+    signed();
+    window.addEventListener("flowance:account", signed);
     window.addEventListener("flowance:settings", show);
     window.addEventListener("flowance:report", close);
     window.addEventListener("flowance:report-close", close);
     return () => {
+      window.removeEventListener("flowance:account", signed);
       window.removeEventListener("flowance:settings", show);
       window.removeEventListener("flowance:report", close);
       window.removeEventListener("flowance:report-close", close);
@@ -120,21 +125,43 @@ export function Settings() {
           />
         </div>
 
-        {loginPreview() && (
-          <>
-            <h2>حسابك (معاينة)</h2>
-            <div className="set-group">
+        <h2>حسابك (معاينة)</h2>
+        <div className="set-group">
+          {account ? (
+            <>
+              <div className="set-row set-account">
+                <span>
+                  {profile.name || "أحمد"}
+                  <small dir="ltr">{SAMPLE_EMAIL}</small>
+                </span>
+                <em>متزامن ✓</em>
+              </div>
               <Row
                 label="تسجيل خروج"
-                value="حساب Google"
-                onClick={() => {
-                  w().setMode("monthly");
-                  window.dispatchEvent(new Event("flowance:welcome"));
-                }}
+                onClick={() =>
+                  w().showConfirm("تسجّل خروج؟ بياناتك بتضل على هالموبايل", "خروج", () =>
+                    setPreviewAccount(false),
+                  )
+                }
               />
-            </div>
-          </>
-        )}
+              <Row
+                label="احذف حسابي"
+                danger
+                onClick={() =>
+                  w().showConfirm("تحذف حسابك؟ بياناتك على هالموبايل بتضل", "احذف", () =>
+                    setPreviewAccount(false),
+                  )
+                }
+              />
+            </>
+          ) : (
+            <Row
+              label="سجّل دخول"
+              value="عشان ما تضيع بياناتك"
+              onClick={() => window.dispatchEvent(new Event("flowance:welcome"))}
+            />
+          )}
+        </div>
 
         <h2>المصاري</h2>
         <div className="set-group">

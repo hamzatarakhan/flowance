@@ -1,26 +1,48 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { isDemo } from "@/data/idb";
+import { useMonth } from "@/lib/month-store";
+import { saveProfile, useProfile } from "@/lib/profile";
+
+const w = () => window as any;
+const SEEN = "flowance_welcomed";
+const ACCOUNT = "flowance_preview_account";
 
 /**
- * The sign-in journey, as a preview only: nothing signs in and nothing is saved. It shows on
- * ?demo&login so real users never meet a button that does not work yet.
- * ponytail: swap the timeout for Supabase's Google sign-in when the project keys exist.
+ * The sign-in journey, screens only: nothing is sent anywhere. The name and salary typed in it are
+ * kept on the phone like any others, and a flag stands in for the session.
+ * ponytail: swap the flag and the timeout for Supabase's Google sign-in when the keys exist.
  */
-export const loginPreview = () => isDemo() && /[?&]login\b/.test(location.search);
+export const previewAccount = () => localStorage.getItem(ACCOUNT) === "1";
+export function setPreviewAccount(on: boolean) {
+  if (on) localStorage.setItem(ACCOUNT, "1");
+  else localStorage.removeItem(ACCOUNT);
+  window.dispatchEvent(new Event("flowance:account"));
+}
+export const SAMPLE_EMAIL = "ahmad@example.com";
 
-type Step = "welcome" | "signing" | "name" | "salary" | "done";
+type Step = "welcome" | "account" | "signing" | "name" | "salary" | "merge" | "done";
 
 export function Welcome() {
   const [step, setStep] = useState<Step | null>(null);
   const [name, setName] = useState("");
   const [salary, setSalary] = useState("");
   const [video, setVideo] = useState(false);
+  const [hadData, setHadData] = useState(false);
+  const atLaunch = useRef(false);
+  const profile = useProfile();
+  const state = useMonth();
 
   useEffect(() => {
-    if (loginPreview()) setStep("welcome");
-    const show = () => setStep("welcome");
+    // once per phone, on the first open; ?login shows it again
+    if (/[?&]login\b/.test(location.search) || !localStorage.getItem(SEEN)) {
+      atLaunch.current = true;
+      setStep("welcome");
+    }
+    const show = () => {
+      atLaunch.current = false;
+      setStep("welcome");
+    };
     const play = () => setVideo(true);
     window.addEventListener("flowance:welcome", show);
     window.addEventListener("flowance:video", play);
@@ -32,9 +54,26 @@ export function Welcome() {
 
   useEffect(() => {
     if (step !== "signing") return;
-    const timer = setTimeout(() => setStep("name"), 1200);
+    const timer = setTimeout(() => {
+      const budget = w().captureSummary().left === null ? 0 : (state?.budget ?? 0);
+      setHadData(budget > 0);
+      setName((old) => old || profile.name);
+      setSalary((old) => old || (budget > 0 ? String(budget) : ""));
+      setStep("name");
+    }, 1200);
     return () => clearTimeout(timer);
-  }, [step]);
+  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const close = () => {
+    localStorage.setItem(SEEN, "1");
+    setStep(null);
+    // the "what did you spend" screen is waiting underneath: let it see the salary
+    if (atLaunch.current) window.dispatchEvent(new Event("flowance:capture"));
+  };
+  const finish = () => {
+    setPreviewAccount(true);
+    setStep("done");
+  };
 
   const sheet = video && (
     <div className="video-shade" onClick={() => setVideo(false)}>
@@ -77,7 +116,7 @@ export function Welcome() {
           </button>
 
           <div className="wl-actions">
-            <button type="button" className="wl-google" onClick={() => setStep("signing")}>
+            <button type="button" className="wl-google" onClick={() => setStep("account")}>
               <svg viewBox="0 0 48 48" aria-hidden="true">
                 <path
                   fill="#EA4335"
@@ -98,12 +137,30 @@ export function Welcome() {
               </svg>
               كمّل بحساب Google
             </button>
-            <button type="button" className="wl-ghost" onClick={() => setStep(null)}>
+            <button type="button" className="wl-ghost" onClick={close}>
               جرّب بدون حساب
             </button>
             <p>معاينة للشكل: الدخول لسا مش شغّال.</p>
           </div>
         </>
+      )}
+
+      {step === "account" && (
+        <div className="wl-form">
+          <h1>اختار حسابك</h1>
+          <p>هون Google بتفتح صفحتها، وبتختار منها حسابك.</p>
+          <button type="button" className="wl-account" onClick={() => setStep("signing")}>
+            <i>أ</i>
+            <span>
+              <b>{profile.name || "أحمد"}</b>
+              <small dir="ltr">{SAMPLE_EMAIL}</small>
+            </span>
+          </button>
+          <button type="button" className="wl-ghost" onClick={() => setStep("welcome")}>
+            رجوع
+          </button>
+          <p className="wl-note">حساب وهمي للمعاينة، وما بنطلب كلمة سر.</p>
+        </div>
       )}
 
       {step === "signing" && (
@@ -118,7 +175,14 @@ export function Welcome() {
           className="wl-form"
           onSubmit={(e) => {
             e.preventDefault();
-            setStep(step === "name" ? "salary" : "done");
+            (document.activeElement as HTMLElement | null)?.blur();
+            if (step === "name") {
+              saveProfile({ ...profile, name: name.trim() });
+              setStep("salary");
+            } else if (w().setBudget(salary)) {
+              if (hadData) setStep("merge");
+              else finish();
+            }
           }}
         >
           <div className="wl-dots" aria-hidden="true">
@@ -163,18 +227,32 @@ export function Welcome() {
         </form>
       )}
 
+      {step === "merge" && (
+        <div className="wl-form">
+          <h1>في بيانات على هالموبايل</h1>
+          <p>راتبك ومجموعاتك ومصاريفك. نحفظها بحسابك عشان ما تضيع؟</p>
+          <button type="button" className="wl-primary" onClick={finish}>
+            احفظها بحسابي
+          </button>
+          <button type="button" className="wl-ghost" onClick={finish}>
+            مش هسه
+          </button>
+        </div>
+      )}
+
       {step === "done" && (
         <div className="wl-form">
           <h1>جاهز يا {name.trim()}</h1>
-          <p>هلأ كل ما تصرف إشي، سجّله بوحدة من هدول:</p>
+          <p>هسه كل ما تصرف إشي، سجّله بوحدة من هدول:</p>
           <ul className="wl-ways">
             <li>احكيه بصوتك</li>
             <li>صوّر الفاتورة</li>
             <li>الصق رسالة البنك</li>
           </ul>
-          <button type="button" className="wl-primary" onClick={() => setStep(null)}>
+          <button type="button" className="wl-primary" onClick={close}>
             يلا نبلّش
           </button>
+          <p className="wl-note">معاينة: لسا ما انحفظ إشي على سيرفر.</p>
         </div>
       )}
       {sheet}

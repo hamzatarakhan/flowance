@@ -773,7 +773,9 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .sec-tabs + .home-sec { margin-top: 4px; }
 .home-sec[hidden] { display: none; }
 /* what scrolls up goes under the status bar, not through it */
-.app::after { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); z-index: 20; background: var(--top); pointer-events: none; }
+/* iOS 26 frosts the top of a home-screen app unless a solid fixed strip over 10px sits there. The
+   safe-area inset is 0 in that mode, so the height needs a floor. Above every page and overlay. */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: max(11px, env(safe-area-inset-top)); z-index: 9650; background: var(--top); pointer-events: none; }
 
 /* my expenses: day, week, month, year */
 .period-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 10px; padding: 4px; border-radius: 14px; background: var(--bg-card); border: 1px solid var(--border); }
@@ -803,3 +805,35 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) and (pointer: coarse) {
   body::after { content: "↻ خلّي الموبايل بالطول"; position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center; background: var(--bg); color: var(--t-hi); font: 700 18px "IBM Plex Sans Arabic", sans-serif; }
 }
+
+/* where it went, at a glance */
+.report-chart { padding: 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; }
+.report-chart h3 { font-size: 15px; font-weight: 700; }
+.report-chart p { font-size: 13px; color: var(--t-mid); }
+.report-chart .trend-key { margin-top: 8px; font-size: 11px; color: var(--t-low); }
+.trend { position: relative; display: flex; gap: 8px; margin-top: 12px; }
+.trend > span { position: absolute; inset-inline: 0; border-top: 1px dashed var(--t-low); pointer-events: none; }
+.trend button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; }
+.trend b { height: 20px; font-size: 11px; color: var(--t-low); }
+.trend em { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 100px; }
+.trend i { width: 100%; max-width: 30px; min-height: 3px; border-radius: 6px 6px 0 0; background: var(--brand-solid); opacity: 0.35; transition: height 0.3s, opacity 0.3s; }
+.trend i.over { background: var(--c-danger); }
+.trend small { margin-top: 6px; font-size: 10px; white-space: nowrap; color: var(--t-low); }
+.trend button[aria-pressed="true"] i { opacity: 1; }
+.trend button[aria-pressed="true"] :is(b, small) { color: var(--t-hi); font-weight: 700; }
+.donut { position: relative; width: min(220px, 100%); margin-inline: auto; }
+.donut svg { display: block; width: 100%; overflow: visible; }
+.donut circle { cursor: pointer; transition: stroke-width 0.2s; }
+.donut > div { position: absolute; inset: 22%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+.donut span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; color: var(--t-mid); }
+.donut strong { font-size: 28px; line-height: 1.3; color: var(--t-hi); }
+.donut small { font-size: 12px; color: var(--t-low); }
+
+/* the account screens */
+.wl-account { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 20px; background: var(--bg-card); color: var(--t-hi); text-align: start; }
+.wl-account i { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--brand-tint); color: var(--brand); font-style: normal; font-weight: 700; }
+.wl-account b { display: block; font-size: 15px; }
+.wl-account small { display: block; font-size: 12px; color: var(--t-mid); }
+.welcome .wl-note { font-size: 12px; text-align: center; }
+.set-account small { display: block; font-size: 12px; font-weight: 400; color: var(--t-low); text-align: end; }
+.set-account em { color: var(--c-day-bd); }
