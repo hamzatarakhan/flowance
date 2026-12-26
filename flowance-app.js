@@ -636,6 +636,7 @@ function editBudget() {
 function setBudget(value) {
   const n = parseFloat(toWestern(String(value)).replace(',', '.'));
   if (!(n > 0)) return false;
+  if (n > (S.budget || 0)) window.dispatchEvent(new CustomEvent('flowance:sound', { detail: 'money' }));
   S.budget = n; DB.save(S);
   recalc();
   return true;
@@ -2355,7 +2356,7 @@ function addExpense(rawName, rawAmount, due, monthly, group, date) {
   if (!(amount > 0)) { toast('اكتب المبلغ', 'var(--c-danger)'); return false; }
   const name = String(rawName || '').trim() || (due ? 'التزام' : 'مصروف');
   if (navigator.vibrate) navigator.vibrate(12);
-  window.dispatchEvent(new CustomEvent('flowance:sound', { detail: 'pop' }));
+  window.dispatchEvent(new CustomEvent('flowance:sound', { detail: 'money' }));
 
   if (!due) {
     const added = dailyAdd(name, amount, date);
