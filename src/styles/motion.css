@@ -2,7 +2,7 @@
 
 /* ── Liquid glass: a lit top rim and a sheen, no drop shadows ── */
 :root { --rim: rgba(255, 255, 255, 0.11); --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0) 55%); --gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 52%); }
-[data-theme="light"] { --rim: #fff; --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 60%); }
+[data-theme="light"] { --rim: var(--border); --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 60%); }
 
 /* soft colour behind, so the glass has something to bend; the very top stays --top */
 body, .report, .settings, .welcome, .capture, .history-view, .search-overlay {
@@ -27,7 +27,6 @@ body, .report, .settings, .welcome, .capture, .history-view, .search-overlay {
   background-image: var(--gloss);
   border: 1px solid rgba(255, 255, 255, 0.11) !important;
 }
-.quick-actions svg { background-image: var(--gloss); border: 1px solid var(--rim); }
 
 /* quiet buttons, as iOS draws them: a clear tinted pane that blurs what is behind, with a hair of
    light along the top edge and no sheen */

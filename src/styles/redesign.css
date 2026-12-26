@@ -97,7 +97,7 @@ body, .history-view, .search-overlay, .capture, .report, .welcome { background: 
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 92px; padding: 10px 4px;
   border: 1px solid var(--border); border-radius: 22px; background: var(--bg-card); color: var(--t-hi); font: inherit; font-size: 13px; font-weight: 700;
 }
-.quick-actions svg { box-sizing: border-box; width: 42px; height: 42px; padding: 10px; border-radius: 14px; color: var(--brand); background: var(--brand-tint); }
+.quick-actions svg { width: 26px; height: 26px; color: var(--brand); }
 .quick-actions button:active { transform: scale(0.96); }
 
 /* ── Latest expenses on the home screen ── */
@@ -633,25 +633,32 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 /* ── settings ── */
 .settings { position: fixed; inset: 0; z-index: 90; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 10px; margin-inline: auto; max-width: 430px; padding: calc(12px + env(safe-area-inset-top)) 16px calc(110px + var(--safe-b) + var(--kb, 0px)); color: var(--t-hi); background: linear-gradient(180deg, var(--top) 0, var(--bg) 320px) var(--bg); }
 .settings > * { flex: none; }
-.settings h2 { margin: 8px 6px 0; font-size: 13px; font-weight: 600; color: var(--t-low); }
+.settings section { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.settings h2 { margin: 0 6px; font-size: 13px; font-weight: 600; color: var(--t-low); }
 .settings button { font-family: inherit; color: inherit; cursor: pointer; }
-.set-profile { display: flex; align-items: center; gap: 14px; margin-top: 8px; padding: 16px; border: 1px solid var(--border); border-radius: 22px; background: var(--bg-card); }
+.set-group { flex: none; overflow: hidden; margin-top: 0; padding: 0 16px; border: 1px solid var(--border); border-radius: 22px; background: var(--bg-card); }
+.set-group > :not(:first-child) { border-top: 1px solid var(--border); }
+.set-profile { display: flex; align-items: flex-start; gap: 14px; padding: 16px 0; }
 .set-profile label { display: flex; flex: none; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
-.set-profile label .avatar { width: 64px; height: 64px; font-size: 26px; }
+.set-profile label .avatar { width: 56px; height: 56px; font-size: 24px; }
 .set-profile label > span:last-of-type { font-size: 12px; font-weight: 600; color: var(--brand); }
-.set-profile .add-name { flex: 1; width: 0; min-width: 0; }
-.set-group { overflow: hidden; padding: 0 16px; border: 1px solid var(--border); border-radius: 22px; background: var(--bg-card); }
-.set-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0; border: 0; background: none; text-align: start; font-size: 15px; font-weight: 500; }
-.set-row + .set-row { border-top: 1px solid var(--border); }
+.set-profile > div { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 8px; min-width: 0; min-height: 56px; }
+.set-profile .add-name { width: 100%; }
+.set-profile p { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: 12px; color: var(--t-low); }
+.set-profile p em { font-style: normal; font-weight: 600; color: var(--c-day); }
+.set-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 0; border: 0; background: none; text-align: start; font-size: 15px; font-weight: 500; }
 .set-row span { flex: 1; }
+.set-row small { display: block; font-size: 12px; font-weight: 400; color: var(--t-low); }
 .set-row em { font-style: normal; font-size: 14px; color: var(--t-low); }
-.set-row svg { width: 16px; height: 16px; color: var(--t-low); }
-.settings .set-row.danger { color: var(--c-danger); }
+.set-ico { flex: none; width: 20px; height: 20px; color: var(--brand); }
+.set-go { flex: none; width: 16px; height: 16px; color: var(--t-low); }
+.settings .set-row.danger, .settings .set-row.danger .set-ico { color: var(--c-danger); }
+.set-pick { display: flex; flex-direction: column; gap: 10px; padding: 12px 0; font-size: 15px; font-weight: 500; }
+.set-pick > span { display: flex; align-items: center; gap: 12px; }
 .set-note { margin: 0 6px; font-size: 12px; line-height: 1.6; color: var(--t-low); }
 .set-seg { display: flex; gap: 2px; padding: 3px; border-radius: 99px; background: color-mix(in srgb, var(--t-hi) 6%, transparent); }
-.set-seg button { flex: 1; height: 40px; border: 0; border-radius: 99px; background: transparent; font-size: 14px; font-weight: 600; }
+.set-seg button { flex: 1; height: 36px; border: 0; border-radius: 99px; background: transparent; font-size: 13px; font-weight: 600; }
 .set-seg button[aria-pressed="true"] { background: var(--seg-on); }
-.set-seg + .set-seg { margin-top: -2px; } /* one group with the one above */
 
 /* ── home: record, then the salary by sections ── */
 .record { display: flex; flex: none; flex-direction: column; gap: 2px; margin-top: 8px; }
@@ -835,8 +842,6 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .wl-account b { display: block; font-size: 15px; }
 .wl-account small { display: block; font-size: 12px; color: var(--t-mid); }
 .welcome .wl-note { font-size: 12px; text-align: center; }
-.set-account small { display: block; font-size: 12px; font-weight: 400; color: var(--t-low); text-align: end; }
-.set-account em { color: var(--c-day); }
 
 /* ── the friendly line: it belongs to the salary card, so it sits close under it ── */
 .nudge { margin: -8px 0 0; padding: 12px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-card); color: var(--t-hi); font-size: 14px; font-weight: 600; line-height: 1.7; }

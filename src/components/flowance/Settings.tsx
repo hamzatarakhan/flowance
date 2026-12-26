@@ -1,5 +1,24 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState, type ReactNode } from "react";
+import {
+  ChevronLeft,
+  CircleHelp,
+  CirclePlay,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  FlaskConical,
+  GalleryHorizontal,
+  Layers,
+  LogIn,
+  LogOut,
+  SunMoon,
+  Trash2,
+  Upload,
+  UserX,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 
 import { Avatar } from "@/components/flowance/Avatar";
 import { EraseAll } from "@/components/flowance/EraseAll";
@@ -14,31 +33,61 @@ import { saveProfile, squarePhoto, useProfile } from "@/lib/profile";
 const w = () => window as any;
 
 function Row({
+  icon: Icon,
   label,
+  sub,
   value,
   onClick,
   danger,
 }: {
+  icon: LucideIcon;
   label: string;
+  sub?: string;
   value?: ReactNode;
   onClick: () => void;
   danger?: boolean;
 }) {
   return (
     <button type="button" className={"set-row" + (danger ? " danger" : "")} onClick={onClick}>
-      <span>{label}</span>
+      <Icon className="set-ico" strokeWidth={1.8} aria-hidden="true" />
+      <span>
+        {label}
+        {sub && <small>{sub}</small>}
+      </span>
       {value && <em>{value}</em>}
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <polyline points="15 18 9 12 15 6" />
-      </svg>
+      <ChevronLeft className="set-go" aria-hidden="true" />
     </button>
+  );
+}
+
+/** A choice between a few, under its own name. */
+function Pick({
+  icon: Icon,
+  label,
+  picked,
+  options,
+  onPick,
+}: {
+  icon: LucideIcon;
+  label: string;
+  picked: string;
+  options: [key: string, label: string][];
+  onPick: (key: string) => void;
+}) {
+  return (
+    <div className="set-pick">
+      <span>
+        <Icon className="set-ico" strokeWidth={1.8} aria-hidden="true" />
+        {label}
+      </span>
+      <div className="set-seg" role="group" aria-label={label}>
+        {options.map(([key, name]) => (
+          <button type="button" key={key} aria-pressed={picked === key} onClick={() => onPick(key)}>
+            {name}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -102,157 +151,161 @@ export function Settings() {
       <div className="settings" role="region" aria-label="الإعدادات">
         <PageHeader title="الإعدادات" sub="حسابك وبياناتك وشكل التطبيق" />
 
-        <div className="set-profile">
-          <label aria-label="غيّر صورتك">
-            <Avatar profile={profile} />
-            <span>غيّر الصورة</span>
-            <input
-              type="file"
-              accept="image/*"
-              hidden
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (!file) return;
-                try {
-                  saveProfile({ ...profile, photo: await squarePhoto(file) });
-                } catch {
-                  w().toast("ما قدرت أقرأ الصورة", "var(--c-danger)");
-                }
-              }}
-            />
-          </label>
-          <input
-            className="add-name"
-            value={profile.name}
-            onChange={(e) => saveProfile({ ...profile, name: e.target.value.slice(0, 30) })}
-            placeholder="شو اسمك؟"
-            aria-label="اسمك"
-            enterKeyHint="done"
-            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-          />
-        </div>
-
-        <h2>حسابك (معاينة)</h2>
+        {/* who you are */}
         <div className="set-group">
-          {account ? (
-            <>
-              <div className="set-row set-account">
-                <span>
-                  {profile.name || "أحمد"}
-                  <small dir="ltr">{SAMPLE_EMAIL}</small>
-                </span>
-                <em>متزامن ✓</em>
-              </div>
-              <Row
-                label="تسجيل خروج"
-                onClick={() =>
-                  w().showConfirm("تسجّل خروج؟ بياناتك بتضل على هالموبايل", "خروج", () =>
-                    setPreviewAccount(false),
-                  )
-                }
+          <div className="set-profile">
+            <label aria-label="غيّر صورتك">
+              <Avatar profile={profile} />
+              <span>غيّر الصورة</span>
+              <input
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  try {
+                    saveProfile({ ...profile, photo: await squarePhoto(file) });
+                  } catch {
+                    w().toast("ما قدرت أقرأ الصورة", "var(--c-danger)");
+                  }
+                }}
               />
-              <Row
-                label="احذف حسابي"
-                danger
-                onClick={() =>
-                  w().showConfirm("تحذف حسابك؟ بياناتك على هالموبايل بتضل", "احذف", () =>
-                    setPreviewAccount(false),
-                  )
-                }
+            </label>
+            <div>
+              <input
+                className="add-name"
+                value={profile.name}
+                onChange={(e) => saveProfile({ ...profile, name: e.target.value.slice(0, 30) })}
+                placeholder="شو اسمك؟"
+                aria-label="اسمك"
+                enterKeyHint="done"
+                onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
               />
-            </>
-          ) : (
+              {account && (
+                <p>
+                  <bdi>{SAMPLE_EMAIL}</bdi>
+                  <em>متزامن ✓</em>
+                </p>
+              )}
+            </div>
+          </div>
+          {!account && (
             <Row
+              icon={LogIn}
               label="سجّل دخول"
-              value="عشان ما تضيع بياناتك"
+              sub="عشان ما تضيع بياناتك (معاينة)"
               onClick={() => window.dispatchEvent(new Event("flowance:welcome"))}
             />
           )}
         </div>
 
-        <h2>المصاري</h2>
-        <div className="set-group">
-          <Row
-            label="الراتب"
-            value={`${money(state?.budget ?? 0)} JOD`}
-            onClick={() => w().editBudget()}
-          />
-        </div>
+        <section>
+          <h2>التطبيق</h2>
+          <div className="set-group">
+            <Row
+              icon={Wallet}
+              label="الراتب"
+              value={`${money(state?.budget ?? 0)} JOD`}
+              onClick={() => w().editBudget()}
+            />
+            <Pick
+              icon={SunMoon}
+              label="المظهر"
+              picked={theme}
+              options={[
+                ["light", "فاتح"],
+                ["dark", "غامق"],
+                ["auto", "حسب الجهاز"],
+              ]}
+              onPick={pickTheme}
+            />
+            <Pick
+              icon={Layers}
+              label="الشكل"
+              picked={look}
+              options={[
+                ["glass", "زجاجي"],
+                ["plain", "عادي"],
+              ]}
+              onPick={pickLook}
+            />
+          </div>
+        </section>
 
-        <h2>المظهر</h2>
-        <div className="set-seg" role="group" aria-label="المظهر">
-          {[
-            ["light", "فاتح"],
-            ["dark", "غامق"],
-            ["auto", "حسب الجهاز"],
-          ].map(([key, label]) => (
-            <button
-              type="button"
-              key={key}
-              aria-pressed={theme === key}
-              onClick={() => pickTheme(key!)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <section>
+          <h2>بياناتك</h2>
+          <div className="set-group">
+            <Row icon={Download} label="احفظ نسخة احتياطية" onClick={() => void saveBackup()} />
+            {!sample && <Row icon={Upload} label="رجّع نسخة" onClick={pickBackup} />}
+            <Row icon={FileSpreadsheet} label="تصدير Excel" onClick={() => w().exportCSV()} />
+            <Row icon={FileText} label="تصدير PDF" onClick={() => w().exportPDF()} />
+          </div>
+          <p className="set-note">
+            محفوظة على هالجهاز بس. اللي بتسجّله بالصوت أو الصورة أو الرسالة بيروح لـ Google عشان
+            ينقرأ.
+          </p>
+        </section>
 
-        <div className="set-seg" role="group" aria-label="الشكل">
-          {[
-            ["glass", "زجاجي"],
-            ["plain", "عادي"],
-          ].map(([key, label]) => (
-            <button
-              type="button"
-              key={key}
-              aria-pressed={look === key}
-              onClick={() => pickLook(key!)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <section>
+          <h2>مساعدة</h2>
+          <div className="set-group">
+            <Row
+              icon={CircleHelp}
+              label="كيف أستخدمه؟"
+              onClick={() => {
+                w().setMode("monthly");
+                window.dispatchEvent(new Event("flowance:tour"));
+              }}
+            />
+            <Row
+              icon={CirclePlay}
+              label="فيديو: كيف بتستخدمه"
+              onClick={() => window.dispatchEvent(new Event("flowance:video"))}
+            />
+            <Row
+              icon={GalleryHorizontal}
+              label="المقدّمة"
+              onClick={() => window.dispatchEvent(new Event("flowance:intro"))}
+            />
+            <Row
+              icon={FlaskConical}
+              label={sample ? "ابدأ ببياناتي" : "اعرض بيانات سنة تجريبية"}
+              onClick={() => showSample(!sample)}
+            />
+          </div>
+        </section>
 
-        <h2>للتجربة</h2>
-        <div className="set-group">
-          <Row
-            label={sample ? "ابدأ ببياناتي" : "اعرض بيانات سنة تجريبية"}
-            onClick={() => showSample(!sample)}
-          />
-        </div>
-
-        <h2>بياناتك</h2>
-        <div className="set-group">
-          <Row label="احفظ نسخة احتياطية" onClick={() => void saveBackup()} />
-          {!sample && <Row label="رجّع نسخة" onClick={pickBackup} />}
-          <Row label="تصدير Excel" onClick={() => w().exportCSV()} />
-          <Row label="تصدير PDF" onClick={() => w().exportPDF()} />
-        </div>
-        <p className="set-note">
-          بياناتك محفوظة على هالجهاز بس. الصوت والصورة والرسالة اللي بتسجّل منها بتروح لخدمة Google
-          عشان تنقرأ. الحساب والمزامنة لسا عم نبنيهم.
-        </p>
-
-        <h2>مساعدة</h2>
-        <div className="set-group">
-          <Row label="المقدّمة" onClick={() => window.dispatchEvent(new Event("flowance:intro"))} />
-          <Row
-            label="فيديو: كيف بتستخدمه"
-            onClick={() => window.dispatchEvent(new Event("flowance:video"))}
-          />
-          <Row
-            label="كيف أستخدمه؟"
-            onClick={() => {
-              w().setMode("monthly");
-              window.dispatchEvent(new Event("flowance:tour"));
-            }}
-          />
-        </div>
-
-        <div className="set-group">
-          <Row label="امسح كل بياناتي" danger onClick={() => setErasing(true)} />
-        </div>
+        {/* what takes something away sits apart, at the end */}
+        <section>
+          <div className="set-group">
+            {account && (
+              <>
+                <Row
+                  icon={LogOut}
+                  label="تسجيل خروج"
+                  onClick={() =>
+                    w().showConfirm("تسجّل خروج؟ بياناتك بتضل على هالموبايل", "خروج", () =>
+                      setPreviewAccount(false),
+                    )
+                  }
+                />
+                <Row
+                  icon={UserX}
+                  label="احذف حسابي"
+                  danger
+                  onClick={() =>
+                    w().showConfirm("تحذف حسابك؟ بياناتك على هالموبايل بتضل", "احذف", () =>
+                      setPreviewAccount(false),
+                    )
+                  }
+                />
+              </>
+            )}
+            <Row icon={Trash2} label="امسح كل بياناتي" danger onClick={() => setErasing(true)} />
+          </div>
+        </section>
       </div>
       {erasing && <EraseAll onClose={() => setErasing(false)} />}
     </>
