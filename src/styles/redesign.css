@@ -841,3 +841,9 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .welcome .wl-note { font-size: 12px; text-align: center; }
 .set-account small { display: block; font-size: 12px; font-weight: 400; color: var(--t-low); text-align: end; }
 .set-account em { color: var(--c-day); }
+
+/* ── the friendly line: it belongs to the salary card, so it sits close under it ── */
+.nudge { margin: -8px 0 0; padding: 12px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-card); color: var(--t-hi); font-size: 14px; font-weight: 600; line-height: 1.7; }
+.nudge.warn { background: color-mix(in srgb, var(--c-danger) 10%, var(--bg-card)); border-color: color-mix(in srgb, var(--c-danger) 24%, transparent); }
+.nudge.good { background: color-mix(in srgb, var(--c-day) 10%, var(--bg-card)); border-color: color-mix(in srgb, var(--c-day) 24%, transparent); }
+@media (prefers-reduced-motion: no-preference) { .nudge { animation: m-rise 0.5s cubic-bezier(0.32, 0.72, 0, 1) both; } }

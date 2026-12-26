@@ -14,6 +14,7 @@ import { Report } from "@/components/flowance/Report";
 import { Settings } from "@/components/flowance/Settings";
 import { Header } from "@/components/flowance/Header";
 import { BudgetCard } from "@/components/flowance/BudgetCard";
+import { Nudge } from "@/components/flowance/Nudge";
 import { BottomNav } from "@/components/flowance/BottomNav";
 import { QuickActions } from "@/components/flowance/QuickActions";
 import { DailyArea } from "@/components/flowance/DailyArea";
@@ -75,6 +76,7 @@ function FlowancePage() {
               <BudgetCard />
               <StickyBar />
             </div>
+            <Nudge />
           </div>
           <div className="record">
             <h2 className="sec-title">سجّل مصروفك</h2>

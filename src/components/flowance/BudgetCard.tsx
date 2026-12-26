@@ -1,10 +1,8 @@
 import { dailyAllowance, homeSummary, money, monthLabel } from "@/core/ledger";
+import { daysText } from "@/core/nudges";
 import { h } from "@/lib/flowance-runtime";
 import { useMonth } from "@/lib/month-store";
 import { useTween } from "@/lib/use-tween";
-
-const days = (n: number) =>
-  n === 1 ? "يوم واحد" : n === 2 ? "يومين" : `${n} ${n <= 10 ? "أيام" : "يوم"}`;
 
 const PACE = { ok: "وضعك تمام", fast: "صرفك سريع", over: "خلص الراتب" };
 
@@ -30,8 +28,8 @@ export function BudgetCard() {
     amount = Math.abs(left);
     const { daysLeft, perDay } = dailyAllowance(left, new Date());
     note = over
-      ? `ولسا باقي ${days(daysLeft)} على آخر الشهر`
-      : `بتقدر تصرف ${money(perDay)} JOD باليوم لآخر الشهر (${days(daysLeft)})`;
+      ? `ولسا باقي ${daysText(daysLeft)} على آخر الشهر`
+      : `بتقدر تصرف ${money(perDay)} JOD باليوم لآخر الشهر (${daysText(daysLeft)})`;
   }
 
   const number = money(useTween(amount));
