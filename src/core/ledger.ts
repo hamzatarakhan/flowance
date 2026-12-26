@@ -378,3 +378,17 @@ export function paceOf(month: Month, spends: Spend[], now: Date): "over" | "fast
   // ponytail: assumes an even month, with 15% slack so the first days don't cry wolf
   return spent > (left + spent) * Math.min(1, now.getDate() / days + 0.15) ? "fast" : "ok";
 }
+
+export type Period = "day" | "week" | "month" | "year";
+
+/** First and last day of the day, week (Sunday first), month or year holding `anchor`. */
+export function periodRange(period: Period, anchor: string): [string, string] {
+  const y = +anchor.slice(0, 4);
+  const m = +anchor.slice(5, 7) - 1;
+  const d = +anchor.slice(8, 10);
+  if (period === "year") return [`${y}-01-01`, `${y}-12-31`];
+  if (period === "month") return [dayKey(new Date(y, m, 1)), dayKey(new Date(y, m + 1, 0))];
+  if (period === "day") return [anchor, anchor];
+  const start = d - new Date(y, m, d).getDay();
+  return [dayKey(new Date(y, m, start)), dayKey(new Date(y, m, start + 6))];
+}

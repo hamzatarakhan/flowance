@@ -665,9 +665,6 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .home-sec-head h2 { margin: 0; font-size: 18px; font-weight: 700; color: var(--t-hi); }
 .home-sec-head span { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--t-low); font-variant-numeric: tabular-nums; }
 .home-sec-head svg { width: 13px; height: 13px; }
-.home-sec-bar { height: 5px; overflow: hidden; border-radius: 9px; background: color-mix(in srgb, var(--t-hi) 8%, transparent); }
-.home-sec-bar i { display: block; height: 100%; border-radius: 9px; background: var(--sec); }
-.home-sec-bar.over i { background: var(--c-danger); }
 .sec-groups:empty { display: none; }
 .sec-groups .lv-cat { margin-bottom: 8px; }
 .sec-groups .lv-cat:last-child { margin-bottom: 0; }
@@ -704,7 +701,7 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .chart-day { flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; border: 0; background: none; cursor: pointer; }
 .chart-day i { display: block; width: 100%; max-width: 14px; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--brand-solid) 55%, transparent); }
 .chart-day.over i { background: color-mix(in srgb, var(--c-danger) 60%, transparent); }
-.chart-day.on { background: var(--brand-tint); border-radius: 6px 6px 0 0; }
+.chart-day.on { background: color-mix(in srgb, var(--t-hi) 7%, transparent); border-radius: 6px 6px 0 0; }
 .chart-day.on i { background: var(--brand-solid); }
 .chart-day.on.over i { background: var(--c-danger); }
 .chart-day:disabled { cursor: default; }
@@ -754,20 +751,43 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .page-head-text p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--t-mid); }
 .sample-note { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 16px 0; padding: 6px; padding-inline-start: 14px; border-radius: 99px; background: var(--brand-tint); font-size: 13px; color: var(--t-hi); }
 .sample-note button { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 99px; background: var(--brand-solid); color: #fff; font: 700 13px "IBM Plex Sans Arabic", sans-serif; cursor: pointer; }
-.report-month select { min-height: 40px; padding: 0 12px; border: 0; border-radius: 99px; background: transparent; color: var(--t-hi); font: 700 16px "IBM Plex Sans Arabic", sans-serif; text-align: center; cursor: pointer; }
-.report-month select option { color: #1e293b; background: #fff; }
-.day-strip { display: flex; gap: 6px; flex: none; overflow-x: auto; scrollbar-width: none; margin-bottom: 12px; padding-block: 2px; }
-.day-strip::-webkit-scrollbar { display: none; }
-.day-strip button { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 50px; padding: 8px 0 6px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-card); color: var(--t-hi); font-family: inherit; cursor: pointer; }
-.day-strip small { font-size: 11px; color: var(--t-mid); }
-.day-strip b { font-size: 17px; font-variant-numeric: tabular-nums; }
-.day-strip i { width: 6px; height: 6px; border-radius: 50%; }
-.day-strip i.has { background: var(--brand-solid); }
-.day-strip i.over { background: var(--c-danger); }
-.day-strip button[aria-pressed="true"] { border-color: transparent; background: var(--brand-solid); color: #fff; }
-.day-strip button[aria-pressed="true"] small { color: #fff; }
-.day-strip button[aria-pressed="true"] :is(i.has, i.over) { background: #fff; }
-.day-title { position: relative; display: block; padding: 12px 0; text-align: center; cursor: pointer; }
+.day-title { padding: 12px 0; text-align: center; }
 .day-title b { display: block; font-size: 15px; color: var(--t-hi); }
 .day-title span { display: block; font-size: 13px; color: var(--t-mid); font-variant-numeric: tabular-nums; }
-.day-title input { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+
+/* sections of the salary: all in sight, one open */
+.sec-tabs { position: sticky; top: env(safe-area-inset-top); z-index: 15; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(78px, 1fr); gap: 8px; margin-top: 18px; padding: 8px 0; overflow-x: auto; scrollbar-width: none; background: var(--bg); }
+.sec-tabs::-webkit-scrollbar { display: none; }
+.sec-tabs button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 10px 8px; border: 1px solid var(--border); border-radius: 18px; background: var(--bg-card); color: var(--t-hi); font: inherit; }
+.sec-tabs button[aria-selected="true"] { border-color: color-mix(in srgb, var(--sec) 40%, transparent); background: color-mix(in srgb, var(--sec) 16%, var(--bg-card)); }
+.sec-tabs b { max-width: 100%; overflow: hidden; font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
+.sec-tabs span { font-size: 12px; color: var(--t-mid); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sec-tabs .over span { color: var(--c-danger); font-weight: 700; }
+.sec-tabs em { width: 100%; height: 4px; overflow: hidden; border-radius: 9px; background: color-mix(in srgb, var(--t-hi) 9%, transparent); }
+.sec-tabs i { display: block; height: 100%; border-radius: 9px; background: var(--sec); }
+.sec-tabs .over i { background: var(--c-danger); }
+.sec-tabs + .home-sec { margin-top: 4px; }
+.home-sec[hidden] { display: none; }
+/* what scrolls up goes under the status bar, not through it */
+.app::after { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); z-index: 20; background: var(--top); pointer-events: none; }
+
+/* my expenses: day, week, month, year */
+.period-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 10px; padding: 4px; border-radius: 14px; background: var(--bg-card); border: 1px solid var(--border); }
+.period-tabs button { min-height: 36px; border: 0; border-radius: 10px; background: none; color: var(--t-mid); font: inherit; font-size: 14px; font-weight: 700; }
+.period-tabs button[aria-selected="true"] { background: var(--brand-solid); color: #fff; }
+.period-name { position: relative; display: grid; place-items: center; min-height: 40px; padding: 0 12px; cursor: pointer; }
+.period-name b { font-size: 16px; color: var(--t-hi); }
+.period-name input { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+.chart-stats .over b { color: var(--c-danger); }
+.chart-meter { height: 8px; margin-top: 14px; overflow: hidden; border-radius: 9px; background: color-mix(in srgb, var(--t-hi) 9%, transparent); }
+.chart-meter i { display: block; height: 100%; border-radius: 9px; background: var(--brand-solid); }
+.chart-meter.over i { background: var(--c-danger); }
+.chart-plot.wide .chart-day i { max-width: 26px; }
+.year-group { display: flex; align-items: center; gap: 10px; min-height: 46px; border-top: 1px solid var(--border); font-size: 14px; color: var(--t-hi); }
+.year-group i { width: 9px; height: 9px; border-radius: 50%; }
+.year-group b { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+.day-empty { margin: 0; padding: 18px 0; text-align: center; font-size: 13px; color: var(--t-mid); }
+
+/* a group card: the name and what is paid get the room */
+.lv-cat-head { flex-wrap: wrap; gap: 6px; }
+.lv-cat-paid { white-space: nowrap; }

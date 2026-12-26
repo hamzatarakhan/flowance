@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { dayKey, dayLabel, money, monthLabel } from "@/core/ledger";
+import { dayKey, dayLabel, money, monthLabel, periodRange, type Period } from "@/core/ledger";
 
 const g = (): any => window as any;
 
@@ -135,7 +135,16 @@ const operations = (n: number) =>
 const WEEKDAYS = ["أحد", "إثنين", "ثلاثا", "أربعا", "خميس", "جمعة", "سبت"];
 const short = (n: number) => money(n, Number.isInteger(n) ? 0 : 1);
 
-/** The month at a glance: a bar for every day. Tap or drag along the bars to open a day. */
+const PERIODS: [Period, string][] = [
+  ["day", "يوم"],
+  ["week", "أسبوع"],
+  ["month", "شهر"],
+  ["year", "سنة"],
+];
+const date = (key: string) => new Date(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8));
+const sum = (list: DailyItem[]) => list.reduce((a, r) => a + (+r.amount || 0), 0);
+
+/** What was spent, by day, week, month or year. One anchor date picks both the period and the bar. */
 export function DailyView({
   items,
   limit,
@@ -148,213 +157,293 @@ export function DailyView({
   focus?: { date: string } | null;
 }) {
   const today = dayKey(new Date());
-  const thisMonth = today.slice(0, 7);
-  const [month, setMonth] = useState(thisMonth);
-  const [picked, setPicked] = useState("");
+  const [period, setPeriod] = useState<Period>("month");
+  const [anchor, setAnchor] = useState(today);
 
   useEffect(() => {
     if (!focus) return;
-    setMonth(focus.date.slice(0, 7));
-    setPicked(focus.date);
+    setPeriod("day");
+    setAnchor(focus.date);
   }, [focus]);
 
-  // every month from the first expense to now, so the calendar can never land outside the list
-  const first = items.reduce((a, i) => (i.date < a ? i.date : a), today).slice(0, 7);
-  const months: string[] = [];
-  for (
-    let d = new Date(+first.slice(0, 4), +first.slice(5) - 1, 1);
-    ;
-    d.setMonth(d.getMonth() + 1)
-  ) {
-    const key = dayKey(d).slice(0, 7);
-    if (key > thisMonth) break;
-    months.push(key);
-  }
-  const at = months.indexOf(month);
-  const current = month === thisMonth;
-  const year = +month.slice(0, 4);
-  const m = +month.slice(5);
-  const line = current && limit !== null ? limit : null;
+  const first = items.reduce((a, i) => (i.date < a ? i.date : a), today);
+  const [from, to] = periodRange(period, anchor);
+  const own = items.filter((i) => i.date >= from && i.date <= to);
+  const total = sum(own);
+  const line = limit !== null && anchor.slice(0, 7) === today.slice(0, 7) ? limit : null;
 
-  const days = Array.from({ length: new Date(year, m, 0).getDate() }, (_, i) => {
-    const date = `${month}-${String(i + 1).padStart(2, "0")}`;
-    const own = items.filter((item) => item.date === date);
-    return { date, items: own, total: own.reduce((a, r) => a + (+r.amount || 0), 0) };
-  });
-  const total = days.reduce((a, d) => a + d.total, 0);
-  const passed = current ? +today.slice(8) : days.length;
-  const over = line === null ? 0 : days.filter((d) => d.total > line).length;
-  const max = Math.max(1, (line ?? 0) * 1.3, ...days.map((d) => d.total));
+  // the step before or after, landing on its last day with spending
+  const go = (dir: 1 | -1) => {
+    const edge = date(dir > 0 ? to : from);
+    edge.setDate(edge.getDate() + dir);
+    const [a, b] = periodRange(period, dayKey(edge));
+    const spent = items
+      .filter((i) => i.date >= a && i.date <= b && i.date <= today)
+      .map((i) => i.date);
+    setAnchor(spent.sort().at(-1) ?? (b > today ? today : b));
+  };
 
-  const lastSpent = [...days].reverse().find((d) => d.total > 0)?.date;
-  const fallback = current ? (days[passed - 1]!.total ? today : (lastSpent ?? today)) : lastSpent;
-  const day =
-    days.find((d) => d.date === picked) ?? days.find((d) => d.date === fallback) ?? days[0]!;
-  const strip = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const box = strip.current;
-    const on = box?.querySelector('[aria-pressed="true"]');
-    if (!box || !on) return;
-    const a = box.getBoundingClientRect();
-    const b = on.getBoundingClientRect();
-    box.scrollLeft += b.left + b.width / 2 - (a.left + a.width / 2);
-  }, [day.date]);
+  // a bar per day of the week or month, or per month of the year
+  const bars =
+    period === "day"
+      ? []
+      : period === "year"
+        ? Array.from({ length: 12 }, (_, i) => {
+            const key = `${anchor.slice(0, 4)}-${String(i + 1).padStart(2, "0")}`;
+            const list = own.filter((item) => item.date.startsWith(key));
+            return {
+              key,
+              name: monthLabel(key),
+              axis: String(i + 1),
+              total: sum(list),
+              on: anchor.startsWith(key),
+              future: key > today.slice(0, 7),
+              go: () =>
+                setAnchor(
+                  list
+                    .map((r) => r.date)
+                    .sort()
+                    .at(-1) ?? `${key}-01`,
+                ),
+            };
+          })
+        : Array.from({ length: Math.round((+date(to) - +date(from)) / 864e5) + 1 }, (_, i) => {
+            const d = date(from);
+            d.setDate(d.getDate() + i);
+            const key = dayKey(d);
+            const axis =
+              period === "week" ? WEEKDAYS[d.getDay()]! : i % 7 === 0 ? String(i + 1) : "";
+            return {
+              key,
+              name: dayLabel(key),
+              axis,
+              total: sum(own.filter((r) => r.date === key)),
+              on: key === anchor,
+              future: key > today,
+              go: () => setAnchor(key),
+            };
+          });
+
+  const passed =
+    period === "year"
+      ? bars.filter((b) => !b.future && b.total > 0).length || 1
+      : bars.filter((b) => !b.future).length || 1;
+  const over = line === null || period === "year" ? 0 : bars.filter((b) => b.total > line).length;
+  const max = Math.max(
+    1,
+    period !== "year" && line !== null ? line * 1.3 : 0,
+    ...bars.map((b) => b.total),
+  );
 
   // day 1 is on the right
   const scrub = (e: React.PointerEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
-    const i = Math.floor(((box.right - e.clientX) / box.width) * days.length);
-    const hit = days[Math.min(days.length - 1, Math.max(0, i))]!;
-    if (hit.date <= today) setPicked(hit.date);
+    const i = Math.floor(((box.right - e.clientX) / box.width) * bars.length);
+    const hit = bars[Math.min(bars.length - 1, Math.max(0, i))]!;
+    if (!hit.future && !hit.on) hit.go();
   };
+
+  const short_ = (key: string) => dayLabel(key).replace(/^\S+ /, "");
+  const title =
+    period === "day"
+      ? (anchor === today ? "اليوم · " : "") + dayLabel(anchor)
+      : period === "week"
+        ? `${short_(from)} – ${short_(to)}`
+        : period === "month"
+          ? monthLabel(anchor.slice(0, 7))
+          : anchor.slice(0, 4);
+
+  const listKey = period === "year" ? anchor.slice(0, 7) : anchor;
+  const list = items.filter((i) =>
+    period === "year" ? i.date.startsWith(listKey) : i.date === listKey,
+  );
+  const groups = new Map<string, { total: number; color: string | undefined }>();
+  if (period === "year")
+    for (const i of list) {
+      const name = i.groupName || "بدون مجموعة";
+      groups.set(name, {
+        total: (groups.get(name)?.total ?? 0) + (+i.amount || 0),
+        color: i.color,
+      });
+    }
 
   return (
     <>
+      <div className="period-tabs" role="tablist" aria-label="عرض المصاريف">
+        {PERIODS.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={period === id}
+            onClick={() => setPeriod(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       <div className="report-month">
-        <button
-          type="button"
-          aria-label="الشهر اللي قبل"
-          disabled={at <= 0}
-          onClick={() => setMonth(months[at - 1]!)}
-        >
+        <button type="button" aria-label="اللي قبل" disabled={from <= first} onClick={() => go(-1)}>
           <ChevronRight />
         </button>
-        <select aria-label="اختار الشهر" value={month} onChange={(e) => setMonth(e.target.value)}>
-          {months.map((key) => (
-            <option key={key} value={key}>
-              {monthLabel(key)}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          aria-label="الشهر اللي بعد"
-          disabled={at >= months.length - 1}
-          onClick={() => setMonth(months[at + 1]!)}
-        >
+        <label className="period-name">
+          <b>
+            {title}
+            {period === "year" ? "" : " ▾"}
+          </b>
+          {period !== "year" && (
+            <input
+              type="date"
+              aria-label="اختار تاريخ"
+              value={anchor}
+              min={first}
+              max={today}
+              onClick={(e) => e.currentTarget.showPicker?.()}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (value && value <= today) setAnchor(value);
+              }}
+            />
+          )}
+        </label>
+        <button type="button" aria-label="اللي بعد" disabled={to >= today} onClick={() => go(1)}>
           <ChevronLeft />
         </button>
       </div>
 
       <div className="chart-card">
-        <span className="chart-label">مصاريفك اليومية، بدون الإيجار والفواتير</span>
+        <span className="chart-label">مصاريفك، بدون الإيجار والفواتير</span>
         <strong className="chart-total">
           {money(total)} <small>JOD</small>
         </strong>
         <div className="chart-stats">
-          <span>
-            معدّل اليوم <b>{short(total / passed)}</b>
-          </span>
-          {line !== null && (
-            <span>
-              حدّك باليوم <b>{short(line)}</b>
-            </span>
-          )}
-        </div>
-
-        <div
-          className="chart-plot"
-          onPointerDown={scrub}
-          onPointerMove={(e) => e.buttons > 0 && scrub(e)}
-        >
-          {line !== null && (
-            <i className="chart-limit" style={{ bottom: `${(line / max) * 100}%` }} />
-          )}
-          {days.map((d) => (
-            <button
-              key={d.date}
-              type="button"
-              disabled={d.date > today}
-              className={
-                "chart-day" +
-                (d.date === day.date ? " on" : "") +
-                (line !== null && d.total > line ? " over" : "")
-              }
-              aria-label={`${dayLabel(d.date)}: ${money(d.total)} دينار`}
-              aria-pressed={d.date === day.date}
-              onClick={() => setPicked(d.date)}
-            >
-              <i style={{ height: d.total ? `max(4px, ${(d.total / max) * 100}%)` : undefined }} />
-            </button>
-          ))}
-        </div>
-        <div className="chart-axis" aria-hidden="true">
-          {days.map((d, i) => (
-            <span key={d.date}>{i % 7 === 0 ? i + 1 : ""}</span>
-          ))}
-        </div>
-
-        {line !== null && (
-          <p className="chart-note">
-            {over ? (
-              <>
-                <i className="over" />{" "}
-                {over === 1
-                  ? "يوم واحد"
-                  : over === 2
-                    ? "يومين"
-                    : `${over} ${over <= 10 ? "أيام" : "يوم"}`}{" "}
-                فوق حدّك
-              </>
+          {period === "day" ? (
+            line === null ? (
+              <span>{own.length ? operations(own.length) : "ما صرفت إشي"}</span>
             ) : (
-              "ولا يوم فوق حدّك"
+              <span className={total > line ? "over" : ""}>
+                حدّك باليوم <b>{short(line)}</b> · {total > line ? "زدت" : "باقي"}{" "}
+                <b>{short(Math.abs(line - total))}</b>
+              </span>
+            )
+          ) : (
+            <>
+              <span>
+                {period === "year" ? "معدّل الشهر" : "معدّل اليوم"} <b>{short(total / passed)}</b>
+              </span>
+              {line !== null && period !== "year" && (
+                <span>
+                  حدّك باليوم <b>{short(line)}</b>
+                </span>
+              )}
+            </>
+          )}
+        </div>
+
+        {period === "day" ? (
+          line !== null && (
+            <div className={"chart-meter" + (total > line ? " over" : "")}>
+              <i style={{ width: `${Math.min(100, (total / (line || 1)) * 100)}%` }} />
+            </div>
+          )
+        ) : (
+          <>
+            <div
+              className={"chart-plot" + (period === "month" ? "" : " wide")}
+              onPointerDown={scrub}
+              onPointerMove={(e) => e.buttons > 0 && scrub(e)}
+            >
+              {line !== null && period !== "year" && (
+                <i className="chart-limit" style={{ bottom: `${(line / max) * 100}%` }} />
+              )}
+              {bars.map((b) => (
+                <button
+                  key={b.key}
+                  type="button"
+                  disabled={b.future}
+                  className={
+                    "chart-day" +
+                    (b.on ? " on" : "") +
+                    (line !== null && period !== "year" && b.total > line ? " over" : "")
+                  }
+                  aria-label={`${b.name}: ${money(b.total)} دينار`}
+                  aria-pressed={b.on}
+                  onClick={b.go}
+                >
+                  <i
+                    style={{ height: b.total ? `max(4px, ${(b.total / max) * 100}%)` : undefined }}
+                  />
+                </button>
+              ))}
+            </div>
+            <div className="chart-axis" aria-hidden="true">
+              {bars.map((b) => (
+                <span key={b.key}>{b.axis}</span>
+              ))}
+            </div>
+            {line !== null && period !== "year" && (
+              <p className="chart-note">
+                {over ? (
+                  <>
+                    <i />{" "}
+                    {over === 1
+                      ? "يوم واحد"
+                      : over === 2
+                        ? "يومين"
+                        : `${over} ${over <= 10 ? "أيام" : "يوم"}`}{" "}
+                    فوق حدّك
+                  </>
+                ) : (
+                  "ولا يوم فوق حدّك"
+                )}
+                <span className="chart-key">الخط = حدّك</span>
+              </p>
             )}
-            <span className="chart-key">الخط = حدّك</span>
-          </p>
+          </>
         )}
       </div>
 
-      <div className="day-strip" ref={strip}>
-        {days
-          .filter((d) => d.date <= today)
-          .map((d) => (
-            <button
-              key={d.date}
-              type="button"
-              aria-pressed={d.date === day.date}
-              aria-label={dayLabel(d.date)}
-              onClick={() => setPicked(d.date)}
-            >
-              <small>{WEEKDAYS[new Date(year, m - 1, +d.date.slice(8)).getDay()]}</small>
-              <b>{+d.date.slice(8)}</b>
-              <i className={!d.total ? "" : line !== null && d.total > line ? "over" : "has"} />
-            </button>
-          ))}
-      </div>
-
       <div className="daily-day">
-        <label className="day-title">
-          <b>
-            {day.date === today ? "اليوم · " : ""}
-            {dayLabel(day.date)} ▾
-          </b>
-          <span>
-            {day.total ? (
-              <>
-                <bdi dir="ltr">{money(day.total)} JOD</bdi> · {operations(day.items.length)}
-              </>
-            ) : (
-              "ما صرفت إشي"
+        {period !== "day" && (
+          <div className="day-title">
+            <b>
+              {period === "year"
+                ? monthLabel(listKey)
+                : (anchor === today ? "اليوم · " : "") + dayLabel(anchor)}
+            </b>
+            <span>
+              {list.length ? (
+                <>
+                  <bdi dir="ltr">{money(sum(list))} JOD</bdi> · {operations(list.length)}
+                </>
+              ) : (
+                "ما صرفت إشي"
+              )}
+            </span>
+          </div>
+        )}
+        {period === "year" ? (
+          <>
+            {[...groups]
+              .sort((a, b) => b[1].total - a[1].total)
+              .map(([name, g]) => (
+                <div className="year-group" key={name}>
+                  <i style={{ background: g.color || "var(--t-low)" }} />
+                  <span>{name}</span>
+                  <b>{money(g.total)}</b>
+                </div>
+              ))}
+            {list.length > 0 && (
+              <button type="button" className="lv-add-due" onClick={() => setPeriod("month")}>
+                شوف أيام الشهر
+              </button>
             )}
-          </span>
-          <input
-            type="date"
-            aria-label="اختار تاريخ"
-            value={day.date}
-            min={`${first}-01`}
-            max={today}
-            onClick={(e) => e.currentTarget.showPicker?.()}
-            onChange={(e) => {
-              const date = e.target.value;
-              if (!date || date > today) return;
-              setMonth(date.slice(0, 7));
-              setPicked(date);
-            }}
-          />
-        </label>
-        {day.items.map((item) => (
-          <DailyRow key={item.id} item={item} />
-        ))}
+          </>
+        ) : (
+          list.map((item) => <DailyRow key={item.id} item={item} />)
+        )}
+        {period === "day" && !list.length && <p className="day-empty">ما صرفت إشي بهاليوم</p>}
       </div>
     </>
   );

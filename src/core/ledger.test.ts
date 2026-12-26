@@ -20,6 +20,7 @@ import {
   type Month,
   type Spend,
   dailyLimit,
+  periodRange,
 } from "./ledger.ts";
 
 const month: Month = {
@@ -149,4 +150,12 @@ test("dailyLimit: salary less the bills, over the days of the month", () => {
   assert.equal(dailyLimit(month, "2026-12"), 620 / 31);
   assert.equal(dailyLimit({ ...month, budget: 0 }, "2026-12"), null);
   assert.equal(dailyLimit({ ...month, budget: 100 }, "2026-12"), 0);
+});
+
+test("periodRange covers the day, week, month and year around a date", () => {
+  assert.deepEqual(periodRange("day", "2026-12-26"), ["2026-12-26", "2026-12-26"]);
+  assert.deepEqual(periodRange("week", "2026-12-26"), ["2026-12-20", "2026-12-26"]);
+  assert.deepEqual(periodRange("week", "2027-01-01"), ["2026-12-27", "2027-01-02"]);
+  assert.deepEqual(periodRange("month", "2026-02-10"), ["2026-02-01", "2026-02-28"]);
+  assert.deepEqual(periodRange("year", "2026-02-10"), ["2026-01-01", "2026-12-31"]);
 });

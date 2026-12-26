@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { useEffect, useState } from "react";
 import { LvCategory, type LvCatData } from "./LvCategory";
 import { SpendRows, type SpendRow } from "./SpendRows";
 import { money } from "@/core/ledger";
@@ -27,23 +28,74 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
   const w = window as any;
   const planned = sections.reduce((a, s) => a + s.amount, 0);
   let other = 0;
+  const colors = new Map(
+    sections.map((s) => [s.id, COLORS[s.id] ?? OTHERS[other++ % OTHERS.length]]),
+  );
+  const [picked, setPicked] = useState("needs");
+  const open = sections.some((s) => s.id === picked) ? picked : sections[0]?.id;
+
+  // the search jumps into a group: show its section first
+  useEffect(() => {
+    const show = (e: Event) => {
+      const section = cats.find((c) => c.id === (e as CustomEvent).detail)?.section;
+      if (section) setPicked(section);
+    };
+    window.addEventListener("flowance:show-group", show);
+    return () => window.removeEventListener("flowance:show-group", show);
+  }, [cats]);
 
   return (
     <>
+      <div className="sec-tabs" role="tablist" aria-label="أقسام الراتب">
+        {sections.map((s) => {
+          const over = budget > 0 && s.used > s.amount;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              role="tab"
+              aria-selected={s.id === open}
+              className={over ? "over" : ""}
+              style={{ ["--sec" as any]: colors.get(s.id) }}
+              onClick={() => setPicked(s.id)}
+            >
+              <b>{s.name}</b>
+              <span>
+                {budget <= 0
+                  ? whole(s.used)
+                  : over
+                    ? `زدت ${whole(s.used - s.amount)}`
+                    : `باقي ${whole(s.amount - s.used)}`}
+              </span>
+              <em>
+                <i
+                  style={{
+                    width: `${budget > 0 ? Math.min(100, (s.used / (s.amount || 1)) * 100) : 0}%`,
+                  }}
+                />
+              </em>
+            </button>
+          );
+        })}
+      </div>
+
       {sections.map((section) => {
-        const color = COLORS[section.id] ?? OTHERS[other++ % OTHERS.length];
+        const color = colors.get(section.id);
         const groups = cats.filter((c) => c.section === section.id);
         const over = budget > 0 && section.used > section.amount;
         return (
-          <section className="home-sec" key={section.id} style={{ ["--sec" as any]: color }}>
+          <section
+            className="home-sec"
+            key={section.id}
+            hidden={section.id !== open}
+            style={{ ["--sec" as any]: color }}
+          >
             <button type="button" className="home-sec-head" onClick={() => editSection(section.id)}>
               <h2>{section.name}</h2>
               <span className={over ? "over" : ""}>
                 {budget <= 0
-                  ? whole(section.used)
-                  : over
-                    ? `زدت ${whole(section.used - section.amount)} عن ${whole(section.amount)}`
-                    : `باقي ${whole(section.amount - section.used)} من ${whole(section.amount)}`}
+                  ? "عدّل القسم"
+                  : `صرفت ${whole(section.used)} من ${whole(section.amount)}`}
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -56,15 +108,6 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
                 </svg>
               </span>
             </button>
-            {budget > 0 && (
-              <div className={"home-sec-bar" + (over ? " over" : "")}>
-                <i
-                  style={{
-                    width: `${Math.min(100, (section.used / (section.amount || 1)) * 100)}%`,
-                  }}
-                />
-              </div>
-            )}
             <div className="sec-groups" data-section={section.id}>
               {groups.map((cat) => (
                 <LvCategory key={cat.id} cat={cat} />

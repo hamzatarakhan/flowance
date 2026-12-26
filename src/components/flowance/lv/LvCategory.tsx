@@ -84,7 +84,7 @@ export function LvCategory({ cat }: { cat: LvCatData }) {
 
         <span className="lv-cat-total">
           {items.length > 0 || spent
-            ? `${w.f ? w.f(total + spent, dec) : total + spent} ${currency}`
+            ? `${w.f ? w.f(total + spent, dec) : total + spent}`
             : "—"}
         </span>
 

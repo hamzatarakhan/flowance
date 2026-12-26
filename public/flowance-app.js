@@ -2065,6 +2065,7 @@ function jumpToItem(itemId, catId) {
   closeSearch();
   if (catId==='daily') { const hit = dailyItems().find(r => r.id === itemId); _dailyFocus = hit ? { date: hit.date } : null; setMode('daily'); return; }
   setMode('monthly');
+  window.dispatchEvent(new CustomEvent('flowance:show-group', { detail: catId })); // its section may be closed
   // open the group the item sits in
   document.querySelector(`.lv-cat[data-catid="${catId}"] .lv-cat-text[aria-expanded="false"]`)?.click();
   setTimeout(()=>{
