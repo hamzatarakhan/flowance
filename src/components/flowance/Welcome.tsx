@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMonth } from "@/lib/month-store";
 import { saveProfile, useProfile } from "@/lib/profile";
 import { Sky } from "./Sky";
+import { soundOn } from "@/lib/sound";
 
 const w = () => window as any;
 const ACCOUNT = "flowance_preview_account";
@@ -13,6 +14,16 @@ const ACCOUNT = "flowance_preview_account";
  * kept on the phone like any others, and a flag stands in for the session.
  * ponytail: swap the flag and the timeout for Supabase's Google sign-in when the keys exist.
  */
+/** Plays with its sounds, unless they are switched off. A phone that refuses sound here plays it muted. */
+const playAloud = (v: HTMLVideoElement | null) => {
+  if (!v) return;
+  v.muted = !soundOn();
+  v.play().catch(() => {
+    v.muted = true;
+    v.play().catch(() => {});
+  });
+};
+
 export const previewAccount = () => localStorage.getItem(ACCOUNT) === "1";
 export function setPreviewAccount(on: boolean) {
   if (on) localStorage.setItem(ACCOUNT, "1");
@@ -81,8 +92,7 @@ export function Welcome() {
           src={`${import.meta.env.BASE_URL}how.mp4`}
           poster={`${import.meta.env.BASE_URL}how.jpg`}
           controls
-          autoPlay
-          muted
+          ref={playAloud}
           playsInline
           onClick={(e) => e.stopPropagation()} // the shade behind closes on a tap
         />
