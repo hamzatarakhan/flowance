@@ -3,19 +3,26 @@
 
 export type Sound = "tap" | "tick" | "pop" | "bubble" | "air";
 
-const VOLUME: Record<Sound, number> = { tap: 0.25, tick: 0.35, pop: 0.35, bubble: 0.45, air: 0.25 };
+// the files peak at -6 dB; these are set by ear on a phone speaker, where quiet clicks vanish
+const VOLUME: Record<Sound, number> = { tap: 1, tick: 1.9, pop: 1, bubble: 1.4, air: 0.8 };
 
 export const soundOn = () => localStorage.getItem("fsound") !== "off";
 export const setSound = (on: boolean) => localStorage.setItem("fsound", on ? "on" : "off");
 
 let ctx: AudioContext | undefined;
 let last = 0;
-let idle: number | undefined;
 const loaded = new Map<Sound, Promise<AudioBuffer>>();
 
 /** Must first run inside a tap: a phone only lets a page start audio from one. */
 function wake() {
-  ctx ??= new AudioContext();
+  if (!ctx) {
+    ctx = new AudioContext();
+    // an iPhone stays mute until something has been started from inside the tap itself
+    const silent = ctx.createBufferSource();
+    silent.buffer = ctx.createBuffer(1, 1, 22050);
+    silent.connect(ctx.destination);
+    silent.start();
+  }
   void ctx.resume();
   return ctx;
 }
@@ -41,9 +48,6 @@ export async function play(name: Sound) {
   } catch {
     loaded.delete(name); // offline the first time: try again on the next press
   }
-  // let go of the audio soon, so it is never in the microphone's way
-  clearTimeout(idle);
-  idle = window.setTimeout(() => void audio.suspend(), 800);
 }
 
 /** Which sound a press makes. The microphone buttons make none. */
@@ -60,6 +64,11 @@ if (typeof document !== "undefined") {
   document.addEventListener(
     "click",
     (e) => {
+      // let go of the audio before the microphone opens
+      if (e.target instanceof Element && e.target.closest(".orb, .quickadd-mic")) {
+        void ctx?.suspend();
+        return;
+      }
       const name = e.target instanceof Element ? soundFor(e.target) : null;
       if (!name || !soundOn()) return;
       wake();
