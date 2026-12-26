@@ -387,6 +387,7 @@ function setSections(sections) {
 function pickSection(catId) {
   const cat = (S.cats_order || []).find(c => c.id === catId);
   if (!cat) return;
+  if (!FlowanceCore.sectionsOf(S).length) return toast('ضيف قسم أول');
   const overlay = document.createElement('div');
   overlay.className = 'confirm-overlay';
   overlay.innerHTML = '<div class="confirm-sheet"><p class="confirm-msg">بأي قسم؟</p><div class="move-cats-list"></div><button class="confirm-no">إلغاء</button></div>';
