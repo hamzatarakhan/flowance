@@ -316,12 +316,16 @@ function toast(msg, color) {
 /* ════════════════════════════════════════
    Theme
    ════════════════════════════════════════ */
-function toggleTheme() {
-  const dark = document.documentElement.dataset.theme === 'dark';
-  document.documentElement.dataset.theme = dark ? 'light' : 'dark';
-  updateThemeIcon(!dark);
-  localStorage.setItem('ftheme_ar', document.documentElement.dataset.theme);
+// 'light', 'dark' or 'auto' (follow the phone, the default: nothing is stored)
+function setTheme(mode) {
+  if (mode === 'auto') localStorage.removeItem('ftheme_ar'); else localStorage.setItem('ftheme_ar', mode);
+  const dark = mode === 'auto' ? !matchMedia('(prefers-color-scheme: light)').matches : mode === 'dark';
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  updateThemeIcon(dark);
 }
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+  if (!localStorage.getItem('ftheme_ar')) setTheme('auto');
+});
 function updateThemeIcon(isDark) {
   const top = getComputedStyle(document.documentElement).getPropertyValue('--top').trim();
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top); // the status bar, where the phone uses it
