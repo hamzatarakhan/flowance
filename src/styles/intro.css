@@ -10,7 +10,7 @@ html[data-theme="light"]:has(.night) { --top: #f4f6fc !important; }
 /* everything under the sky reads the dark colours, whatever the app's theme is */
 .night {
   --a: #3b6cff; --b: #22d3f5;
-  --ink: 255, 255, 255; --pane: rgba(255, 255, 255, 0.06); --go: rgba(79, 132, 247, 0.36);
+  --ink: 255, 255, 255; --pane: rgba(255, 255, 255, 0.06);
   --bg: #05060f; --bg-card: rgba(var(--ink), 0.06); --bg-row: rgba(var(--ink), 0.06); --bg-input: rgba(var(--ink), 0.06); --bg-hover: rgba(var(--ink), 0.1);
   --border: rgba(var(--ink), 0.12); --border-md: rgba(var(--ink), 0.16);
   --t-hi: #fff; --t-mid: rgba(var(--ink), 0.72); --t-low: rgba(var(--ink), 0.55); --t-dim: rgba(var(--ink), 0.55);
@@ -19,7 +19,7 @@ html[data-theme="light"]:has(.night) { --top: #f4f6fc !important; }
 }
 /* the same screens in the light theme */
 [data-theme="light"] .night {
-  --ink: 20, 31, 54; --pane: rgba(255, 255, 255, 0.75); --go: rgba(47, 102, 214, 0.94);
+  --ink: 20, 31, 54; --pane: rgba(255, 255, 255, 0.75);
   --bg: #f4f6fc; --bg-card: rgba(255, 255, 255, 0.75); --bg-row: rgba(255, 255, 255, 0.75); --bg-input: rgba(255, 255, 255, 0.75); --bg-hover: rgba(20, 31, 54, 0.06);
   --t-hi: #141f36; --t-mid: rgba(20, 31, 54, 0.74); --t-low: rgba(20, 31, 54, 0.6); --t-dim: rgba(20, 31, 54, 0.6);
   --brand: #2f5fd8; --brand-tint: rgba(47, 95, 216, 0.1); --rim: var(--border);
@@ -46,7 +46,9 @@ html[data-theme="light"]:has(.night) { --top: #f4f6fc !important; }
 }
 
 /* ── top ── */
-.in-top { display: flex; align-items: center; gap: 14px; }
+.in-top { display: flex; align-items: center; gap: 10px; }
+.in-back { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid rgba(var(--ink), 0.12); border-radius: 50%; background: var(--pane); color: var(--t-hi); }
+.in-back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .in-dots { flex: 1; display: flex; gap: 6px; }
 .in-dots button { position: relative; flex: 1; height: 28px; border: 0; padding: 0; background: none; }
 .in-dots button::before, .in-dots button::after { content: ''; position: absolute; inset-inline: 0; top: 12px; height: 4px; border-radius: 99px; background: rgba(var(--ink), 0.16); }
@@ -140,7 +142,7 @@ html[data-theme="light"]:has(.night) { --top: #f4f6fc !important; }
 .in-actions { display: flex; flex-direction: column; gap: 8px; }
 .night .in-go, .night .in-quiet, .night .capture-skip.done, .night .wl-primary, .night .capture-line button, .night .capture-draft button:first-child {
   border: 1px solid rgba(150, 182, 255, 0.34); border-top-color: rgba(255, 255, 255, 0.36);
-  background: var(--go); color: #fff;
+  background: var(--cta-bg); color: var(--cta-ink);
   -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
 }
 .night .in-go, .night .in-quiet {

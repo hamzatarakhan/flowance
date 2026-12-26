@@ -320,6 +320,18 @@ export function Intro() {
       <Sky />
 
       <div className="in-top">
+        {/* kept in place on the first slide, so the bar never jumps */}
+        <button
+          type="button"
+          className="in-back"
+          aria-label="رجوع"
+          style={step ? undefined : { visibility: "hidden" }}
+          onClick={() => go(step - 1)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
         <span className="in-dots" aria-label={`${step + 1} من ${SLIDES.length}`}>
           {SLIDES.map((s, i) => (
             <button

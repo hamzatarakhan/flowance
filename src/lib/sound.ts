@@ -30,7 +30,20 @@ function wake() {
 export async function play(name: Sound) {
   if (!soundOn()) return;
   last = performance.now();
-  const audio = wake();
+  await emit(wake(), name, VOLUME[name]);
+}
+
+/** A counter turning over while a number rolls. Silent until a press has opened the audio. */
+let counted = 0;
+export function countTick() {
+  if (!ctx || ctx.state !== "running" || !soundOn()) return;
+  const now = performance.now();
+  if (now - counted < 70) return; // several numbers roll together: one counter
+  counted = now;
+  void emit(ctx, "tick", 0.55);
+}
+
+async function emit(audio: AudioContext, name: Sound, volume: number) {
   let buffer = loaded.get(name);
   if (!buffer) {
     buffer = fetch(`/sounds/${name}.mp3`)
@@ -42,7 +55,7 @@ export async function play(name: Sound) {
     const source = audio.createBufferSource();
     source.buffer = await buffer;
     const gain = audio.createGain();
-    gain.gain.value = VOLUME[name];
+    gain.gain.value = volume;
     source.connect(gain).connect(audio.destination);
     source.start();
   } catch {
@@ -77,6 +90,15 @@ if (typeof document !== "undefined") {
       setTimeout(() => last < at && void play(name));
     },
     true,
+  );
+  // a finger lifting is enough to open the audio, so a dragged slider can count
+  document.addEventListener(
+    "touchend",
+    (e) => {
+      if (e.target instanceof Element && e.target.closest(".orb, .quickadd-mic")) return;
+      if (soundOn()) wake();
+    },
+    { capture: true, passive: true },
   );
   window.addEventListener("flowance:sound", (e) => void play((e as CustomEvent<Sound>).detail));
 }
