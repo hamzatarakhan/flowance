@@ -6,6 +6,7 @@ import "@/styles/redesign.css";
 import "@/styles/motion.css";
 import "@/styles/intro.css";
 import { bootFlowance } from "@/lib/flowance-runtime";
+import "@/lib/sound";
 import { registerFlowanceUI } from "@/lib/flowance-ui";
 import { LoadScreen } from "@/components/flowance/LoadScreen";
 import { Tour } from "@/components/flowance/Tour";

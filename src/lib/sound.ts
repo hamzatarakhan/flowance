@@ -1,0 +1,73 @@
+// Short sounds for what the user does, cut from the brand folder into public/sounds.
+// Web Audio, so an iPhone's silent switch mutes them like any app.
+
+export type Sound = "tap" | "tick" | "pop" | "bubble" | "air";
+
+const VOLUME: Record<Sound, number> = { tap: 0.25, tick: 0.35, pop: 0.35, bubble: 0.45, air: 0.25 };
+
+export const soundOn = () => localStorage.getItem("fsound") !== "off";
+export const setSound = (on: boolean) => localStorage.setItem("fsound", on ? "on" : "off");
+
+let ctx: AudioContext | undefined;
+let last = 0;
+let idle: number | undefined;
+const loaded = new Map<Sound, Promise<AudioBuffer>>();
+
+/** Must first run inside a tap: a phone only lets a page start audio from one. */
+function wake() {
+  ctx ??= new AudioContext();
+  void ctx.resume();
+  return ctx;
+}
+
+export async function play(name: Sound) {
+  if (!soundOn()) return;
+  last = performance.now();
+  const audio = wake();
+  let buffer = loaded.get(name);
+  if (!buffer) {
+    buffer = fetch(`/sounds/${name}.mp3`)
+      .then((r) => r.arrayBuffer())
+      .then((b) => audio.decodeAudioData(b));
+    loaded.set(name, buffer);
+  }
+  try {
+    const source = audio.createBufferSource();
+    source.buffer = await buffer;
+    const gain = audio.createGain();
+    gain.gain.value = VOLUME[name];
+    source.connect(gain).connect(audio.destination);
+    source.start();
+  } catch {
+    loaded.delete(name); // offline the first time: try again on the next press
+  }
+  // let go of the audio soon, so it is never in the microphone's way
+  clearTimeout(idle);
+  idle = window.setTimeout(() => void audio.suspend(), 800);
+}
+
+/** Which sound a press makes. The microphone buttons make none. */
+function soundFor(el: Element): Sound | null {
+  if (el.closest(".orb, .quickadd-mic")) return null;
+  if (el.closest(".lv-chk, button.in-row")) return "bubble";
+  if (el.closest(".nav-tab, .sec-tabs, .set-seg, .period-tabs, .in-dots, .in-legend"))
+    return "tick";
+  if (el.closest(".quickadd-fab, .quick-actions button, .set-row, .swipe-del")) return "air";
+  return el.closest("button, [role='button'], [role='tab']") ? "tap" : null;
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "click",
+    (e) => {
+      const name = e.target instanceof Element ? soundFor(e.target) : null;
+      if (!name || !soundOn()) return;
+      wake();
+      const at = performance.now();
+      // one sound per press: what the press did (a saved expense) speaks instead of the button
+      setTimeout(() => last < at && void play(name));
+    },
+    true,
+  );
+  window.addEventListener("flowance:sound", (e) => void play((e as CustomEvent<Sound>).detail));
+}

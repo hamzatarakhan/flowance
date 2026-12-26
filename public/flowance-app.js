@@ -2355,6 +2355,7 @@ function addExpense(rawName, rawAmount, due, monthly, group, date) {
   if (!(amount > 0)) { toast('اكتب المبلغ', 'var(--c-danger)'); return false; }
   const name = String(rawName || '').trim() || (due ? 'التزام' : 'مصروف');
   if (navigator.vibrate) navigator.vibrate(12);
+  window.dispatchEvent(new CustomEvent('flowance:sound', { detail: 'pop' }));
 
   if (!due) {
     const added = dailyAdd(name, amount, date);

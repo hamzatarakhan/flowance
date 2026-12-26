@@ -16,6 +16,7 @@ import {
   Trash2,
   Upload,
   UserX,
+  Volume2,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -28,6 +29,7 @@ import { money } from "@/core/ledger";
 import { pickBackup, saveBackup } from "@/data/backup-file";
 import { isDemo, showSample } from "@/data/idb";
 import { useMonth } from "@/lib/month-store";
+import { play, setSound, soundOn } from "@/lib/sound";
 import { saveProfile, squarePhoto, useProfile } from "@/lib/profile";
 
 const w = () => window as any;
@@ -97,6 +99,7 @@ export function Settings() {
   const [account, setAccount] = useState(false);
   const [theme, setTheme] = useState("auto");
   const [look, setLook] = useState("glass");
+  const [sound, setSoundChoice] = useState("on");
   const profile = useProfile();
   const state = useMonth();
 
@@ -111,6 +114,7 @@ export function Settings() {
       window.dispatchEvent(new Event("flowance:report-close"));
       setTheme(localStorage.getItem("ftheme_ar") ?? "auto");
       setLook(document.documentElement.dataset["look"] ?? "glass");
+      setSoundChoice(soundOn() ? "on" : "off");
       setOpen(true);
       tab(true);
       document
@@ -142,6 +146,12 @@ export function Settings() {
     document.documentElement.dataset["look"] = next;
     localStorage.setItem("flook", next);
     setLook(next);
+  };
+
+  const pickSound = (next: string) => {
+    setSound(next === "on");
+    setSoundChoice(next);
+    void play("tick"); // hear it as soon as it is back on
   };
 
   const sample = isDemo();
@@ -230,6 +240,16 @@ export function Settings() {
                 ["plain", "عادي"],
               ]}
               onPick={pickLook}
+            />
+            <Pick
+              icon={Volume2}
+              label="الأصوات"
+              picked={sound}
+              options={[
+                ["on", "شغّالة"],
+                ["off", "مطفية"],
+              ]}
+              onPick={pickSound}
             />
           </div>
         </section>
