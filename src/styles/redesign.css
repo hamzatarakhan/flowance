@@ -768,7 +768,7 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .sec-tabs i { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 9px; background: var(--sec); transition: width 0.3s; }
 .sec-tabs i.owed { opacity: 0.35; }
 .sec-tabs .over i { background: var(--c-danger); }
-.sec-tabs + .home-sec { margin-top: 4px; }
+.home-sec[role="tabpanel"] { margin-top: 4px; }
 .home-sec[hidden] { display: none; }
 /* what scrolls up goes under the status bar, not through it */
 /* iOS 26 frosts the top of a home-screen app unless a solid fixed element over 10px sits there. It

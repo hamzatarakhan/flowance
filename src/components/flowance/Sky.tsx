@@ -1,4 +1,4 @@
-import { type CSSProperties } from "react";
+import { type CSSProperties, type ReactNode } from "react";
 
 import { useTween } from "@/lib/use-tween";
 
@@ -12,17 +12,7 @@ export function Sum({ to, digits = 0 }: { to: number; digits?: number }) {
 }
 
 export function Sky() {
-  return (
-    <div className="in-sky" aria-hidden="true">
-      <i className="in-glow" />
-      <i className="in-glow" />
-      <i className="in-glow" />
-      <i className="in-floor" />
-      {Array.from({ length: 14 }, (_, i) => (
-        <i className="in-star" key={i} style={vars({ "--n": i })} />
-      ))}
-    </div>
-  );
+  return <div className="in-sky" aria-hidden="true" />;
 }
 
 /** The 50 / 30 / 20 the app starts a salary with. */
@@ -36,7 +26,7 @@ export function Split({ pay }: { pay: number }) {
           ["ادخار", 0.2],
         ] as const
       ).map(([name, part], i) => (
-        <span className="in-glass in-pop" style={vars({ "--n": i })} key={name}>
+        <span className="in-pop" style={vars({ "--n": i })} key={name}>
           <small>{name}</small>
           <b>
             <Sum to={pay * part} />
@@ -61,5 +51,24 @@ export function PayRange({ pay, onPay }: { pay: number; onPay: (to: number) => v
       aria-label="اسحب لتختار الراتب"
       style={vars({ "--at": `${((at - 300) / 2700) * 100}%` })}
     />
+  );
+}
+
+/** One pane of glass for the salary: the amount, the slider, and how it splits. */
+export function PayPanel({
+  amount,
+  pay,
+  onPay,
+}: {
+  amount: ReactNode;
+  pay: number;
+  onPay: (to: number) => void;
+}) {
+  return (
+    <div className="in-panel">
+      {amount}
+      <PayRange pay={pay} onPay={onPay} />
+      <Split pay={pay} />
+    </div>
   );
 }

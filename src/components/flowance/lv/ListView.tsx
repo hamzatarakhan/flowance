@@ -109,6 +109,7 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
         return (
           <section
             className="home-sec"
+            role="tabpanel"
             key={section.id}
             hidden={section.id !== open}
             style={{ ["--sec" as any]: color }}

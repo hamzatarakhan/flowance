@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState, type CSSProperties } from "react";
-import { PayRange, Sky, Split } from "./Sky";
+import { PayPanel, Sky } from "./Sky";
 
 type Entry = {
   id?: string;
@@ -82,41 +82,42 @@ export function Capture() {
             if (w().setBudget(salary)) refresh();
           }}
         >
-          <div className="in-wallet">
-            <span className="in-chip" />
-            <span className="in-brand">Flowance</span>
-            <small>راتبك بالشهر</small>
-            <label className="add-amount">
-              <input
-                inputMode="decimal"
-                dir="ltr"
-                placeholder="0"
-                aria-label="الراتب"
-                value={salary}
-                onChange={(e) => setSalary(e.target.value)}
-              />
-              <span>JOD</span>
-            </label>
+          <header className="salary-head">
+            <h1>قديش راتبك بالشهر؟</h1>
+            <p>منه بنحسب قديش باقي معك.</p>
+          </header>
+          <PayPanel
+            pay={parseFloat(salary) || 0}
+            onPay={(to) => setSalary(String(to))}
+            amount={
+              <label className="add-amount">
+                <input
+                  inputMode="decimal"
+                  dir="ltr"
+                  placeholder="0"
+                  aria-label="الراتب"
+                  value={salary}
+                  onChange={(e) => setSalary(e.target.value)}
+                />
+                <span>JOD</span>
+              </label>
+            }
+          />
+          <div className="salary-actions">
+            <button type="submit" className="in-go" disabled={!salary.trim()}>
+              كمّل
+            </button>
+            <button type="button" className="in-quiet" onClick={() => setNoSalary(true)}>
+              بعدين
+            </button>
+            <button
+              type="button"
+              className="in-link"
+              onClick={() => window.dispatchEvent(new Event("flowance:video"))}
+            >
+              شوف كيف بتستخدمه
+            </button>
           </div>
-          <PayRange pay={parseFloat(salary) || 0} onPay={(to) => setSalary(String(to))} />
-          <Split pay={parseFloat(salary) || 0} />
-          <h1>
-            قديش <span className="in-shine">راتبك؟</span>
-          </h1>
-          <p>اكتبه أو اسحب الشريط، وبنحكيلك قديش باقي معك.</p>
-          <button type="submit" className="in-go" disabled={!salary.trim()}>
-            كمّل
-          </button>
-          <button type="button" className="in-quiet" onClick={() => setNoSalary(true)}>
-            بعدين
-          </button>
-          <button
-            type="button"
-            className="in-link"
-            onClick={() => window.dispatchEvent(new Event("flowance:video"))}
-          >
-            ▶ شوف كيف بتستخدمه
-          </button>
         </form>
       </div>
     );
@@ -216,9 +217,7 @@ export function Capture() {
             month: "long",
           })}
         </span>
-        <h1>
-          شو صرفت <span className="in-shine">اليوم؟</span>
-        </h1>
+        <h1>شو صرفت اليوم؟</h1>
         {sum && (
           <p>
             صرفت اليوم <b>{money(sum.today)}</b>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { isDemo, showSample } from "@/data/idb";
-import { PayRange, Sky, Split, Sum, vars } from "./Sky";
+import { PayPanel, Sky, Sum, vars } from "./Sky";
 
 const SEEN = "flowance_intro";
 
@@ -21,16 +21,18 @@ function Salary() {
   const [pay, setPay] = useState(800);
   return (
     <>
-      <div className="in-wallet in-tilt">
-        <span className="in-chip" />
-        <span className="in-brand">Flowance</span>
-        <small>راتبك</small>
-        <b>
-          <Sum to={pay} /> <em>JOD</em>
-        </b>
-      </div>
-      <PayRange pay={pay} onPay={setPay} />
-      <Split pay={pay} />
+      <PayPanel
+        pay={pay}
+        onPay={setPay}
+        amount={
+          <div className="in-amount">
+            <small>راتبك</small>
+            <b>
+              <Sum to={pay} /> <em>JOD</em>
+            </b>
+          </div>
+        }
+      />
     </>
   );
 }
@@ -226,31 +228,31 @@ function Where() {
 }
 
 const SLIDES: {
-  title: [string, string];
+  title: string;
   text: string;
   colors: [string, string];
   Scene: () => ReactNode;
 }[] = [
   {
-    title: ["اعرف قديش", "معك"],
+    title: "اعرف قديش معك",
     text: "اكتب راتبك، وإحنا بنقسّمه وبنحسب الباقي. اسحب وجرّب.",
     colors: ["#3b6cff", "#22d3f5"],
     Scene: Salary,
   },
   {
-    title: ["احكيه،", "وبيتسجّل"],
+    title: "احكيه، وبيتسجّل",
     text: "أو صوّر الفاتورة، أو الصق رسالة البنك. اكبس الكرة.",
     colors: ["#8b5cff", "#ff5fa2"],
     Scene: Voice,
   },
   {
-    title: ["دفعتها؟", "علّم عليها"],
+    title: "دفعتها؟ علّم عليها",
     text: "فواتيرك بتضل قدامك لحد ما تدفعها. اكبس على الدايرة.",
     colors: ["#10d69b", "#2f7bff"],
     Scene: Bills,
   },
   {
-    title: ["وشوف", "وين راحت"],
+    title: "وشوف وين راحت",
     text: "على شو صرفت، باليوم والشهر والسنة. اكبس على أي لون.",
     colors: ["#ffa62b", "#ff4f7b"],
     Scene: Where,
@@ -339,9 +341,7 @@ export function Intro() {
         <div className="in-scene">
           <Scene />
         </div>
-        <h1>
-          <span>{slide.title[0]}</span> <span className="in-shine">{slide.title[1]}</span>
-        </h1>
+        <h1>{slide.title}</h1>
         <p>{slide.text}</p>
       </div>
 

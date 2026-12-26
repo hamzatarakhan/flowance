@@ -4,27 +4,12 @@
 :root { --rim: rgba(255, 255, 255, 0.11); --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0) 55%); --gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 52%); }
 [data-theme="light"] { --rim: #fff; --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 60%); }
 
-/* colour in the air, so the glass has something to bend: each page has its own two lights, and the
-   very top stays --top for the phone's bar */
-:root { --glow: 0.22; }
-[data-theme="light"] { --glow: 0.14; }
-body, .history-view, .search-overlay, .welcome, .capture { --g1: 63, 111, 216; --g2: 139, 92, 255; }
-body:has(#modeTabDaily.on) { --g1: 139, 92, 255; --g2: 255, 95, 162; }
-.report { --g1: 255, 150, 43; --g2: 255, 79, 123; }
-.settings { --g1: 16, 200, 150; --g2: 47, 123, 255; }
+/* soft colour behind, so the glass has something to bend; the very top stays --top */
 body, .report, .settings, .welcome, .capture, .history-view, .search-overlay {
   background:
-    radial-gradient(90% 38% at 100% 30%, rgba(var(--g1), var(--glow)), transparent 70%),
-    radial-gradient(80% 36% at 0% 64%, rgba(var(--g2), var(--glow)), transparent 70%),
+    radial-gradient(75% 30% at 100% 30%, rgba(63, 111, 216, 0.07), transparent 70%),
+    radial-gradient(75% 30% at 0% 70%, rgba(140, 110, 240, 0.04), transparent 70%),
     linear-gradient(180deg, var(--top) 0, var(--bg) 320px) var(--top);
-}
-
-/* the salary card and the main buttons carry the intro's colour into the app */
-:root, [data-theme="light"] { --hero: linear-gradient(135deg, #2c5fd9 0%, #5a49cf 55%, #1d7fb0 100%); }
-.summary-card { border: 1px solid rgba(255, 255, 255, 0.2); }
-.page-head-text h1 {
-  background: linear-gradient(90deg, var(--brand), var(--t-hi) 75%);
-  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
 
 .quick-actions button, .report-total, .report-chart, .report ul li, .set-group, .chart-card, .wl-video, .wl-account, .wl-ways li,
@@ -39,8 +24,8 @@ body, .report, .settings, .welcome, .capture, .history-view, .search-overlay {
   border-top-color: var(--rim);
 }
 .quickadd-fab, .wl-primary, .tour-main, .scan-apply-btn, .capture-skip.done, .capture-line button, .capture-draft button:first-child {
-  background-image: var(--gloss), linear-gradient(135deg, #3f6fd8, #6a52dc);
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background-image: var(--gloss);
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
 }
 .quick-actions svg { background-image: var(--gloss); border: 1px solid var(--rim); }
 
@@ -70,13 +55,6 @@ body, .report, .settings, .welcome, .capture, .history-view, .search-overlay {
 .nav-tab.on { background: transparent; }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* light passes over the salary card now and then */
-  .summary-card::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.14) 50%, transparent 60%);
-    animation: m-pass 6s 1s ease-in-out infinite;
-  }
-  @keyframes m-pass { 0% { transform: translateX(-100%); } 40%, 100% { transform: translateX(100%); } }
   /* ── Press: sink on touch, spring back on release ── (:where keeps any class rule in charge) */
   :where(button, label, [role="button"], [role="tab"]) { transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s, color 0.25s, border-color 0.25s, opacity 0.2s; }
   :where(button, label, [role="button"], [role="tab"]):active:not(:disabled) { transform: scale(0.95); transition-duration: 0.08s; }
@@ -84,20 +62,26 @@ body, .report, .settings, .welcome, .capture, .history-view, .search-overlay {
   .lv-chk { transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s, border-color 0.25s; }
   .lv-chk:active { transform: scale(0.8); }
   .bottom-nav::before { transition: transform 0.5s cubic-bezier(0.34, 1.4, 0.64, 1); }
-  .nav-tab.on svg, .sec-tabs button[aria-selected="true"] { animation: m-pick 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .nav-tab.on svg { animation: m-pick 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+  /* the section boxes are pressed over and over: a slight dip, no spring, and what is under them
+     only fades in */
+  .sec-tabs button { transition: transform 0.15s ease-out, background-color 0.25s, border-color 0.25s; }
+  .sec-tabs button:active { transform: scale(0.98); }
+  .sec-groups > * { animation: m-fade 0.2s ease-out backwards; }
 
   /* ── Tick: the circle pops and the mark is drawn ── */
   .lv-item.paid .lv-chk { animation: m-pick 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
   .lv-item.paid .lv-chk polyline { stroke-dasharray: 24; animation: m-draw 0.35s 0.1s ease-out backwards; }
 
   /* ── Arriving: screens and rows rise into place, one after the other ── */
-  .scroll-body > *, .report > *, .settings > *, .capture > *, .sec-groups > *, .report ul li, .lv-item, .recent-row, .daily-item, .capture-saved li {
+  .scroll-body > *, .report > *, .settings > *, .capture > *, .report ul li, .lv-item, .recent-row, .daily-item, .capture-saved li {
     animation: m-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   }
-  :is(.scroll-body, .report, .settings, .capture, .sec-groups, .report ul, .lv-items-wrap) > :nth-child(2) { animation-delay: 0.05s; }
-  :is(.scroll-body, .report, .settings, .capture, .sec-groups, .report ul, .lv-items-wrap) > :nth-child(3) { animation-delay: 0.1s; }
-  :is(.scroll-body, .report, .settings, .capture, .sec-groups, .report ul, .lv-items-wrap) > :nth-child(4) { animation-delay: 0.15s; }
-  :is(.scroll-body, .report, .settings, .capture, .sec-groups, .report ul, .lv-items-wrap) > :nth-child(n + 5) { animation-delay: 0.2s; }
+  :is(.scroll-body, .report, .settings, .capture, .report ul, .lv-items-wrap) > :nth-child(2) { animation-delay: 0.05s; }
+  :is(.scroll-body, .report, .settings, .capture, .report ul, .lv-items-wrap) > :nth-child(3) { animation-delay: 0.1s; }
+  :is(.scroll-body, .report, .settings, .capture, .report ul, .lv-items-wrap) > :nth-child(4) { animation-delay: 0.15s; }
+  :is(.scroll-body, .report, .settings, .capture, .report ul, .lv-items-wrap) > :nth-child(n + 5) { animation-delay: 0.2s; }
   .quickadd-fab { animation: m-pop 0.5s 0.15s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
 
   /* ── Numbers and charts draw themselves ── */
