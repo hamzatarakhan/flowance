@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { countTick } from "@/lib/sound";
+import { countRoll } from "@/lib/sound";
 
 /** Rolls a number to its new value, from zero the first time. */
 export function useTween(target: number, ms = 700) {
@@ -15,11 +15,11 @@ export function useTween(target: number, ms = 700) {
     }
     const a = from.current;
     const start = performance.now();
+    if (Math.abs(target - a) >= 1) void countRoll(target > a);
     let id = requestAnimationFrame(function step(now) {
       const t = Math.min(1, Math.max(0, (now - start) / ms));
       from.current = a + (target - a) * (1 - (1 - t) ** 3);
       setShown(from.current);
-      if (Math.abs(target - a) >= 1) countTick();
       if (t < 1) id = requestAnimationFrame(step);
     });
     // never leave a sum part way: if frames stall, jump to the real number

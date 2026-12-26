@@ -33,34 +33,58 @@ export async function play(name: Sound) {
   await emit(wake(), name, VOLUME[name]);
 }
 
-/** A counter turning over while a number rolls. Silent until a press has opened the audio. */
-let counted = 0;
-export function countTick() {
-  if (!ctx || ctx.state !== "running" || !soundOn()) return;
-  const now = performance.now();
-  if (now - counted < 70) return; // several numbers roll together: one counter
-  counted = now;
-  void emit(ctx, "tick", 0.55);
+/**
+ * A number rolling to its new value: a few soft clicks that slow as it settles, like a counting
+ * wheel, rising when it goes up. A new roll drops what is left of the last, so a dragged slider
+ * clicks along with the finger. Silent until a press has opened the audio.
+ */
+let rolled = 0;
+let wheel: AudioBufferSourceNode[] = [];
+export async function countRoll(up: boolean) {
+  const audio = ctx;
+  if (!audio || audio.state !== "running" || !soundOn()) return;
+  if (performance.now() - rolled < 100) return; // several numbers roll together: one wheel
+  rolled = performance.now();
+  const buffer = await load(audio, "tick").catch(() => null);
+  if (!buffer) return;
+  wheel.forEach((s) => s.stop());
+  const soft = audio.createBiquadFilter();
+  soft.type = "lowpass";
+  soft.frequency.value = 2600;
+  soft.connect(audio.destination);
+  wheel = [0, 0.09, 0.2, 0.34, 0.53].map((at, i) => {
+    const source = audio.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = up ? 0.9 + i * 0.05 : 1.1 - i * 0.05;
+    const gain = audio.createGain();
+    gain.gain.value = 1.3;
+    source.connect(gain).connect(soft);
+    source.start(audio.currentTime + at);
+    return source;
+  });
 }
 
-async function emit(audio: AudioContext, name: Sound, volume: number) {
+function load(audio: AudioContext, name: Sound) {
   let buffer = loaded.get(name);
   if (!buffer) {
     buffer = fetch(`/sounds/${name}.mp3`)
       .then((r) => r.arrayBuffer())
       .then((b) => audio.decodeAudioData(b));
     loaded.set(name, buffer);
+    buffer.catch(() => loaded.delete(name)); // offline the first time: try again next time
   }
-  try {
-    const source = audio.createBufferSource();
-    source.buffer = await buffer;
-    const gain = audio.createGain();
-    gain.gain.value = volume;
-    source.connect(gain).connect(audio.destination);
-    source.start();
-  } catch {
-    loaded.delete(name); // offline the first time: try again on the next press
-  }
+  return buffer;
+}
+
+async function emit(audio: AudioContext, name: Sound, volume: number) {
+  const buffer = await load(audio, name).catch(() => null);
+  if (!buffer) return;
+  const source = audio.createBufferSource();
+  source.buffer = buffer;
+  const gain = audio.createGain();
+  gain.gain.value = volume;
+  source.connect(gain).connect(audio.destination);
+  source.start();
 }
 
 /** Which sound a press makes. The microphone buttons make none. */
