@@ -434,7 +434,7 @@ function deleteCategory(catId) {
   const name = cat ? (S.labels?.[catId] || cat.name) : catId;
   const count = (S.cats[catId]||[]).length;
   const detail = count > 0 ? ` (${count} بند)` : '';
-  showConfirm(`حذف مجموعة "${name}"${detail}؟`, 'حذف', () => {
+  showConfirm(`حذف مجموعة "${name}"${detail}؟`, 'حذف', () => foldAway(`.lv-cat[data-catid="${catId}"]`, () => {
     S.cats_order = (S.cats_order||[]).filter(c=>c.id!==catId);
     delete S.cats[catId];
     delete S.labels?.[catId];
@@ -442,7 +442,7 @@ function deleteCategory(catId) {
     render();
 
     toast('تم حذف "'+name+'"', 'var(--c-danger)');
-  });
+  }));
 }
 
 /* ════════════════════════════════════════
@@ -585,14 +585,26 @@ function lvTogglePaid(itemId, catId) {
   recalc();
 }
 
+// a row folds away before it leaves the data
+function foldAway(selector, done) {
+  const el = [...document.querySelectorAll(selector)].find(e => e.offsetParent);
+  if (!el?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+  el.style.overflow = 'hidden';
+  const fold = el.animate(
+    [{ height: el.offsetHeight + 'px', opacity: 1 }, { height: '0px', minHeight: '0px', paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', marginBottom: '0px', opacity: 0, transform: 'translateX(-40px)' }],
+    { duration: 260, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' });
+  // a timer, not the animation's end: the delete must happen even if no frames are drawn
+  setTimeout(() => { done(); setTimeout(() => { fold.cancel(); el.style.overflow = ''; }, 120); }, 260);
+}
+
 function lvDeleteItem(itemId, catId) {
-  showConfirm('حذف البند؟', 'حذف', () => {
+  showConfirm('حذف البند؟', 'حذف', () => foldAway('#lv-item-' + itemId, () => {
     S.cats[catId] = (S.cats[catId] || []).filter(r => r.id !== itemId);
     DB.save(S);
     commitEdit(); // an open inline edit would block the re-render
     renderListView(); // React owns the list rows, so let it remove them
     recalc();
-  });
+  }));
 }
 
 /* ════════════════════════════════════════
@@ -2248,6 +2260,9 @@ function dailyUpdate(id, field, value) {
 }
 
 function dailyDelete(id) {
+  foldAway(`.daily-item[data-id="${id}"], .recent-row[data-id="${id}"]`, () => dailyRemove(id));
+}
+function dailyRemove(id) {
   const arr = dailyItems();
   const idx = arr.findIndex(r => r.id === id);
   if (idx === -1) return;

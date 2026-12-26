@@ -1,0 +1,113 @@
+/* Glass and motion. Remove the import in routes/index.tsx to switch all of it off. */
+
+/* ── Liquid glass: a lit top rim and a sheen, no drop shadows ── */
+:root { --rim: rgba(255, 255, 255, 0.24); --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0) 55%); --gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 52%); }
+[data-theme="light"] { --rim: #fff; --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 60%); }
+
+/* soft colour behind, so the glass has something to bend; the very top stays --top */
+body, .report, .settings, .welcome, .capture, .history-view, .search-overlay {
+  background:
+    radial-gradient(75% 30% at 100% 30%, rgba(63, 111, 216, 0.2), transparent 70%),
+    radial-gradient(75% 30% at 0% 70%, rgba(140, 110, 240, 0.13), transparent 70%),
+    linear-gradient(180deg, var(--top) 0, var(--bg) 320px) var(--top);
+}
+
+.quick-actions button, .report-total, .report-chart, .report ul li, .set-group, .chart-card, .wl-video, .wl-account, .wl-ways li,
+.capture-saved li, .capture-line, .capture-due button, .report-links button, .report-month button {
+  background-image: var(--sheen);
+  background-color: color-mix(in srgb, var(--bg-card) 74%, transparent);
+  border-top-color: var(--rim);
+}
+/* these keep their own tint */
+.lv-cat, .sec-tabs button, .sec-add, .lv-add-cat-btn, .wl-ghost, .tour-alt, .set-seg button[aria-pressed="true"], .period-tabs button[aria-selected="true"] {
+  background-image: var(--sheen);
+  border-top-color: var(--rim);
+}
+.quickadd-fab, .wl-primary, .tour-main, .scan-apply-btn, .capture-skip.done, .capture-line button, .capture-draft button:first-child {
+  background-image: var(--gloss);
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+}
+.quick-actions svg { background-image: var(--gloss); border: 1px solid var(--rim); }
+
+/* the pinned sections become a pane of glass over the list */
+.sec-tabs { top: max(11px, env(safe-area-inset-top)); }
+.sec-tabs.stuck { background: color-mix(in srgb, var(--top) 62%, transparent); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
+@media (prefers-reduced-transparency: reduce) { .sec-tabs.stuck { background: var(--top); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* ── The tab bar's lens slides to the chosen tab (right to left) ── */
+.bottom-nav::before {
+  content: ""; position: absolute; top: 4px; bottom: 4px; right: 4px; width: calc((100% - 8px) / 4); border-radius: 999px;
+  background: var(--sheen), color-mix(in srgb, var(--t-hi) 10%, transparent); border-top: 1px solid var(--rim);
+}
+.bottom-nav:has(#modeTabDaily.on)::before { transform: translateX(-100%); }
+.bottom-nav:has(#modeTabReport.on)::before { transform: translateX(-200%); }
+.bottom-nav:has(#modeTabSettings.on)::before { transform: translateX(-300%); }
+.nav-tab { position: relative; }
+.nav-tab.on { background: transparent; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ── Press: sink on touch, spring back on release ── (:where keeps any class rule in charge) */
+  :where(button, label, [role="button"], [role="tab"]) { transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s, color 0.25s, border-color 0.25s, opacity 0.2s; }
+  :where(button, label, [role="button"], [role="tab"]):active:not(:disabled) { transform: scale(0.95); transition-duration: 0.08s; }
+  :is(.set-row, .report-group, .lv-cat-text, .recent-row, .daily-item):active { transform: scale(0.98); }
+  .lv-chk { transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s, border-color 0.25s; }
+  .lv-chk:active { transform: scale(0.8); }
+  .bottom-nav::before { transition: transform 0.5s cubic-bezier(0.34, 1.4, 0.64, 1); }
+  .nav-tab.on svg, .sec-tabs button[aria-selected="true"] { animation: m-pick 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+  /* ── Tick: the circle pops and the mark is drawn ── */
+  .lv-item.paid .lv-chk { animation: m-pick 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .lv-item.paid .lv-chk polyline { stroke-dasharray: 24; animation: m-draw 0.35s 0.1s ease-out backwards; }
+
+  /* ── Arriving: screens and rows rise into place, one after the other ── */
+  .scroll-body > *, .report > *, .settings > *, .capture > *, .sec-groups > *, .report ul li, .lv-item, .recent-row, .daily-item, .capture-saved li {
+    animation: m-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  :is(.scroll-body, .report, .settings, .capture, .sec-groups, .report ul, .lv-items-wrap) > :nth-child(2) { animation-delay: 0.05s; }
+  :is(.scroll-body, .report, .settings, .capture, .sec-groups, .report ul, .lv-items-wrap) > :nth-child(3) { animation-delay: 0.1s; }
+  :is(.scroll-body, .report, .settings, .capture, .sec-groups, .report ul, .lv-items-wrap) > :nth-child(4) { animation-delay: 0.15s; }
+  :is(.scroll-body, .report, .settings, .capture, .sec-groups, .report ul, .lv-items-wrap) > :nth-child(n + 5) { animation-delay: 0.2s; }
+  .quickadd-fab { animation: m-pop 0.5s 0.15s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+
+  /* ── Numbers and charts draw themselves ── */
+  .track .fill, .sec-tabs i, .chart-meter i, .report-group em { animation: m-fill 0.9s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .track .fill, .chart-meter i { transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .trend i, .chart-day i { transform-origin: bottom; animation: m-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .trend button:nth-of-type(2) i { animation-delay: 0.05s; }
+  .trend button:nth-of-type(3) i { animation-delay: 0.1s; }
+  .trend button:nth-of-type(4) i { animation-delay: 0.15s; }
+  .trend button:nth-of-type(5) i { animation-delay: 0.2s; }
+  .trend button:nth-of-type(6) i { animation-delay: 0.25s; }
+  .donut circle { animation: m-donut 0.9s 0.1s cubic-bezier(0.4, 0, 0.2, 1) backwards; }
+
+  /* ── Sheets and dialogs ── */
+  .confirm-sheet, .scan-sheet:not(.add-sheet), .history-sheet, .video-sheet { animation: m-sheet 0.45s cubic-bezier(0.32, 0.72, 0, 1) backwards; }
+  .confirm-overlay::before, .scan-overlay::before, .history-overlay::before, .video-shade { animation: m-fade 0.25s ease-out backwards; }
+
+  /* ── Sign-in steps slide in from the next side ── */
+  .wl-step > * { animation: m-step 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .wl-step > :nth-child(2) { animation-delay: 0.06s; }
+  .wl-step > :nth-child(3) { animation-delay: 0.12s; }
+  .wl-step > :nth-child(n + 4) { animation-delay: 0.18s; }
+  .wl-dots i.on:last-of-type, .wl-dots i.on:only-of-type { animation: m-fill 0.5s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .tour-num { animation: m-pick 0.5s 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+
+  /* ── One pass of light over the salary card ── */
+  .summary-card::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(120%);
+    background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.2) 50%, transparent 65%);
+    animation: m-glint 1.4s 0.5s ease-in-out backwards;
+  }
+}
+
+@keyframes m-pick { 40% { transform: scale(1.12); } }
+@keyframes m-pop { from { transform: scale(0.4); opacity: 0; } }
+@keyframes m-draw { from { stroke-dashoffset: 24; } }
+@keyframes m-rise { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
+@keyframes m-step { from { opacity: 0; transform: translateX(-36px); } }
+@keyframes m-fill { from { width: 0; } }
+@keyframes m-grow { from { transform: scaleY(0); } }
+@keyframes m-donut { from { stroke-dasharray: 0 400; } }
+@keyframes m-sheet { from { transform: translateY(100%); } }
+@keyframes m-fade { from { opacity: 0; } }
+@keyframes m-glint { from { transform: translateX(-120%); } to { transform: translateX(120%); } }

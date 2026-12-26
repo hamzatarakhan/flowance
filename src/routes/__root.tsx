@@ -73,7 +73,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" },
+      {
+        name: "viewport",
+        content:
+          "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover",
+      },
       // "Add to Home Screen" then opens without the browser bars
       { name: "theme-color", content: "#141f36" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
@@ -117,6 +121,8 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        {/* keeps iOS 26 from frosting the header; see .status-strip */}
+        <div className="status-strip" aria-hidden="true" />
         {children}
         <Scripts />
       </body>

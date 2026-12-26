@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/flowance/PageHeader";
 import { useEffect, useState } from "react";
 
 import { monthLabel, reportLeft } from "@/core/ledger";
+import { useTween } from "@/lib/use-tween";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 type Item = { id: string; name: string; amount: number; bill: boolean; date: string };
@@ -200,6 +201,8 @@ export function Report() {
     );
   }, [months, from, version]);
 
+  const total = useTween(data?.total ?? 0);
+
   if (!months.length || !data) return null;
   const left = reportLeft(data, data.current);
   const slices = data.total > 0 ? slicesOf(data.groups) : [];
@@ -245,7 +248,7 @@ export function Report() {
       <div className="report-total">
         <span>صرفت</span>
         <strong>
-          {money(data.total)} <small>JOD</small>
+          {money(total)} <small>JOD</small>
         </strong>
         {data.budget > 0 && (
           <dl className="report-math">

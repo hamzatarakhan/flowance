@@ -715,6 +715,9 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 /* sign-in preview */
 .welcome { position: fixed; inset: 0; z-index: 9600; display: flex; flex-direction: column; gap: 16px; margin-inline: auto; max-width: 430px; overflow-y: auto; padding: calc(20px + env(safe-area-inset-top)) 20px calc(16px + var(--safe-b)); color: var(--t-hi); font-family: 'IBM Plex Sans Arabic', sans-serif; text-align: center; }
 .welcome > * { flex: none; }
+.welcome > .wl-step { flex: 1 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.wl-step > * { flex: none; }
+.wl-step > :is(.wl-hero, .wl-center, .wl-form) { flex: 1 0 auto; }
 .welcome button { font-family: inherit; cursor: pointer; }
 .welcome button:disabled { opacity: 0.45; }
 .wl-hero { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
@@ -773,9 +776,10 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .sec-tabs + .home-sec { margin-top: 4px; }
 .home-sec[hidden] { display: none; }
 /* what scrolls up goes under the status bar, not through it */
-/* iOS 26 frosts the top of a home-screen app unless a solid fixed strip over 10px sits there. The
-   safe-area inset is 0 in that mode, so the height needs a floor. Above every page and overlay. */
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: max(11px, env(safe-area-inset-top)); z-index: 9650; background: var(--top); pointer-events: none; }
+/* iOS 26 frosts the top of a home-screen app unless a solid fixed element over 10px sits there. It
+   must be a real element (WebKit ignores pseudo-elements here), and the safe-area inset is 0 in that
+   mode, so the height needs a floor. Above every page and overlay, the splash included. */
+.status-strip { position: fixed; top: 0; left: 0; right: 0; height: max(11px, env(safe-area-inset-top)); z-index: 10000; background-color: var(--top); pointer-events: none; }
 
 /* my expenses: day, week, month, year */
 .period-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 10px; padding: 4px; border-radius: 14px; background: var(--bg-card); border: 1px solid var(--border); }
