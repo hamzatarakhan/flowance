@@ -593,11 +593,6 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .app:has(.gtab-empty) .lv-add-cat-btn { display: none; } /* the empty card already has the button */
 
 /* ── first run: the salary question ── */
-.capture-salary { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; text-align: center; }
-.capture-salary h1 { font-size: 26px; font-weight: 700; }
-.capture-salary p { font-size: 14px; color: var(--t-mid); }
-.capture-salary .capture-skip { margin-top: 0; }
-.capture-salary .capture-skip:disabled { opacity: 0.45; }
 .lv-part { margin: 0; padding: 10px 12px 2px; font-size: 11px; font-weight: 600; color: var(--t-low); }
 /* ── مصاريفي: the list is the page, one card per day ── */
 .app:has(#modeTabDaily.on) :is(.summary-card, .quick-actions) { display: none !important; }

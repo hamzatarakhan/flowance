@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState, type CSSProperties } from "react";
+import { PayRange, Sky, Split } from "./Sky";
 
 type Entry = {
   id?: string;
@@ -71,7 +72,8 @@ export function Capture() {
   // a first-time user says what comes in before being asked what went out
   if (sum?.firstTime && sum.left === null && !noSalary) {
     return (
-      <div className="capture" role="dialog" aria-label="الراتب">
+      <div className="capture night salary" role="dialog" aria-label="الراتب">
+        <Sky />
         <form
           className="capture-salary"
           onSubmit={(e) => {
@@ -80,28 +82,37 @@ export function Capture() {
             if (w().setBudget(salary)) refresh();
           }}
         >
-          <h1>قديش راتبك بالشهر؟</h1>
-          <p>عشان نحكيلك قديش باقي معك</p>
-          <label className="add-amount">
-            <input
-              inputMode="decimal"
-              dir="ltr"
-              placeholder="0"
-              aria-label="الراتب"
-              value={salary}
-              onChange={(e) => setSalary(e.target.value)}
-            />
-            <span>JOD</span>
-          </label>
-          <button type="submit" className="capture-skip done" disabled={!salary.trim()}>
+          <div className="in-wallet">
+            <span className="in-chip" />
+            <span className="in-brand">Flowance</span>
+            <small>راتبك بالشهر</small>
+            <label className="add-amount">
+              <input
+                inputMode="decimal"
+                dir="ltr"
+                placeholder="0"
+                aria-label="الراتب"
+                value={salary}
+                onChange={(e) => setSalary(e.target.value)}
+              />
+              <span>JOD</span>
+            </label>
+          </div>
+          <PayRange pay={parseFloat(salary) || 0} onPay={(to) => setSalary(String(to))} />
+          <Split pay={parseFloat(salary) || 0} />
+          <h1>
+            قديش <span className="in-shine">راتبك؟</span>
+          </h1>
+          <p>اكتبه أو اسحب الشريط، وبنحكيلك قديش باقي معك.</p>
+          <button type="submit" className="in-go" disabled={!salary.trim()}>
             كمّل
           </button>
-          <button type="button" className="capture-skip" onClick={() => setNoSalary(true)}>
+          <button type="button" className="in-quiet" onClick={() => setNoSalary(true)}>
             بعدين
           </button>
           <button
             type="button"
-            className="capture-skip"
+            className="in-link"
             onClick={() => window.dispatchEvent(new Event("flowance:video"))}
           >
             ▶ شوف كيف بتستخدمه
@@ -192,10 +203,11 @@ export function Capture() {
 
   return (
     <div
-      className={"capture" + (saved.length || draft !== null ? " has-saved" : "")}
+      className={"capture night" + (saved.length || draft !== null ? " has-saved" : "")}
       role="dialog"
       aria-label="تسجيل مصروف"
     >
+      <Sky />
       <div className="capture-head">
         <span>
           {new Date().toLocaleDateString("ar-EG-u-nu-latn", {
@@ -204,7 +216,9 @@ export function Capture() {
             month: "long",
           })}
         </span>
-        <h1>شو صرفت اليوم؟</h1>
+        <h1>
+          شو صرفت <span className="in-shine">اليوم؟</span>
+        </h1>
         {sum && (
           <p>
             صرفت اليوم <b>{money(sum.today)}</b>

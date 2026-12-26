@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from "react";
 
 import { useMonth } from "@/lib/month-store";
 import { saveProfile, useProfile } from "@/lib/profile";
+import { Sky } from "./Sky";
 
 const w = () => window as any;
-const SEEN = "flowance_welcomed";
 const ACCOUNT = "flowance_preview_account";
 
 /**
@@ -34,8 +34,7 @@ export function Welcome() {
   const state = useMonth();
 
   useEffect(() => {
-    // once per phone, on the first open; ?login shows it again
-    if (/[?&]login\b/.test(location.search) || !localStorage.getItem(SEEN)) {
+    if (/[?&]login\b/.test(location.search)) {
       atLaunch.current = true;
       setStep("welcome");
     }
@@ -65,7 +64,6 @@ export function Welcome() {
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const close = () => {
-    localStorage.setItem(SEEN, "1");
     setStep(null);
     // the "what did you spend" screen is waiting underneath: let it see the salary
     if (atLaunch.current) window.dispatchEvent(new Event("flowance:capture"));
@@ -98,7 +96,8 @@ export function Welcome() {
   if (!step) return sheet || null;
 
   return (
-    <div className="welcome" role="dialog" aria-label="تسجيل الدخول">
+    <div className="welcome night" role="dialog" aria-label="تسجيل الدخول">
+      <Sky />
       {/* a new step is a new box, so it slides in */}
       <div className="wl-step" key={step}>
         {step === "welcome" && (

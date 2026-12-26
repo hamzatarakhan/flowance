@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/flowance/PageHeader";
 import { previewAccount, SAMPLE_EMAIL, setPreviewAccount } from "@/components/flowance/Welcome";
 import { money } from "@/core/ledger";
 import { pickBackup, saveBackup } from "@/data/backup-file";
-import { isDemo, SAMPLE_DATA, showSample } from "@/data/idb";
+import { isDemo, showSample } from "@/data/idb";
 import { useMonth } from "@/lib/month-store";
 import { saveProfile, squarePhoto, useProfile } from "@/lib/profile";
 
@@ -189,17 +189,13 @@ export function Settings() {
           ))}
         </div>
 
-        {(SAMPLE_DATA || sample) && (
-          <>
-            <h2>للتجربة</h2>
-            <div className="set-group">
-              <Row
-                label={sample ? "ابدأ ببياناتي" : "اعرض بيانات سنة تجريبية"}
-                onClick={() => showSample(!sample)}
-              />
-            </div>
-          </>
-        )}
+        <h2>للتجربة</h2>
+        <div className="set-group">
+          <Row
+            label={sample ? "ابدأ ببياناتي" : "اعرض بيانات سنة تجريبية"}
+            onClick={() => showSample(!sample)}
+          />
+        </div>
 
         <h2>بياناتك</h2>
         <div className="set-group">
@@ -215,6 +211,7 @@ export function Settings() {
 
         <h2>مساعدة</h2>
         <div className="set-group">
+          <Row label="المقدّمة" onClick={() => window.dispatchEvent(new Event("flowance:intro"))} />
           <Row
             label="فيديو: كيف بتستخدمه"
             onClick={() => window.dispatchEvent(new Event("flowance:video"))}

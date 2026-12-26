@@ -4,12 +4,14 @@ import { useEffect } from "react";
 import "@/styles/flowance.css";
 import "@/styles/redesign.css";
 import "@/styles/motion.css";
+import "@/styles/intro.css";
 import { bootFlowance } from "@/lib/flowance-runtime";
 import { registerFlowanceUI } from "@/lib/flowance-ui";
 import { LoadScreen } from "@/components/flowance/LoadScreen";
 import { Tour } from "@/components/flowance/Tour";
 import { Capture } from "@/components/flowance/Capture";
 import { Welcome } from "@/components/flowance/Welcome";
+import { Intro } from "@/components/flowance/Intro";
 import { Report } from "@/components/flowance/Report";
 import { Settings } from "@/components/flowance/Settings";
 import { Header } from "@/components/flowance/Header";
@@ -102,6 +104,7 @@ function FlowancePage() {
       <Capture />
       <Tour />
       <Welcome />
+      <Intro />
     </>
   );
 }

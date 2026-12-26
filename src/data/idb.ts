@@ -27,31 +27,17 @@ function table(database: string, name: string, keyPath: string) {
   };
 }
 
-// For trying the app before release: a phone with nothing on it opens on a year of sample data.
-// ponytail: set to false to release; phones then open empty and the sample only shows at /?demo.
-export const SAMPLE_DATA = true;
-const MODE = "flowance_mode"; // "demo" | "mine"
+// The sample year opens only when asked for: /?demo, or the button in the intro and Settings.
+// ("flowance_mode2": the old key also held the sample that empty phones used to get on their own.)
+const MODE = "flowance_mode2"; // "demo" | "mine"
 const asked = () => /[?&]demo\b/.test(location.search);
 
-export const isDemo = () => asked() || (SAMPLE_DATA && localStorage.getItem(MODE) === "demo");
+export const isDemo = () => asked() || localStorage.getItem(MODE) === "demo";
 
 /** Switch between the sample and the person's own data; each has its own databases. */
 export function showSample(on: boolean) {
   localStorage.setItem(MODE, on ? "demo" : "mine");
   location.href = location.pathname; // drops ?demo
-}
-
-/** First visit: the sample, unless this phone already holds someone's own data. */
-export async function chooseData() {
-  if (!SAMPLE_DATA || asked() || localStorage.getItem(MODE)) return;
-  const read = table("flowance_v6", "state", "id");
-  const saved = await read<Saved | undefined>("readonly", (s) => s.get("main"));
-  const used =
-    !!saved &&
-    (Number(saved.budget) > 0 ||
-      !!saved.daily?.length ||
-      Object.values(saved.cats ?? {}).some((c) => c.length));
-  localStorage.setItem(MODE, used ? "mine" : "demo");
 }
 
 let store: Store | undefined;
