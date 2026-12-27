@@ -573,7 +573,7 @@ export function Welcome() {
             <ul className="wl-ways">
               <li>احكيه بصوتك</li>
               <li>صوّر الفاتورة</li>
-              <li>الصق ملاحظاتك</li>
+              <li>الصق مصاريفك من النوتس</li>
             </ul>
             <button type="button" className="wl-primary" onClick={close}>
               يلا نبلّش

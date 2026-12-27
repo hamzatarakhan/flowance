@@ -69,7 +69,7 @@ export function QuickAdd() {
   // top to bottom, so the voice sits nearest the thumb
   const ways = [
     ["اكتب بإيدك", Pencil, () => setOpen(true)],
-    ["الصق ملاحظاتك", ClipboardPaste, () => w().openScanSheet("txt")],
+    ["الصق مصاريفك من النوتس", ClipboardPaste, () => w().openScanSheet("txt")],
     ["صوّر الفاتورة", Camera, () => w().openScanSheet("img")],
     ["احكي المصروف", Mic, () => window.dispatchEvent(new Event("flowance:capture"))],
   ] as const;
