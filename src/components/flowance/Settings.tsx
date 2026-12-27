@@ -297,7 +297,7 @@ export function Settings() {
             <Row icon={FileText} label="تصدير PDF" onClick={() => w().exportPDF()} />
           </div>
           <p className="set-note">
-            محفوظة على هالجهاز بس. اللي بتسجّله بالصوت أو الصورة أو الرسالة بيروح لـ Google عشان
+            محفوظة على هالجهاز بس. اللي بتسجّله بالصوت أو الصورة أو الرسالة بيروح لـ Google، ومعه أسماء بنودك، عشان
             ينقرأ.
           </p>
         </section>

@@ -89,7 +89,7 @@ function Voice() {
                 <span>
                   {item.name}
                   <small className={placed ? "placed" : ""} key={String(placed)}>
-                    {placed ? item.place : "وين بدك إياه؟"}
+                    {placed ? item.place : "عم يختار البند…"}
                   </small>
                 </span>
                 <b>{item.sum}</b>
@@ -226,7 +226,7 @@ const SLIDES: {
   },
   {
     title: "احكيه، وبيتسجّل",
-    text: "افتح وقول شو اشتريت، وهو بيسجّلهم. بعدين إنت بتختار البند والقسم.",
+    text: "افتح وقول شو اشتريت. بيختارلك القسم والبند، وإنت بتأكد.",
     colors: ["#8b5cff", "#ff5fa2"],
     Scene: Voice,
   },

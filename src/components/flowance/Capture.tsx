@@ -10,9 +10,10 @@ type Entry = {
   amount: number;
   bill: boolean;
   group?: string;
-  suggest?: string | null;
   undo: () => void;
 };
+/** A spend waiting for a yes: the بند and section chosen for it can still be changed. */
+type Pick = { name: string; amount: number; bill: boolean; group?: string; section?: string };
 type Summary = {
   today: number;
   firstTime: boolean;
@@ -30,14 +31,14 @@ const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 // iOS scrolls the screen to where the field was before it moved to the top
 const toTop = (e: React.FocusEvent) => e.currentTarget.closest(".capture")?.scrollTo(0, 0);
 
-/** " · قسم أساسيات" for the بند a spend was filed under; "" when it sits in no section. */
-function sectionLine(month: ReturnType<typeof useMonth>, key: string) {
+/** "أكل وشرب · قسم أساسيات" for the بند a spend was filed under. */
+function groupLine(month: ReturnType<typeof useMonth>, key: string) {
   const group = month?.cats_order?.find((g) => g.id === key);
-  if (!month || !group) return "";
+  if (!month || !group) return "بند";
+  const name = groupName(group, month.labels);
   const sections = sectionsOf(month);
-  const id = sectionOf(group, sections, groupName(group, month.labels));
-  const name = sections.find((s) => s.id === id)?.name;
-  return name ? ` · قسم ${name}` : "";
+  const section = sections.find((s) => s.id === sectionOf(group, sections, name))?.name;
+  return section ? `${name} · قسم ${section}` : name;
 }
 
 export function Capture() {
@@ -49,6 +50,7 @@ export function Capture() {
   // what was said, waiting to be checked
   const [draft, setDraft] = useState<string | null>(null);
   const [saved, setSaved] = useState<Entry[]>([]);
+  const [review, setReview] = useState<Pick[]>([]);
   const [error, setError] = useState("");
   const [sum, setSum] = useState<Summary | null>(null);
   const [salary, setSalary] = useState("");
@@ -157,14 +159,31 @@ export function Capture() {
     navigator.vibrate?.(12);
   };
 
-  const submit = (e: React.FormEvent) => {
+  const look = (found: Pick[]) => {
+    setReview((old) => [...old, ...found]);
+    setError("");
+    (document.activeElement as HTMLElement | null)?.blur(); // the choices must not sit under the keyboard
+    navigator.vibrate?.(12);
+  };
+
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const items = w().parseExpenseLine(text);
     if (!items.length) return setError("اكتب المبلغ مع الاسم، مثلاً: قهوة 2.5");
-    add(w().captureSave(items));
+    let found: Pick[] = items.map(w().captureGuess);
     setText("");
     setHeard("");
-    (document.activeElement as HTMLElement | null)?.blur(); // the group question must not sit under the keyboard
+    (document.activeElement as HTMLElement | null)?.blur();
+    if (found.some((x) => !x.bill && !x.group)) {
+      setMic("thinking");
+      try {
+        found = await w().captureRecordParse(text);
+      } catch {
+        // offline: the list still shows, and the user picks
+      }
+      setMic("idle");
+    }
+    look(found);
   };
 
   const talk = async () => {
@@ -197,7 +216,7 @@ export function Capture() {
     setError("");
     setMic("thinking");
     try {
-      add(await w().captureRecordParse(draft));
+      look(await w().captureRecordParse(draft));
       setDraft(null);
     } catch (e) {
       setError((e as Error).message);
@@ -205,16 +224,12 @@ export function Capture() {
     setMic("idle");
   };
 
-  // one tap files everything that was waiting for the same group (coffee and juice)
-  const assign = (entry: Entry, choice: Choice) => {
-    const group = w().setDailyGroup(entry.id, choice.key);
-    setSaved((old) =>
-      old.map((x) => {
-        if (x.id === entry.id) return { ...x, group };
-        if (x.bill || x.group || x.suggest !== "new:" + choice.name) return x;
-        return { ...x, group: w().setDailyGroup(x.id, group) };
-      }),
-    );
+  const change = (at: number, next: Partial<Pick>) =>
+    setReview((old) => old.map((x, i) => (i === at ? { ...x, ...next } : x)));
+
+  const confirm = () => {
+    add(w().captureSave(review));
+    setReview([]);
   };
 
   const close = () => {
@@ -222,16 +237,31 @@ export function Capture() {
     setMic("idle");
     setText("");
     setDraft(null);
+    setReview([]);
     setOpen(false);
     if (saved.length) w().toast("✓ انسجلوا", "var(--c-day-bd)");
     if (sum?.firstTime) window.dispatchEvent(new Event("flowance:tour"));
   };
 
-  const choices: Choice[] = saved.some((e) => !e.bill) ? w().groupChoices() : [];
+  const sections = month ? sectionsOf(month) : [];
+  const choices: Choice[] = review.some((x) => !x.bill) ? w().groupChoices() : [];
+  const sectionFor = (key: string): string => w().captureSection(key);
+  /** The بنود offered for one spend: those of its section, the chosen one first. */
+  const offered = (item: Pick) => {
+    const mine =
+      item.group && !choices.some((c) => c.key === item.group)
+        ? [{ key: item.group, name: item.group.replace(/^new:/, ""), color: "" }, ...choices]
+        : choices;
+    return mine
+      .filter((c) => c.key === item.group || !sections.length || sectionFor(c.key) === item.section)
+      .sort((a, b) => Number(b.key === item.group) - Number(a.key === item.group));
+  };
 
   return (
     <div
-      className={"capture night" + (saved.length || draft !== null ? " has-saved" : "")}
+      className={
+        "capture night" + (saved.length || review.length || draft !== null ? " has-saved" : "")
+      }
       role="dialog"
       aria-label="تسجيل مصروف"
     >
@@ -295,7 +325,9 @@ export function Capture() {
           {mic === "idle" &&
             draft === null &&
             !error &&
-            (saved.length ? (
+            (review.length ? (
+              "لسا ما انحفظ. تأكد، وبعدين اكبس «سجّلهم»"
+            ) : saved.length ? (
               "اكبس الكرة إذا بدك تضيف كمان"
             ) : (
               <>
@@ -345,13 +377,93 @@ export function Capture() {
 
       {error && <p className="capture-error">{error}</p>}
 
-      {saved.length > 0 && (
+      {(review.length > 0 || saved.length > 0) && (
         <ul className="capture-saved">
+          {review.map((item, at) => (
+            <li className="review" key={"r" + at}>
+              <div>
+                <span>
+                  {item.name} <b>{money(item.amount)}</b>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setReview((old) => old.filter((_, i) => i !== at))}
+                >
+                  شيله
+                </button>
+              </div>
+              {item.bill ? (
+                <small>من التزاماتك، رح ينحسب مدفوع</small>
+              ) : (
+                <>
+                  {sections.length > 0 && (
+                    <>
+                      <small>القسم</small>
+                      <p className="capture-groups">
+                        {sections.map((section) => (
+                          <button
+                            type="button"
+                            key={section.id}
+                            className={item.section === section.id ? "on" : ""}
+                            aria-pressed={item.section === section.id}
+                            onClick={() =>
+                              change(at, {
+                                section: section.id,
+                                // a بند not made yet goes where it is told; an existing one stays in its own
+                                group: item.group?.startsWith("new:")
+                                  ? item.group
+                                  : (choices.find(
+                                      (c) =>
+                                        !c.key.startsWith("new:") &&
+                                        sectionFor(c.key) === section.id,
+                                    )?.key ?? ""),
+                              })
+                            }
+                          >
+                            {section.name}
+                          </button>
+                        ))}
+                      </p>
+                    </>
+                  )}
+                  <small>{item.group ? "البند" : "اختار البند"}</small>
+                  <p className="capture-groups">
+                    {offered(item).map((c) => (
+                      <button
+                        type="button"
+                        key={c.key}
+                        className={item.group === c.key ? "on" : ""}
+                        style={{ "--c": c.color || "var(--brand)" } as CSSProperties}
+                        aria-pressed={item.group === c.key}
+                        onClick={() => change(at, { group: c.key })}
+                      >
+                        {c.name}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        w()._qaPickGroup(
+                          item.name,
+                          item.group,
+                          (key: string) => change(at, { group: key, section: sectionFor(key) }),
+                          "إلغاء",
+                          item.section,
+                        )
+                      }
+                    >
+                      ＋ غيره
+                    </button>
+                  </p>
+                </>
+              )}
+            </li>
+          ))}
           {saved.map((entry) => (
             <li key={entry.id ?? entry.name + entry.amount}>
               <div>
                 <span>
-                  {entry.name} <b>{money(entry.amount)}</b>
+                  ✓ {entry.name} <b>{money(entry.amount)}</b>
                 </span>
                 <button
                   type="button"
@@ -364,44 +476,19 @@ export function Capture() {
                   تراجع
                 </button>
               </div>
-              {entry.bill ? (
-                <small>انحسب من التزاماتك</small>
-              ) : (
-                <>
-                  <small>
-                    {entry.group ? "البند" + sectionLine(month, entry.group) : "بأي بند بدك إياه؟"}
-                  </small>
-                  <p className="capture-groups">
-                    {choices.map((c) => (
-                      <button
-                        type="button"
-                        key={c.key}
-                        className={
-                          entry.group === c.key
-                            ? "on"
-                            : !entry.group && entry.suggest === c.key
-                              ? "hint"
-                              : ""
-                        }
-                        style={{ "--c": c.color || "var(--brand)" } as CSSProperties}
-                        aria-pressed={entry.group === c.key}
-                        onClick={() => assign(entry, c)}
-                      >
-                        {c.name}
-                      </button>
-                    ))}
-                    <button type="button" onClick={() => w().pickDailyGroup(entry.id)}>
-                      ＋ غيرها
-                    </button>
-                  </p>
-                </>
-              )}
+              <small>
+                {entry.bill
+                  ? "انحسب من التزاماتك"
+                  : entry.group
+                    ? "انسجل على " + groupLine(month, entry.group)
+                    : "انسجل بدون بند"}
+              </small>
             </li>
           ))}
         </ul>
       )}
 
-      {!saved.length && draft === null && !!sum?.due.length && (
+      {!saved.length && !review.length && draft === null && !!sum?.due.length && (
         <div className="capture-due">
           <span>دفعت إشي من اللي عليك؟</span>
           <div>
@@ -430,13 +517,15 @@ export function Capture() {
             </button>
           </form>
 
-          <button
-            type="button"
-            className={"capture-skip" + (saved.length ? " done" : "")}
-            onClick={close}
-          >
-            {saved.length > 1 ? "سجّلهم" : saved.length ? "سجّله" : "ادخل التطبيق"}
-          </button>
+          {review.length > 0 ? (
+            <button type="button" className="capture-skip done" onClick={confirm}>
+              {review.length > 1 ? "سجّلهم" : "سجّله"}
+            </button>
+          ) : (
+            <button type="button" className="capture-skip" onClick={close}>
+              ادخل التطبيق
+            </button>
+          )}
         </>
       )}
     </div>
