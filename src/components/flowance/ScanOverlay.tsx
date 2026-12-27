@@ -5,7 +5,7 @@ export function ScanOverlay() {
     <div id="scanOverlay" className="scan-overlay" style={{ display: 'none' }} onClick={h(`if(event.target===this)closeScanSheet()`)}>
       <div className="scan-sheet">
         <div className="scan-handle"></div>
-        <div className="scan-title">من صورة أو رسالة</div>
+        <div className="scan-title">من صورة أو ملاحظات</div>
 
         <div className="scan-tabs">
           <button className="scan-tab active" id="scanTabImg" onClick={h(`setScanMode('img')`)}>
@@ -44,7 +44,7 @@ export function ScanOverlay() {
 
         {/* Text panel */}
         <div id="scanTxtPanel" style={{ display: 'none' }}>
-          <textarea className="scan-textarea" id="scanTextInput" placeholder="الصق هنا نص كشف الحساب أو الفاتورة...&#10;&#10;مثال:&#10;جمعية 150&#10;بنزين 45&#10;نت 12&#10;مطعم 18.5" onInput={h(`updateScanBtn()`)}></textarea>
+          <textarea className="scan-textarea" id="scanTextInput" placeholder="الصق ملاحظاتك، أو رسالة البنك، أو أي نص فيه مصاريف...&#10;&#10;مثال:&#10;قهوة 2&#10;بنزين 10&#10;امبارح دفعت 30 للمي" onInput={h(`updateScanBtn()`)}></textarea>
         </div>
 
         {/* Voice panel */}

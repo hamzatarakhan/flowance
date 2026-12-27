@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState, type CSSProperties } from "react";
-import { Camera, MessageSquareText, Mic, Pencil } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Camera, ClipboardPaste, Mic, Pencil } from "lucide-react";
 
 // Name suggestions, not categories: anything can be typed. These only fill the gap for a new user.
 const COMMON = ["قهوة", "أكل", "بنزين", "سوبرماركت", "مواصلات", "فواتير"];
@@ -28,7 +28,14 @@ const focus = (el: HTMLInputElement | null) => el?.focus({ preventScroll: true }
 // The + button: every way of recording money fans out of it; typing opens the sheet.
 export function QuickAdd() {
   const [open, setOpen] = useState(false);
-  const [fan, setFan] = useState(false);
+  const [fan, setFan] = useState<"" | "open" | "closing">("");
+  const fold = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // the ways stay on screen long enough to fold back into the button
+  const toggleFan = (next: boolean) => {
+    if (fold.current) clearTimeout(fold.current);
+    setFan(next ? "open" : "closing");
+    if (!next) fold.current = setTimeout(() => setFan(""), 280);
+  };
   const [amount, setAmount] = useState("");
   const [name, setName] = useState("");
   const [due, setDue] = useState(false);
@@ -62,7 +69,7 @@ export function QuickAdd() {
   // top to bottom, so the voice sits nearest the thumb
   const ways = [
     ["اكتب بإيدك", Pencil, () => setOpen(true)],
-    ["الصق رسالة البنك", MessageSquareText, () => w().openScanSheet("txt")],
+    ["الصق ملاحظاتك", ClipboardPaste, () => w().openScanSheet("txt")],
     ["صوّر الفاتورة", Camera, () => w().openScanSheet("img")],
     ["احكي المصروف", Mic, () => window.dispatchEvent(new Event("flowance:capture"))],
   ] as const;
@@ -76,8 +83,11 @@ export function QuickAdd() {
     <>
       {fan && (
         <>
-          <div className="fab-shade" onClick={() => setFan(false)} />
-          <div className="fab-fan" role="menu">
+          <div
+            className={"fab-shade" + (fan === "closing" ? " closing" : "")}
+            onClick={() => toggleFan(false)}
+          />
+          <div className={"fab-fan" + (fan === "closing" ? " closing" : "")} role="menu">
             {ways.map(([label, Icon, run], i) => (
               <button
                 type="button"
@@ -85,7 +95,7 @@ export function QuickAdd() {
                 key={label}
                 style={{ "--i": ways.length - 1 - i } as CSSProperties}
                 onClick={() => {
-                  setFan(false);
+                  toggleFan(false);
                   run();
                 }}
               >
@@ -101,10 +111,10 @@ export function QuickAdd() {
 
       <button
         type="button"
-        className={"quickadd-fab" + (fan ? " open" : "")}
+        className={"quickadd-fab" + (fan === "open" ? " open" : "")}
         aria-label="تسجيل مصروف"
-        aria-expanded={fan}
-        onClick={() => setFan(!fan)}
+        aria-expanded={fan === "open"}
+        onClick={() => toggleFan(fan !== "open")}
       >
         <svg
           viewBox="0 0 24 24"

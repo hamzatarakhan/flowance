@@ -23,7 +23,22 @@ export const PAGES = {
     ],
     off: [],
   },
-} satisfies Record<string, { title: string; blocks: [string, string][]; off: string[] }>;
+  nav: {
+    title: "الشريط اللي تحت",
+    blocks: [
+      ["home", "الرئيسية"],
+      ["daily", "مصاريفي"],
+      ["report", "وين راحت"],
+      ["settings", "الإعدادات"],
+      ["search", "بحث"],
+    ],
+    off: ["search"],
+    locked: ["home", "settings"], // without these there is no way back
+  },
+} satisfies Record<
+  string,
+  { title: string; blocks: [string, string][]; off: string[]; locked?: string[] }
+>;
 export type PageId = keyof typeof PAGES;
 
 const key = (page: PageId) => "flayout_" + page;

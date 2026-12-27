@@ -1,5 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { flushSync } from "react-dom";
 import {
   Check,
   ChevronDown,
@@ -11,10 +19,14 @@ import {
   Sun,
   SunMoon,
   Image as Sky,
+  Type,
   type LucideIcon,
 } from "lucide-react";
 
+import { BudgetCard } from "@/components/flowance/BudgetCard";
 import { PageHeader } from "@/components/flowance/PageHeader";
+import { StickyBar } from "@/components/flowance/StickyBar";
+import { readable } from "@/core/colour";
 import { move } from "@/core/layout";
 import { PAGES, useLayout, type PageId } from "@/lib/layout";
 
@@ -29,6 +41,100 @@ const ACCENTS = [
   ["orange", "برتقالي", "#c8651f"],
   ["pink", "زهري", "#c94a78"],
 ] as const;
+
+const CARDS = [
+  ["solid", "ملوّن"],
+  ["waves", "موجات"],
+  ["night", "ليلي"],
+  ["glass", "زجاجي"],
+  ["plain", "سادة"],
+] as const;
+const CARD_COLOURS = [["app", "لون التطبيق", "var(--pick, #3f6fd8)"], ...ACCENTS, ["black", "أسود", "#2b3445"]] as const;
+const CARD_PARTS = [
+  ["daily", "كم بتقدر تصرف باليوم"],
+  ["bar", "خط الصرف"],
+  ["boxes", "خانتين اليوم واللي عليك"],
+] as const;
+
+/** A circle for each colour, the picked one ticked, and one that opens the phone's own picker. */
+function Colours({
+  label,
+  picked,
+  options,
+  onPick,
+}: {
+  label: string;
+  picked: string;
+  options: readonly (readonly [string, string, string])[];
+  onPick: (key: string) => void;
+}) {
+  return (
+    <div className="set-accents" role="group" aria-label={label}>
+      {options.map(([key, name, colour]) => (
+        <button type="button" key={key} aria-pressed={picked === key} onClick={() => onPick(key)}>
+          <i style={{ "--c": colour } as CSSProperties} aria-hidden="true">
+            <Check />
+          </i>
+          {name}
+        </button>
+      ))}
+      <label data-on={picked.startsWith("#")}>
+        <i
+          style={
+            {
+              "--c": picked.startsWith("#")
+                ? picked
+                : "conic-gradient(#e5484d, #e5a000, #30a46c, #0090ff, #8e4ec6, #e5484d)",
+            } as CSSProperties
+          }
+          aria-hidden="true"
+        >
+          <Check />
+        </i>
+        أي لون
+        {/* left to itself, so the picker isn't moved while the finger is on it */}
+        <input
+          type="color"
+          aria-label={label + ": أي لون"}
+          defaultValue={picked.startsWith("#") ? picked : "#3f6fd8"}
+          onChange={(e) => onPick(readable(e.target.value))}
+        />
+      </label>
+    </div>
+  );
+}
+
+/** A colour by its name, or one of the user's own, which the stylesheet reads from a variable. */
+function paint(name: "accent" | "cardc", value: string) {
+  const custom = name === "accent" ? "--pick" : "--card-custom";
+  root().style.removeProperty(custom);
+  if (value === DEFAULTS[name]) {
+    delete root().dataset[name];
+    localStorage.removeItem("f" + name);
+    return;
+  }
+  if (value.startsWith("#")) root().style.setProperty(custom, value);
+  root().dataset[name] = value.startsWith("#") ? "custom" : value;
+  localStorage.setItem("f" + name, value);
+}
+
+/** Corners, from nearly square to rounder than it came; under 1, the pills square off too. */
+function corners(r: number) {
+  const { style } = root();
+  style.setProperty("--r", String(r));
+  style.setProperty("--pill", r < 1 ? Math.round(r * 22) + "px" : "999px");
+  localStorage.setItem("fradius", String(r));
+}
+
+/** A row being carried: where it started, where it would land, and how far the finger has gone. */
+type Drag = {
+  id: string;
+  from: number;
+  to: number;
+  dy: number;
+  height: number;
+  settling: boolean;
+};
 
 /** How dark or how light, lightest first, each shown in its own page and card colour. */
 const SHADES: Record<"dark" | "light", [key: string, label: string, bg: string, card: string][]> = {
@@ -80,52 +186,101 @@ function Pick({
 /** A page's blocks: drag one by its handle or nudge it with the arrows, and switch off what you don't need. */
 function Arrange({ page }: { page: PageId }) {
   const [layout, save] = useLayout(page);
-  const [dragging, setDragging] = useState("");
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const tops = useRef(new Map<string, number>());
+  const dropped = useRef(false);
   const names = Object.fromEntries(PAGES[page].blocks) as Record<string, string>;
+  const locked: string[] = "locked" in PAGES[page] ? (PAGES[page] as { locked: string[] }).locked : [];
 
-  const drag = (id: string) => (down: React.PointerEvent) => {
+  // a row moved by an arrow glides to its new place; a dropped one is already there
+  useLayoutEffect(() => {
+    for (const row of (list.current?.children ?? []) as HTMLCollectionOf<HTMLElement>) {
+      const id = row.dataset["id"]!;
+      const was = tops.current.get(id);
+      if (was !== undefined && was !== row.offsetTop && !dropped.current) {
+        row.animate(
+          [{ transform: `translateY(${was - row.offsetTop}px)` }, { transform: "none" }],
+          { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+        );
+      }
+      tops.current.set(id, row.offsetTop);
+    }
+    dropped.current = false;
+  }, [layout.order]);
+
+  const grab = (id: string, from: number) => (down: React.PointerEvent) => {
     down.preventDefault();
-    const list = down.currentTarget.closest(".arr-list")!;
-    let order = layout.order;
-    setDragging(id);
-    // on the window: the row under the finger is moved about while it is held
+    const boxes = ([...list.current!.children] as HTMLElement[]).map((row) => ({
+      top: row.offsetTop,
+      height: row.offsetHeight,
+    }));
+    const me = boxes[from]!;
+    const last = boxes[boxes.length - 1]!;
+    let to = from;
+    setDrag({ id, from, to, dy: 0, height: me.height, settling: false });
+    // on the window, so the finger is followed wherever it goes
     const over = (e: PointerEvent) => {
-      const rows = [...list.children];
-      let to = rows.findIndex((row) => e.clientY < row.getBoundingClientRect().bottom);
-      if (to < 0) to = rows.length - 1;
-      const from = order.indexOf(id);
-      if (to === from) return;
-      order = move(order, from, to);
-      save({ ...layout, order });
+      const dy = Math.max(
+        boxes[0]!.top - me.top,
+        Math.min(last.top + last.height - me.top - me.height, e.clientY - down.clientY),
+      );
+      const centre = me.top + me.height / 2 + dy;
+      to = boxes.filter((b, i) => i !== from && b.top + b.height / 2 < centre).length;
+      setDrag({ id, from, to, dy, height: me.height, settling: false });
     };
     const drop = () => {
       window.removeEventListener("pointermove", over);
       window.removeEventListener("pointerup", drop);
       window.removeEventListener("pointercancel", drop);
-      setDragging("");
+      const gap = boxes[to]!;
+      const rest = to > from ? gap.top + gap.height - me.top - me.height : gap.top - me.top;
+      setDrag({ id, from, to, dy: rest, height: me.height, settling: true });
+      // once it has landed, the order changes under it, with nothing to see
+      setTimeout(() => {
+        flushSync(() => setDrag(null));
+        if (to === from) return;
+        dropped.current = true;
+        save({ ...layout, order: move(layout.order, from, to) });
+      }, 220);
     };
     window.addEventListener("pointermove", over);
     window.addEventListener("pointerup", drop);
     window.addEventListener("pointercancel", drop);
   };
 
+  /** How far each row stands from its own place while one is being carried. */
+  const offset = (at: number) => {
+    if (!drag) return 0;
+    if (at === drag.from) return drag.dy;
+    if (at > drag.from && at <= drag.to) return -drag.height;
+    if (at < drag.from && at >= drag.to) return drag.height;
+    return 0;
+  };
+
   return (
     <section>
       <h2>ترتيب «{PAGES[page].title}»</h2>
-      <div className="set-group arr-list">
+      <div className={"set-group arr-list" + (drag ? " moving" : "")} ref={list}>
         {layout.order.map((id, at) => {
           const on = !layout.off.includes(id);
           const shift = (to: number) => save({ ...layout, order: move(layout.order, at, to) });
           return (
             <div
-              className={"arr-row" + (on ? "" : " off") + (dragging === id ? " dragging" : "")}
+              className={
+                "arr-row" +
+                (on ? "" : " off") +
+                (drag?.id === id ? " dragging" + (drag.settling ? " settling" : "") : "")
+              }
+              style={drag ? { transform: `translate3d(0, ${offset(at)}px, 0)` } : undefined}
+              data-id={id}
               key={id}
             >
               <button
                 type="button"
                 className="arr-grip"
                 aria-label={`اسحب ${names[id]}`}
-                onPointerDown={drag(id)}
+                onPointerDown={grab(id, at)}
               >
                 <GripVertical aria-hidden="true" />
               </button>
@@ -152,6 +307,7 @@ function Arrange({ page }: { page: PageId }) {
                 aria-checked={on}
                 aria-label={`اعرض ${names[id]}`}
                 className="arr-switch"
+                disabled={locked.includes(id)}
                 onClick={() =>
                   save({
                     ...layout,
@@ -169,25 +325,38 @@ function Arrange({ page }: { page: PageId }) {
   );
 }
 
-const read = () => {
-  const { look = "glass", dark = "mid", light = "white", accent = "blue", sky = "glow" } =
-    root().dataset;
-  return { theme: localStorage.getItem("ftheme_ar") ?? "auto", look, dark, light, accent, sky };
+const DEFAULTS = {
+  theme: "auto",
+  look: "glass",
+  dark: "mid",
+  light: "white",
+  accent: "blue",
+  sky: "glow",
+  card: "solid",
+  cardc: "app",
+  cardoff: "",
+  navtext: "on",
+  radius: "1",
 };
+type View = typeof DEFAULTS;
+const read = (): View => ({
+  ...DEFAULTS,
+  ...(root().dataset as Partial<View>),
+  theme: localStorage.getItem("ftheme_ar") ?? "auto",
+  // the dataset only says «custom» for a colour of the user's own
+  accent: localStorage.getItem("faccent") ?? DEFAULTS.accent,
+  cardc: localStorage.getItem("fcardc") ?? DEFAULTS.cardc,
+  radius: localStorage.getItem("fradius") ?? DEFAULTS.radius,
+});
 
 /** Everything about how the app looks and what sits where, opened from the settings or the home. */
 export function Customize() {
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState({
-    theme: "auto",
-    look: "glass",
-    dark: "mid",
-    light: "white",
-    accent: "blue",
-    sky: "glow",
-  });
+  const [view, setView] = useState<View>(DEFAULTS);
+  const [tab, setTab] = useState("order");
   const [, saveHome] = useLayout("home");
   const [, saveReport] = useLayout("report");
+  const [, saveNav] = useLayout("nav");
 
   useEffect(() => {
     const show = () => {
@@ -215,19 +384,29 @@ export function Customize() {
     w().setTheme(theme);
     setView((v) => ({ ...v, theme }));
   };
-  const pick = (name: "look" | "dark" | "light" | "accent" | "sky", value: string) => {
-    if (name === "accent" && value === "blue") delete root().dataset["accent"];
-    else root().dataset[name] = value;
-    localStorage.setItem("f" + name, value);
+  const pick = (name: Exclude<keyof View, "theme">, value: string) => {
+    if (name === "radius") corners(+value);
+    else if (name === "accent" || name === "cardc") paint(name, value);
+    // what came with the app is not written down, so it can change with the app
+    else if (value === DEFAULTS[name] && !["look", "dark", "light"].includes(name)) {
+      delete root().dataset[name];
+      localStorage.removeItem("f" + name);
+    } else {
+      root().dataset[name] = value;
+      localStorage.setItem("f" + name, value);
+    }
     setView((v) => ({ ...v, [name]: value }));
     recolour();
   };
   const reset = () => {
-    for (const name of ["ftheme_ar", "flook", "fdark", "flight", "faccent", "fsky"])
-      localStorage.removeItem(name);
+    localStorage.removeItem("ftheme_ar");
+    for (const name of Object.keys(DEFAULTS)) localStorage.removeItem("f" + name);
+    for (const name of ["accent", "sky", "card", "cardc", "cardoff", "navtext"])
+      delete root().dataset[name];
+    for (const name of ["--pick", "--card-custom", "--r", "--pill"])
+      root().style.removeProperty(name);
     Object.assign(root().dataset, { look: "glass", dark: "mid", light: "white" });
-    delete root().dataset["accent"];
-    delete root().dataset["sky"];
+    saveNav(null);
     w().setTheme("auto");
     saveHome(null);
     saveReport(null);
@@ -238,31 +417,136 @@ export function Customize() {
     <div className="settings customize" role="region" aria-label="خصّص التطبيق">
       <PageHeader title="خصّص التطبيق" sub="رتّبه ولوّنه على كيفك" onBack={() => setOpen(false)} />
 
-      <Arrange page="home" />
-      <Arrange page="report" />
+      <div className="set-seg custom-tabs" role="group" aria-label="شو بدك تغيّر">
+        {[
+          ["order", "الترتيب"],
+          ["card", "كرت الراتب"],
+          ["look", "الألوان والشكل"],
+        ].map(([key, name]) => (
+          <button type="button" key={key} aria-pressed={tab === key} onClick={() => setTab(key!)}>
+            {name}
+          </button>
+        ))}
+      </div>
 
-      <section>
-        <h2>اللون</h2>
-        <div className="set-group">
-          <div className="set-accents" role="group" aria-label="اللون">
-            {ACCENTS.map(([key, name, colour]) => (
-              <button
-                type="button"
-                key={key}
-                aria-pressed={view.accent === key}
-                onClick={() => pick("accent", key)}
-              >
-                <i style={{ "--c": colour } as CSSProperties} aria-hidden="true">
-                  <Check />
-                </i>
-                {name}
-              </button>
-            ))}
+      {tab === "order" && (
+        <>
+          <Arrange page="home" />
+          <Arrange page="report" />
+          <Arrange page="nav" />
+          <div className="set-group">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={view.navtext !== "off"}
+              className="set-row"
+              onClick={() => pick("navtext", view.navtext === "off" ? "on" : "off")}
+            >
+              <Type className="set-ico" strokeWidth={1.8} aria-hidden="true" />
+              <span>أسماء تحت الأيقونات</span>
+              <i className="set-switch" aria-hidden="true" />
+            </button>
           </div>
-        </div>
-      </section>
+        </>
+      )}
 
-      <section>
+      {tab === "card" && (
+        <>
+          {/* the card itself, changing as you choose; it does nothing when touched */}
+          <div className="card-preview" inert>
+            <div className="summary-card">
+              <BudgetCard />
+              <StickyBar />
+            </div>
+          </div>
+          <section>
+            <h2>شكله</h2>
+            <div className="card-styles" role="group" aria-label="شكل الكرت">
+              {CARDS.map(([key, name]) => (
+                <button
+                  type="button"
+                  key={key}
+                  aria-pressed={view.card === key}
+                  onClick={() => pick("card", key)}
+                >
+                  <i data-style={key} aria-hidden="true" />
+                  {name}
+                </button>
+              ))}
+            </div>
+          </section>
+          <section>
+            <h2>لونه</h2>
+            <div className="set-group">
+              <Colours
+                label="لون الكرت"
+                picked={view.cardc}
+                options={CARD_COLOURS}
+                onPick={(v) => pick("cardc", v)}
+              />
+            </div>
+          </section>
+          <section>
+            <h2>شو يبيّن فيه</h2>
+            <div className="set-group">
+              {CARD_PARTS.map(([key, name]) => {
+                const off = view.cardoff.split(" ").filter(Boolean);
+                const on = !off.includes(key);
+                return (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={on}
+                    className="set-row"
+                    key={key}
+                    onClick={() =>
+                      pick("cardoff", (on ? [...off, key] : off.filter((x) => x !== key)).join(" "))
+                    }
+                  >
+                    <span>{name}</span>
+                    <i className="set-switch" aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        </>
+      )}
+
+      {tab === "look" && (
+        <>
+          <section>
+            <h2>لون التطبيق</h2>
+            <div className="set-group">
+              <Colours
+                label="لون التطبيق"
+                picked={view.accent}
+                options={ACCENTS}
+                onPick={(v) => pick("accent", v)}
+              />
+            </div>
+          </section>
+
+          <section>
+            <h2>الزوايا</h2>
+            <div className="set-group">
+              <label className="set-range">
+                <span>حادة</span>
+                <input
+                  type="range"
+                  min="0.2"
+                  max="1.6"
+                  step="0.1"
+                  value={view.radius}
+                  aria-label="الزوايا"
+                  onChange={(e) => pick("radius", e.target.value)}
+                />
+                <span>مدوّرة</span>
+              </label>
+            </div>
+          </section>
+
+          <section>
         <h2>المظهر</h2>
         <div className="set-group">
           <Pick
@@ -325,6 +609,8 @@ export function Customize() {
           />
         </div>
       </section>
+        </>
+      )}
 
       <section>
         <div className="set-group">

@@ -1056,14 +1056,14 @@ async function runScan() {
     if (_scanMode === 'txt') {
       const inputTxt = document.getElementById('scanTextInput').value.trim();
       if (!inputTxt) throw new Error('اكتب أو الصق النص أول');
-      rawText = await aiCall(`You are an expert Arabic expense extractor. Extract EVERY single expense item from the text below.
+      rawText = await aiCall(`You are an expert Arabic expense extractor. Extract EVERY single expense item from the text below. The text may be the user's own notes in any shape (Jordanian Arabic, several expenses on one line, words between them), a bank SMS or a statement.
 
 RULES:
-- Extract ALL lines that have a name and/or amount — miss nothing
+- Extract every thing money was spent on, even several in one sentence — miss none
 - The "name" field: clean Arabic/English name only, no numbers, no symbols
 - The "amount" field: numeric value only (convert Arabic-Indic ٠١٢٣٤٥٦٧٨٩ to Western digits)
 - If amount is missing or unclear, use 0
-- Do NOT skip any line, even if it looks like a header or total
+- Skip headings, totals, sums, balances, dates, times and phone or account numbers: they are not expenses
 - Return ONLY valid JSON, no markdown, no explanation
 
 Format: {"items":[{"name":"...","amount":0.00}]}
