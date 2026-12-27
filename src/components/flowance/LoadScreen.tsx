@@ -2,9 +2,13 @@ import type { CSSProperties } from "react";
 
 const SPENDS = ["قهوة 3.5", "حلاقة 5", "أواعي 35"];
 const n = (i: number) => ({ "--n": i }) as CSSProperties;
+// one swell, twice over, so sliding it by half loops without a seam
+const WAVE =
+  "M0 40C65 10 130 10 195 40s130 30 195 0 130-30 195 0 130 30 195 0V200H0Z";
 
 // The splash: a few spends flow into the mark, the line climbs, the name arrives.
 // CSS only, so it moves before any script loads. "night" gives it the sky of the screen that follows.
+// Two looks, picked in the settings (html[data-splash]): "chips" above, and "wave", a calm tide.
 export function LoadScreen() {
   return (
     <div id="loadScreen" className="night">
@@ -33,6 +37,13 @@ export function LoadScreen() {
         ))}
       </span>
       <span className="sp-tag">اعرف وين بيروح راتبك</span>
+      <div className="sp-waves" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <svg key={i} viewBox="0 0 780 200" preserveAspectRatio="none">
+            <path d={WAVE} />
+          </svg>
+        ))}
+      </div>
     </div>
   );
 }

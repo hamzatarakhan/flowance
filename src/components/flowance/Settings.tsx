@@ -20,6 +20,7 @@ import {
   UserX,
   Volume2,
   Wallet,
+  Waves,
   type LucideIcon,
 } from "lucide-react";
 
@@ -103,6 +104,7 @@ export function Settings() {
   const [look, setLook] = useState("glass");
   const [shades, setShades] = useState({ dark: "mid", light: "white" });
   const [sound, setSoundChoice] = useState("on");
+  const [splash, setSplash] = useState("chips");
   const profile = useProfile();
   const state = useMonth();
 
@@ -120,6 +122,7 @@ export function Settings() {
       const { dark = "mid", light = "white" } = document.documentElement.dataset;
       setShades({ dark, light });
       setSoundChoice(soundOn() ? "on" : "off");
+      setSplash(document.documentElement.dataset["splash"] ?? "chips");
       setOpen(true);
       tab(true);
       document
@@ -158,6 +161,12 @@ export function Settings() {
     localStorage.setItem("f" + mode, next);
     setShades((old) => ({ ...old, [mode]: next }));
     w().updateThemeIcon(document.documentElement.dataset["theme"] === "dark"); // the status bar colour
+  };
+
+  // reloading replays it, so the choice is seen at once
+  const pickSplash = (next: string) => {
+    localStorage.setItem("fsplash", next);
+    location.replace(location.pathname + (isDemo() ? "?demo" : ""));
   };
 
   const pickSound = (next: string) => {
@@ -274,6 +283,16 @@ export function Settings() {
                 ["plain", "عادي"],
               ]}
               onPick={pickLook}
+            />
+            <Pick
+              icon={Waves}
+              label="شاشة البداية"
+              picked={splash}
+              options={[
+                ["chips", "المصاريف"],
+                ["wave", "الموجة"],
+              ]}
+              onPick={pickSplash}
             />
             <Pick
               icon={Volume2}
