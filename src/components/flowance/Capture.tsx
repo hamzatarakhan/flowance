@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { PayPanel, Sky } from "./Sky";
 import { groupName, sectionOf, sectionsOf } from "@/core/ledger";
 import { useMonth } from "@/lib/month-store";
@@ -41,6 +41,20 @@ function groupLine(month: ReturnType<typeof useMonth>, key: string) {
   return section ? `${name} · قسم ${section}` : name;
 }
 
+/** What it is doing while you wait, one line after another; the last one stays. */
+function Waiting({ lines }: { lines: string[] }) {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setAt((n) => Math.min(n + 1, lines.length - 1)), 1600);
+    return () => clearInterval(timer);
+  }, [lines.length]);
+  return (
+    <span className="waiting" key={at}>
+      {lines[at]}
+    </span>
+  );
+}
+
 export function Capture() {
   const month = useMonth();
   const [open, setOpen] = useState(false);
@@ -51,6 +65,8 @@ export function Capture() {
   const [draft, setDraft] = useState<string | null>(null);
   const [saved, setSaved] = useState<Entry[]>([]);
   const [review, setReview] = useState<Pick[]>([]);
+  const [sorting, setSorting] = useState(false);
+  const ahead = useRef<{ text: string; run: Promise<Pick[]> } | null>(null);
   const [error, setError] = useState("");
   const [sum, setSum] = useState<Summary | null>(null);
   const [salary, setSalary] = useState("");
@@ -175,6 +191,7 @@ export function Capture() {
     setHeard("");
     (document.activeElement as HTMLElement | null)?.blur();
     if (found.some((x) => !x.bill && !x.group)) {
+      setSorting(true);
       setMic("thinking");
       try {
         found = await w().captureRecordParse(text);
@@ -200,10 +217,16 @@ export function Capture() {
       return;
     }
     setError("");
+    setSorting(false);
     setMic("thinking");
     try {
       const said = await w().captureRecordStop(setHeard);
-      setDraft((old) => (old ? old + " " + said : said));
+      const full = draft ? draft + " " + said : said;
+      // the بنود are picked while you read your words, so «سجّل» has its answer ready
+      const run: Promise<Pick[]> = w().captureRecordParse(full);
+      run.catch(() => {});
+      ahead.current = { text: full, run };
+      setDraft(full);
       setHeard("");
     } catch (e) {
       setError((e as Error).message);
@@ -214,9 +237,12 @@ export function Capture() {
   const confirmDraft = async () => {
     (document.activeElement as HTMLElement | null)?.blur();
     setError("");
+    setSorting(true);
     setMic("thinking");
+    const held = ahead.current;
+    ahead.current = null;
     try {
-      look(await w().captureRecordParse(draft));
+      look(await (held && held.text === draft ? held.run : w().captureRecordParse(draft)));
       setDraft(null);
     } catch (e) {
       setError((e as Error).message);
@@ -338,7 +364,20 @@ export function Capture() {
               </>
             ))}
           {mic === "listening" && "بسمعك… اكبس لما تخلص"}
-          {mic === "thinking" && "عم بفهم عليك…"}
+          {mic === "thinking" && (
+            <Waiting
+              key={sorting ? "sort" : "hear"}
+              lines={
+                sorting
+                  ? [
+                      month && sectionsOf(month).length ? "بشوف أقسامك وبنودك…" : "بشوف بنودك…",
+                      "بحط كل مصروف بمكانه…",
+                      "لحظة وبخلص…",
+                    ]
+                  : ["عم بسمع تسجيلك…", "بكتب اللي حكيته…", "لحظة وبخلص…"]
+              }
+            />
+          )}
         </p>
       </div>
 
@@ -358,7 +397,7 @@ export function Capture() {
               onClick={confirmDraft}
               disabled={mic === "thinking" || !draft.trim()}
             >
-              {mic === "thinking" ? "عم بفهم عليك…" : "سجّل"}
+              {mic === "thinking" ? "لحظة…" : "سجّل"}
             </button>
             <button
               type="button"

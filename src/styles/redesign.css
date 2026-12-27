@@ -887,3 +887,9 @@ html[data-theme="light"][data-light="dim"] { --bg: #d9dfea; --bg-card: #e9edf5; 
 .nudge button { flex: none; width: 28px; height: 28px; margin: -2px -6px 0 0; margin-inline-end: -6px; margin-inline-start: 0; border: 0; border-radius: 50%; background: none; color: var(--t-low); font: inherit; font-size: 13px; }
 .add-payday { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--t-mid); }
 .add-payday select { min-height: 44px; min-width: 76px; padding: 0 14px; border: 1px solid var(--border); border-radius: 99px; background: var(--bg-input); color: var(--t-hi); font: inherit; font-size: 17px; text-align: center; text-align-last: center; }
+/* the waiting line: colour that runs back and forth, a soft rise for each new one */
+.waiting { display: inline-block; font-weight: 700; background: linear-gradient(90deg, #5ee7ff, #8b9dff, #e29bff) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: waiting-colour 1.4s ease-in-out infinite alternate, waiting-rise 0.35s ease-out; }
+html[data-theme="light"] .waiting { background-image: linear-gradient(90deg, #0369a1, #4f46e5, #9333ea); }
+@keyframes waiting-colour { to { background-position: 100% 0; } }
+@keyframes waiting-rise { from { opacity: 0; translate: 0 6px; } }
+@media (prefers-reduced-motion: reduce) { .waiting { animation: none; } }

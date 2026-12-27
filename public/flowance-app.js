@@ -709,8 +709,9 @@ let _scanData = null;
 
 // The Gemini key stays on the server; the browser only talks to our own API.
 async function aiRequest(path, init) {
-  const r = await fetch(path, { method: 'POST', signal: AbortSignal.timeout?.(30000), ...init })
-    .catch(() => { throw new Error('ما وصل رد. شيّك على النت وجرّب كمان مرة'); });
+  const send = () => fetch(path, { method: 'POST', signal: AbortSignal.timeout?.(20000), ...init });
+  const r = await send().catch(send)
+    .catch(() => { throw new Error('النت بطيء وما وصل رد. جرّب كمان مرة'); });
   const d = await r.json().catch(() => ({}));
   // Static hosting (GitHub Pages) has no /api routes.
   if (r.status === 404 || r.status === 405) throw new Error('الذكاء الاصطناعي متوفر بنسخة Vercel: flowance-mocha.vercel.app');
@@ -718,10 +719,10 @@ async function aiRequest(path, init) {
   return d.text || '';
 }
 
-async function transcribeVoice(blob) {
+async function transcribeVoice(blob, signal) {
   const form = new FormData();
   form.append('file', blob, 'voice');
-  return aiRequest('/api/transcribe', { body: form });
+  return aiRequest('/api/transcribe', { body: form, ...(signal && { signal }) });
 }
 
 let _voiceTranscriptDirty = false;
@@ -826,6 +827,7 @@ function updateScanBtn() {
 
 /* ── Voice recording ── */
 let _voiceBlob = null, _voiceRecorder = null, _voiceStream = null, _voiceTimerInt = null, _voiceStartTs = 0;
+let _voiceAsWav = null;
 let _voiceAudioCtx = null, _voiceMeter = null, _voiceChunks = [];
 
 function _voiceFmtTime(ms) {
@@ -845,7 +847,7 @@ async function toggleVoiceRecording() {
   _voiceStream = stream;
   _voiceChunks = [];
   // the phone's own recorder: it holds up take after take, where reading raw samples went silent on iPhone
-  const recorder = new MediaRecorder(stream);
+  const recorder = new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
   recorder.ondataavailable = e => _voiceChunks.push(e.data);
   recorder.start(1000); // a piece a second, so the words can be written out while you talk
   _voiceRecorder = { state: 'recording', media: recorder, stop: stopVoiceRecording };
@@ -891,18 +893,19 @@ function _encodeVoiceWav(chunks, inputRate) {
 }
 
 // a recording as the WAV the transcriber takes, and whether anyone spoke: it makes up a sentence for silence
-async function _voiceWav(chunks, type) {
-  let blob = new Blob(chunks, { type });
-  let heard = blob.size > 0;
+// the take as recorded, whether anything was said in it, and a WAV copy should the server not read it
+async function _voiceTake(chunks, type) {
+  const blob = new Blob(chunks, { type });
+  let heard = blob.size > 0, wav = null;
   const reader = new (window.AudioContext || window.webkitAudioContext)();
   try {
     const audio = await reader.decodeAudioData(await blob.arrayBuffer());
     const samples = audio.getChannelData(0);
     heard = samples.some(v => Math.abs(v) > 0.02);
-    blob = _encodeVoiceWav([samples], audio.sampleRate);
+    wav = () => _encodeVoiceWav([samples], audio.sampleRate);
   } catch (e) { /* a format this browser cannot read back is sent as it is */ }
   reader.close();
-  return { blob, heard };
+  return { blob, heard, wav };
 }
 
 async function stopVoiceRecording() {
@@ -914,11 +917,12 @@ async function stopVoiceRecording() {
   _voiceStream?.getTracks().forEach(t => t.stop());
   _voiceAudioCtx?.close();
   _voiceAudioCtx = _voiceMeter = null;
-  const { blob, heard } = await _voiceWav(_voiceChunks, recorder.mimeType);
+  const { blob, heard, wav } = await _voiceTake(_voiceChunks, recorder.mimeType);
   _voiceChunks = [];
   _voiceBlob = blob;
+  _voiceAsWav = wav;
   document.getElementById('scanVoiceBtn')?.classList.remove('recording');
-  if (_voiceBlob.size < 16000 || !heard) {
+  if (_voiceBlob.size < 4000 || !heard) {
     _voiceBlob = null;
     // the opening screen says it itself; a second notice would sit on top of its field
     if (document.getElementById('scanOverlay').style.display === 'flex') toast('ما سمعت إشي، حاول مرة أخرى', 'var(--c-danger)');
@@ -2553,6 +2557,7 @@ function captureSummary() {
 
 let _capLevel = null;
 function _capStopLevel() {
+  _capAbort?.abort();
   clearInterval(_capWords);
   clearInterval(_capLevel);
   document.documentElement.style.removeProperty('--lvl');
@@ -2619,17 +2624,19 @@ function _liveStart(onText, onFail) {
 // the words while you talk, without the phone's dictation: what was said so far is written out every few seconds
 // ponytail: the whole take is sent again each time, 8 times at most (the app allows 30 requests a minute)
 let _capWords = null;
+let _capAbort = null;
 function _liveWords(onText) {
   const take = _voiceRecorder;
+  _capAbort = new AbortController();
   let rounds = 0, busy = false;
   _capWords = setInterval(async () => {
     if (busy || rounds >= 8 || take.state !== 'recording' || !_voiceChunks.length) return;
     busy = true;
     try {
-      const { blob, heard } = await _voiceWav([..._voiceChunks], take.media.mimeType);
+      const { blob, heard } = await _voiceTake([..._voiceChunks], take.media.mimeType);
       if (heard && take.state === 'recording') {
         rounds++;
-        const text = (await transcribeVoice(blob)).trim();
+        const text = (await transcribeVoice(blob, _capAbort.signal)).trim();
         if (text && take.state === 'recording') onText(text);
       }
     } catch (e) { /* the whole take is written out at the end anyway */ }
@@ -2675,7 +2682,10 @@ async function _capTranscript(onText) {
   }
   await stopVoiceRecording();
   if (!_voiceBlob) throw new Error('ما سمعت إشي. قرّب الموبايل واحكي كمان مرة');
-  const text = (await transcribeVoice(_voiceBlob)).trim();
+  const text = (await transcribeVoice(_voiceBlob).catch(e => {
+    if (!_voiceAsWav || !e.message.includes('(400)')) throw e;
+    return transcribeVoice(_voiceAsWav());
+  })).trim();
   if (!text) throw new Error('ما سمعت إشي. قرّب الموبايل واحكي كمان مرة');
   onText(text);
   return text;
