@@ -67,6 +67,14 @@ export function SectionSheet() {
     );
   };
 
+  const remove = () => {
+    const engine = window as any;
+    const label = sections.find((s) => s.id === id)?.name ?? "";
+    engine.showConfirm(`تحذف قسم «${engine.esc(label)}»؟ بنوده ومصاريفك بتضل.`, "احذف", () =>
+      save(sections.filter((s) => s.id !== id)),
+    );
+  };
+
   return createPortal(
     <div className="confirm-overlay" onClick={(e) => e.target === e.currentTarget && close()}>
       <form className="confirm-sheet add-sheet" onSubmit={submit}>
@@ -128,18 +136,14 @@ export function SectionSheet() {
           }
           aria-label={byShare ? "النسبة من الراتب" : "المبلغ بالشهر"}
         />
-        {!isNew && (
-          <button
-            type="button"
-            className="confirm-no"
-            onClick={() => save(sections.filter((s) => s.id !== id))}
-          >
-            احذف القسم (بنوده ومصاريفك بتضل)
-          </button>
-        )}
         <button type="submit" className="scan-apply-btn" disabled={!ready}>
           {isNew ? "ضيف القسم" : "احفظ"}
         </button>
+        {!isNew && (
+          <button type="button" className="sec-del" onClick={remove}>
+            احذف القسم
+          </button>
+        )}
       </form>
     </div>,
     document.body,
