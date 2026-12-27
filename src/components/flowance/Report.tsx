@@ -2,7 +2,8 @@ import { PageHeader } from "@/components/flowance/PageHeader";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState } from "react";
 
-import { monthLabel, reportLeft } from "@/core/ledger";
+import { monthLabel, payDay, reportLeft, salaryLabel } from "@/core/ledger";
+import { useMonth } from "@/lib/month-store";
 import { useTween } from "@/lib/use-tween";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -158,6 +159,7 @@ function Trend({
 
 // One screen for "where did it go": a month at a time, by group.
 export function Report() {
+  const state = useMonth();
   const [months, setMonths] = useState<string[]>([]);
   const [at, setAt] = useState(0);
   const [data, setData] = useState<Month | null>(null);
@@ -222,7 +224,7 @@ export function Report() {
           <ChevronRight />
         </button>
         <label className="period-name">
-          <b>{monthLabel(months[at]!)} ▾</b>
+          <b>{salaryLabel(months[at]!, payDay(state ?? undefined))} ▾</b>
           <select
             aria-label="اختار الشهر"
             value={months[at]}
@@ -230,7 +232,7 @@ export function Report() {
           >
             {months.map((key) => (
               <option key={key} value={key}>
-                {monthLabel(key)}
+                {salaryLabel(key, payDay(state ?? undefined))}
               </option>
             ))}
           </select>

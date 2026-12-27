@@ -25,7 +25,7 @@ export function ScanOverlay() {
               <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z" />
               <circle cx="12" cy="13" r="4" />
             </svg>
-            اضغط لاختيار صورة<br />
+            اكبس واختار صورة<br />
             <span style={{ fontSize: '11px', color: 'var(--t-low)' }}>كشف حساب، فاتورة، أو أي صورة مصاريف</span>
           </div>
           <input type="file" id="scanFileInput" accept="image/*" style={{ display: 'none' }} onChange={h(`onScanFileSelected(this)`)} />
@@ -57,7 +57,7 @@ export function ScanOverlay() {
                 <line x1="12" y1="19" x2="12" y2="23" /><line x1="8" y1="23" x2="16" y2="23" />
               </svg>
             </button>
-            <div className="scan-voice-timer" id="scanVoiceTimer">اضغط لبدء التسجيل</div>
+            <div className="scan-voice-timer" id="scanVoiceTimer">اكبس وابدأ احكي</div>
             <div style={{ fontSize: '11px', color: 'var(--t-low)', marginTop: '4px' }}>قول المصاريف والمبالغ بصوتك، مثلاً: "بنزين ٤٥، أكل ٣٠"</div>
           </div>
           <div className="scan-voice-preview" id="scanVoicePreview" style={{ display: 'none' }}>
@@ -74,7 +74,7 @@ export function ScanOverlay() {
             </div>
           </div>
           <div className="scan-transcript-wrap" id="scanVoiceTranscriptWrap" style={{ display: 'none' }}>
-            <div className="scan-transcript-label">النص المسموع — عدّله إذا في خطأ ثم اضغط تحليل</div>
+            <div className="scan-transcript-label">هاد اللي سمعته، صلّحه إذا في غلط واكبس «اقرأ المصاريف»</div>
             <textarea
               className="scan-textarea scan-transcript-area"
               id="scanVoiceTranscript"

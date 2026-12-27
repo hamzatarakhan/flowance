@@ -5,6 +5,10 @@ import { test } from "node:test";
 
 import {
   billTotals,
+  cycleKey,
+  cycleOf,
+  cycleRange,
+  salaryLabel,
   dailyAllowance,
   dayLabel,
   homeSummary,
@@ -178,4 +182,31 @@ test("a section takes its own percentage, and a group with no section stays in n
   assert.equal(leftThisMonth({ ...month, cats_order: [], sections: mine }, [], "2026-12"), 900);
   assert.equal(sectionOf(groups[1]!, mine), "");
   assert.equal(sectionOf(groups[0]!, []), "");
+});
+
+test("a salary month runs from one salary day to the next", () => {
+  // late in the month: the 25th's salary pays for the month after it
+  assert.equal(cycleKey(new Date(2026, 11, 24), 25), "2026-12");
+  assert.equal(cycleKey(new Date(2026, 11, 25), 25), "2027-01");
+  assert.deepEqual(cycleRange("2027-01", 25), ["2026-12-25", "2027-01-24"]);
+  // early in the month: it keeps its own month until the next one
+  assert.equal(cycleKey(new Date(2026, 11, 3), 5), "2026-11");
+  assert.deepEqual(cycleRange("2026-12", 5), ["2026-12-05", "2027-01-04"]);
+  // the 1st is the calendar month, and the 31st arrives on a short month's last day
+  assert.deepEqual(cycleRange("2026-12", 1), ["2026-12-01", "2026-12-31"]);
+  assert.equal(cycleKey(new Date(2026, 1, 28), 31), "2026-03");
+  const { day, days, daysLeft } = cycleOf(new Date(2026, 11, 27), 25);
+  assert.deepEqual([day, days, daysLeft], [3, 31, 29]);
+  assert.equal(salaryLabel("2027-01", 25), "25 ديسمبر – 24 يناير");
+});
+
+test("with a salary day, spends count in the salary month they fall in", () => {
+  const month = { budget: 800, payday: 25, cats: { misc: [] }, cats_order: [] };
+  const spends = [
+    { id: "a", name: "قبل الراتب", amount: 30, date: "2026-12-24" },
+    { id: "b", name: "بعده", amount: 10, date: "2026-12-26" },
+  ];
+  const home = homeSummary(month, spends, new Date(2026, 11, 27));
+  assert.equal(home.left, 790);
+  assert.equal(home.spent, 10);
 });

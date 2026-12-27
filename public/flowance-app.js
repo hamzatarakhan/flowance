@@ -262,7 +262,7 @@ function showMoveSheet(itemId, fromCatId) {
       S.cats[cat.id].push(item);
       DB.save(S);
       render();
-      toast(`تم نقل "${item.name}" إلى ${cat.name}`, 'var(--c-ok)');
+      toast(`✓ انتقلت «${item.name}» على ${cat.name}`, 'var(--c-ok)');
     };
     list.appendChild(btn);
   });
@@ -293,12 +293,12 @@ function _recalcNow() {
 function showUndo(name, fn) {
   const box = document.getElementById('toasts');
   const t   = document.createElement('div'); t.className = 'toast';
-  t.innerHTML = `<span class="toast-msg">تم حذف <strong>${esc(name)}</strong></span>
+  t.innerHTML = `<span class="toast-msg">انحذف <strong>${esc(name)}</strong></span>
                  <button class="undo-btn">تراجع</button>
                  <div class="t-bar" style="width:100%"></div>`;
   let gone = false;
   const rm = () => { if(gone)return; gone=true; t.classList.add('out'); setTimeout(()=>t.remove(),240); };
-  t.querySelector('.undo-btn').addEventListener('click', () => { fn(); toast('تم استرجاع "'+name+'"'); rm(); });
+  t.querySelector('.undo-btn').addEventListener('click', () => { fn(); toast('رجّعنا "'+name+'"'); rm(); });
   setTimeout(() => t.querySelector('.t-bar').style.width = '0%', 30);
   setTimeout(rm, 5000);
   box.appendChild(t);
@@ -446,7 +446,7 @@ function deleteCategory(catId) {
     DB.save(S);
     render();
 
-    toast('تم حذف "'+name+'"', 'var(--c-danger)');
+    toast('انحذف "'+name+'"', 'var(--c-danger)');
   }));
 }
 
@@ -535,7 +535,7 @@ function _lvInitItemSortable(wrapEl, catId) {
         }
         const toSec = toWrap.closest('.lv-cat');
         if (toSec) toSec.querySelector('.lv-empty')?.remove();
-        toast(`تم نقل "${item.name}"`, 'var(--c-ok)');
+        toast(`✓ انتقلت «${item.name}»`, 'var(--c-ok)');
       }
       DB.save(S);
       recalc();
@@ -622,6 +622,7 @@ function editBudget() {
     <form class="confirm-sheet add-sheet">
       <p class="confirm-msg">قديش راتبك بالشهر؟</p>
       <label class="add-amount"><input inputmode="decimal" dir="ltr" placeholder="0" value="${S.budget > 0 ? S.budget : ''}"><span>JOD</span></label>
+      <label class="add-payday"><span>بينزل يوم</span><select>${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}" ${i + 1 === FlowanceCore.payDay(S) ? 'selected' : ''}>${i + 1}</option>`).join('')}</select><span>بالشهر</span></label>
       <button class="scan-apply-btn" type="submit">حفظ</button>
     </form>`;
   document.body.appendChild(overlay);
@@ -630,8 +631,23 @@ function editBudget() {
   overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
   overlay.querySelector('form').onsubmit = e => {
     e.preventDefault();
-    if (setBudget(inp.value)) overlay.remove();
+    if (!setBudget(inp.value)) return;
+    setPayday(overlay.querySelector('select').value);
+    overlay.remove();
   };
+}
+
+async function setPayday(value) {
+  const payday = FlowanceCore.payDay({ payday: value });
+  if (payday === FlowanceCore.payDay(S)) return;
+  S.payday = payday;
+  // what is on screen moves with today's salary month without starting it over. It never takes the name
+  // of an earlier month that was saved: that one would be written over; the next salary day lines them up
+  const key = currentMonthKey();
+  if (!(S.month_key > key) || !(await FlowanceStore.month(key))) S.month_key = key;
+  DB.save(S);
+  render();
+  recalc();
 }
 
 function setBudget(value) {
@@ -672,7 +688,7 @@ function editCatTitle(catId) {
       lvEl.textContent = label;
       lvEl.onclick = () => editCatTitle(catId);
 
-      toast('تم تعديل الاسم: "'+label+'"', catColor);
+      toast('✓ تعدّل الاسم: "'+label+'"', catColor);
     };
     inp.addEventListener('blur', commit);
     inp.addEventListener('keydown', e => {
@@ -698,7 +714,7 @@ async function aiRequest(path, init) {
   const d = await r.json().catch(() => ({}));
   // Static hosting (GitHub Pages) has no /api routes.
   if (r.status === 404 || r.status === 405) throw new Error('الذكاء الاصطناعي متوفر بنسخة Vercel: flowance-mocha.vercel.app');
-  if (!r.ok) throw new Error(d.error || `خطأ ${r.status}`);
+  if (!r.ok) throw new Error(d.error || `صار خطأ (${r.status})`);
   return d.text || '';
 }
 
@@ -738,12 +754,12 @@ async function runVoiceExtraction(aiCall) {
   if (_voiceTranscriptDirty && edited) {
     transcript = edited;
   } else {
-    if (!_voiceBlob) throw new Error('الرجاء تسجيل صوت أولاً');
+    if (!_voiceBlob) throw new Error('سجّل صوتك أول');
     transcript = await transcribeVoice(_voiceBlob);
     showVoiceTranscript(transcript);
     _voiceTranscriptDirty = false;
   }
-  if (!transcript.trim()) throw new Error('لم يتم التعرف على أي كلام، حاول التسجيل مرة أخرى');
+  if (!transcript.trim()) throw new Error('ما سمعت إشي واضح، جرّب كمان مرة');
   return await aiCall(voicePrompt(transcript));
 }
 
@@ -814,7 +830,7 @@ async function toggleVoiceRecording() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   } catch (e) {
-    toast('لم يتم السماح بالوصول للمايكروفون', 'var(--c-danger)');
+    toast('ما سمحت للتطبيق يستخدم المايك', 'var(--c-danger)');
     return;
   }
   _voiceStream = stream;
@@ -832,9 +848,9 @@ async function toggleVoiceRecording() {
   } catch (e) { _voiceMeter = null; }
   _voiceStartTs = Date.now();
   document.getElementById('scanVoiceBtn').classList.add('recording');
-  document.getElementById('scanVoiceTimer').textContent = '00:00 — اضغط للإيقاف';
+  document.getElementById('scanVoiceTimer').textContent = '00:00 — اكبس لتوقف';
   _voiceTimerInt = setInterval(() => {
-    document.getElementById('scanVoiceTimer').textContent = _voiceFmtTime(Date.now() - _voiceStartTs) + ' — اضغط للإيقاف';
+    document.getElementById('scanVoiceTimer').textContent = _voiceFmtTime(Date.now() - _voiceStartTs) + ' — اكبس لتوقف';
   }, 300);
 }
 
@@ -921,7 +937,7 @@ function clearVoiceRecording(reRecord) {
   document.getElementById('scanVoiceIdle').style.display = '';
   document.getElementById('scanVoiceBtn')?.classList.remove('recording');
   const timerEl = document.getElementById('scanVoiceTimer');
-  if (timerEl) timerEl.textContent = 'اضغط لبدء التسجيل';
+  if (timerEl) timerEl.textContent = 'اكبس وابدأ احكي';
   updateScanBtn();
   if (reRecord) toggleVoiceRecording();
 }
@@ -1026,7 +1042,7 @@ async function runScan() {
     let rawText;
     if (_scanMode === 'txt') {
       const inputTxt = document.getElementById('scanTextInput').value.trim();
-      if (!inputTxt) throw new Error('الرجاء إدخال نص أولاً');
+      if (!inputTxt) throw new Error('اكتب أو الصق النص أول');
       rawText = await aiCall(`You are an expert Arabic expense extractor. Extract EVERY single expense item from the text below.
 
 RULES:
@@ -1063,7 +1079,7 @@ Format: {"items":[{"name":"...","amount":0.00}]}`,
     }
 
     const rawMatch = rawText.match(/\{[\s\S]*\}/);
-    if (!rawMatch) throw new Error('تعذّر قراءة المصاريف');
+    if (!rawMatch) throw new Error('ما قدرت أقرأ المصاريف');
     const { items } = JSON.parse(rawMatch[0]);
     if (!Array.isArray(items) || items.length === 0) throw new Error('ما لقيت مصاريف');
 
@@ -1093,7 +1109,7 @@ ${items.map((it,i) => `${i+1}. ${it.name} — ${it.amount}`).join('\n')}
 الصيغة المطلوبة: {"groups":[{"name":"اسم المجموعة","items":[{"name":"...","amount":0.00}]}]}`);
 
     const catMatch = catText.match(/\{[\s\S]*\}/);
-    if (!catMatch) throw new Error('تعذّر تصنيف المصاريف');
+    if (!catMatch) throw new Error('ما قدرت أرتّب المصاريف');
 
     _scanData = JSON.parse(catMatch[0]);
     if (!Array.isArray(_scanData.groups) || _scanData.groups.length === 0) throw new Error('ما طلع تصنيف، جرّب كمان مرة');
@@ -1106,7 +1122,7 @@ ${items.map((it,i) => `${i+1}. ${it.name} — ${it.amount}`).join('\n')}
   } catch(e) {
     loader.classList.remove('active');
     status.className = 'scan-status err';
-    status.textContent = '✗ ' + (e.message || 'حدث خطأ');
+    status.textContent = '✗ ' + (e.message || 'صار خطأ');
     _scanData = null;
   } finally {
     btn.disabled = false;
@@ -1179,7 +1195,7 @@ function renderScanPreview(data) {
     // — add item —
     const addBtn = document.createElement('button');
     addBtn.className = 'scan-add-item-btn';
-    addBtn.textContent = '+ إضافة مصروف';
+    addBtn.textContent = '+ ضيف مصروف';
     addBtn.addEventListener('click', () => addScanItem(gIdx));
     card.appendChild(addBtn);
 
@@ -1309,7 +1325,7 @@ function applyScanResults() {
   const parts = [];
   if (added) parts.push(`${added} بند جديد`);
   if (merged) parts.push(`${merged} بند موجود`);
-  toast(`✓ تمت الإضافة إلى ${parts.join(' و ')}`, 'var(--c-paid)');
+  toast(`✓ انضافوا على ${parts.join(' و ')}`, 'var(--c-paid)');
 }
 
 function exportCSV() {
@@ -1435,7 +1451,7 @@ function exportCSV() {
   /* ── Export ── */
   const fname = `flowance-${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}.xlsx`;
   XLSX.writeFile(wb, fname);
-  toast('تم تصدير ملف Excel ✓', 'var(--c-day-bd)');
+  toast('جهز ملف Excel ✓', 'var(--c-day-bd)');
 }
 
 /* ════════════════════════════════════════
@@ -1443,8 +1459,9 @@ function exportCSV() {
    ════════════════════════════════════════ */
 const MONTHS_AR = FlowanceCore.MONTHS_AR;
 
-function currentMonthKey() { return FlowanceCore.monthKey(new Date()); }
-function monthKeyToLabel(key) { return key ? FlowanceCore.monthLabel(key) : ''; }
+// «this month» runs from one salary day to the next; with no salary day it is the calendar month
+function currentMonthKey() { return FlowanceCore.cycleKey(new Date(), FlowanceCore.payDay(S)); }
+function monthKeyToLabel(key) { return key ? FlowanceCore.salaryLabel(key, FlowanceCore.payDay(S)) : ''; }
 
 /* ════════════════════════════════════════
    Monthly History
@@ -1456,12 +1473,12 @@ async function openHistorySheet() {
   const overlay = document.getElementById('historyOverlay');
   overlay.style.display = 'flex';
   const listEl = document.getElementById('historyList');
-  listEl.innerHTML = '<div class="history-empty">جاري التحميل...</div>';
+  listEl.innerHTML = '<div class="history-empty">عم يحمّل...</div>';
   const curKey = S.month_key || currentMonthKey();
   document.getElementById('historyCurLabel').textContent = monthKeyToLabel(curKey);
   const snapshots = await HISTORY_DB.listSnapshots();
   if (!snapshots.length) {
-    listEl.innerHTML = '<div class="history-empty">لا يوجد شهور محفوظة بعد<br><span style="font-size:11px;opacity:.6">اضغط "شهر جديد" لحفظ الشهر الحالي</span></div>';
+    listEl.innerHTML = '<div class="history-empty">ما في شهور محفوظة لسا<br><span style="font-size:11px;opacity:.6">اكبس «شهر جديد» لتحفظ هالشهر</span></div>';
     return;
   }
   listEl.innerHTML = '';
@@ -1496,7 +1513,7 @@ async function deleteHistorySnap(key, e) {
   e.stopPropagation();
   showConfirm(`حذف سجل ${monthKeyToLabel(key)}؟`, 'حذف', async () => {
     await HISTORY_DB.deleteSnapshot(key);
-    toast('تم حذف السجل', 'var(--c-danger)');
+    toast('انحذف السجل', 'var(--c-danger)');
     openHistorySheet();
   });
 }
@@ -1563,7 +1580,7 @@ function openSnapshotView(snap) {
       <div class="stat-amt"><span>${f(grandTot,3)}</span><span class="stat-cur">JOD</span></div>
     </div>
     <div class="stat-card" style="background:var(--bg-card);border:1px solid var(--border)">
-      <div class="stat-lbl">غير مدفوع</div>
+      <div class="stat-lbl">لسا ما اندفع</div>
       <div class="stat-amt" style="color:${unpaid>0?'var(--c-danger)':'var(--c-ok)'}"><span>${f(unpaid,3)}</span><span class="stat-cur">JOD</span></div>
     </div>
     <div class="stat-card" style="background:var(--bg-card);border:1px solid var(--border)">
@@ -1581,11 +1598,11 @@ function openSnapshotView(snap) {
     bgtCard.className = 'budget-card';
     bgtCard.innerHTML = `
       <div class="budget-top">
-        <span class="budget-title">الميزانية الشهرية</span>
+        <span class="budget-title">راتب الشهر</span>
         <span class="budget-amt" style="color:${bgtOver?'var(--c-danger)':'var(--t-mid)'}">${f(bgtUsed,3)} / ${f(bgt,3)} JOD</span>
       </div>
       <div class="budget-track"><div class="budget-fill" style="width:${bgtPct}%;background:${bgtOver?'var(--c-danger)':'var(--c-ess)'}"></div></div>
-      <div class="budget-sub">${bgtOver?'تجاوزت الميزانية بـ '+f(bgtUsed-bgt,3)+' JOD':'متبقي '+f(bgt-bgtUsed,3)+' JOD'}</div>`;
+      <div class="budget-sub">${bgtOver?'زدت عن راتبك بـ '+f(bgtUsed-bgt,3)+' JOD':'باقي '+f(bgt-bgtUsed,3)+' JOD'}</div>`;
     body.appendChild(bgtCard);
   }
 
@@ -1675,7 +1692,7 @@ async function openYearAnalysis() {
   const years = new Set(snapshots.map(s => s.key.slice(0,4)));
   if (S.month_key) years.add(S.month_key.slice(0,4));
   _yaYears = [...years].sort();
-  if (!_yaYears.length) { toast('لا توجد بيانات كافية بعد', 'var(--c-danger)'); return; }
+  if (!_yaYears.length) { toast('لسا ما في بيانات كفاية', 'var(--c-danger)'); return; }
   _yaYear = S.month_key ? S.month_key.slice(0,4) : _yaYears[_yaYears.length-1];
   document.getElementById('yearView').style.display = 'flex';
   await renderYearAnalysis();
@@ -1729,7 +1746,7 @@ async function renderYearAnalysis() {
   body.innerHTML = '';
 
   if (!withData.length) {
-    body.innerHTML = '<div class="ya-empty">لا توجد بيانات لهذه السنة</div>';
+    body.innerHTML = '<div class="ya-empty">ما في بيانات لهالسنة</div>';
     return;
   }
 
@@ -1755,7 +1772,7 @@ async function renderYearAnalysis() {
       <div class="stat-amt"><span>${f(yearPaid,3)}</span><span class="stat-cur">JOD</span></div>
     </div>
     <div class="stat-card" style="background:var(--bg-card);border:1px solid var(--border)">
-      <div class="stat-lbl">غير مدفوع</div>
+      <div class="stat-lbl">لسا ما اندفع</div>
       <div class="stat-amt" style="color:${yearUnpaid>0?'var(--c-danger)':'var(--c-day)'}"><span>${f(yearUnpaid,3)}</span><span class="stat-cur">JOD</span></div>
     </div>
     <div class="stat-card" style="background:var(--bg-card);border:1px solid var(--border)">
@@ -1839,7 +1856,7 @@ async function renderYearAnalysis() {
     const col = document.createElement('div');
     col.className = 'ya-bar-col';
     col.innerHTML = `
-      <div class="ya-bar${x.tot?(isCur?' cur':''):' empty'}" style="height:${h}%" title="${MONTHS_AR[x.m-1]}: ${x.tot?f(x.tot.total,3)+' JOD':'لا يوجد بيانات'}"></div>
+      <div class="ya-bar${x.tot?(isCur?' cur':''):' empty'}" style="height:${h}%" title="${MONTHS_AR[x.m-1]}: ${x.tot?f(x.tot.total,3)+' JOD':'ما في بيانات'}"></div>
       <span class="ya-bar-lbl">${x.m}</span>`;
     if (x.tot) { col.style.cursor = 'pointer'; col.addEventListener('click', () => _yaOpenMonth(x.key, x.data)); }
     chart.appendChild(col);
@@ -1979,7 +1996,7 @@ async function checkMonthRollover() {
     const endedLabel = monthKeyToLabel(S.month_key);
     await rolloverMonth(S.month_key, nowKey);
     render();
-    toast(`✓ تم حفظ ${endedLabel} وبدء ${monthKeyToLabel(nowKey)}`, 'var(--c-day-bd)');
+    toast(`✓ انحفظ ${endedLabel} وبلّش ${monthKeyToLabel(nowKey)}`, 'var(--c-day-bd)');
   }
 }
 
@@ -1999,7 +2016,7 @@ async function startNewMonth() {
   const curKey = S.month_key || currentMonthKey();
   const recurCount = Object.values(S.cats).reduce((a,arr)=>a+arr.filter(r=>r.recurring).length,0);
   showConfirm(
-    `حفظ ${monthKeyToLabel(curKey)} وبدء شهر جديد؟\n${recurCount>0?recurCount+' دفعة متكررة بتنتقل لحالها.':''}`,
+    `نحفظ ${monthKeyToLabel(curKey)} ونبلّش شهر جديد؟\n${recurCount>0?recurCount+' دفعة متكررة بتنتقل لحالها.':''}`,
     'شهر جديد',
     async () => {
       const newKey = nextMonthKey(curKey);
@@ -2036,7 +2053,7 @@ function toggleRecurring(itemId, catId) {
     const lvBtn = lvRow.querySelector('.lv-item-rec');
     if (lvBtn) { lvBtn.classList.toggle('on', item.recurring); lvBtn.title = item.recurring ? 'إيقاف التكرار الشهري' : 'تكرار شهري'; }
   }
-  toast(item.recurring?'↺ سيتكرر الشهر القادم تلقائياً':'تم إيقاف التكرار', item.recurring?'var(--c-ess-bd)':'');
+  toast(item.recurring?'↺ رح تتكرر الشهر الجاي لحالها':'وقّفنا التكرار', item.recurring?'var(--c-ess-bd)':'');
 }
 
 /* ════════════════════════════════════════
@@ -2230,10 +2247,10 @@ function dailyItems() {
 
 function dailyMonthItems() {
   const mk = currentMonthKey();
-  return dailyItems().filter(it => String(it.date || '').startsWith(mk));
+  return dailyItems().filter(it => FlowanceCore.inMonth(it.date, mk, FlowanceCore.payDay(S)));
 }
 
-function dailyTotalFor(key) { return FlowanceCore.spentIn(dailyItems(), key); }
+function dailyTotalFor(key) { return FlowanceCore.spentIn(dailyItems(), key, FlowanceCore.payDay(S)); }
 
 function dailyMonthTotal() {
   return dailyTotalFor(currentMonthKey());
@@ -2248,7 +2265,7 @@ function renderDaily() {
     const c = (S.cats_order || []).find(c => c.id === it.group);
     return { ...it, groupName: c ? groupName(c) : '', color: c ? CAT_COLORS[c.colorIdx % CAT_COLORS.length].color : '' };
   });
-  window.FlowanceUI.dailyView(el, { items, limit: FlowanceCore.dailyLimit(S, currentMonthKey()), focus: _dailyFocus });
+  window.FlowanceUI.dailyView(el, { items, limit: FlowanceCore.dailyLimit(S, currentMonthKey()), focus: _dailyFocus, payday: FlowanceCore.payDay(S) });
 
   renderListView(); // group cards carry their daily spends
   window.dispatchEvent(new Event('flowance:changed'));
@@ -2375,7 +2392,7 @@ function addExpense(rawName, rawAmount, due, monthly, group, date) {
 
     recalc();
     const label = (S.labels && S.labels[catId]) || (S.cats_order || []).find(c => c.id === catId)?.name || 'البند';
-    toast(`تمت إضافة "${name}" إلى ${label}`, '#2DC9A2');
+    toast(`✓ انضاف «${name}» على ${label}`, '#2DC9A2');
   };
   if (group) file(group); else _qaPickGroup(name, _qaGuessCat(name), file);
   return true;
@@ -2432,7 +2449,7 @@ function pickDailyGroup(itemId) {
 async function reportMonths() {
   const cur = S.month_key || currentMonthKey();
   const saved = (await HISTORY_DB.listSnapshots()).map(s => s.key);
-  return [...new Set([cur, ...saved, ...dailyItems().map(i => String(i.date).slice(0, 7))])].sort().reverse();
+  return [...new Set([cur, ...saved, ...dailyItems().map(i => FlowanceCore.keyOfDate(String(i.date), FlowanceCore.payDay(S)))])].sort().reverse();
 }
 
 async function monthReport(key) {

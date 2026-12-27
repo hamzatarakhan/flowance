@@ -21,6 +21,8 @@ export type Section = {
 export type Spend = { id: string; name: string; amount: number; date: string; group?: string };
 export type Month = {
   budget?: number;
+  /** The day of the month the salary arrives; 1 (or none) is the calendar month. */
+  payday?: number;
   salary?: number;
   cats?: Record<string, Bill[]>;
   cats_order?: Group[];
@@ -50,6 +52,57 @@ const pad = (n: number) => String(n).padStart(2, "0");
 /** Local calendar day, never UTC. */
 export const dayKey = (d: Date) => `${monthKey(d)}-${pad(d.getDate())}`;
 export const monthKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+const parseDay = (key: string) => {
+  const [y = 0, m = 1, d = 1] = key.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+
+// ── the salary month: from one salary day to the next ──
+
+export const payDay = (month?: { payday?: number | undefined } | null) =>
+  Math.min(31, Math.max(1, Math.trunc(Number(month?.payday) || 1)));
+
+/**
+ * The salary month a day belongs to. A salary late in the month (after the 15th) pays for the month
+ * after it, so from that day on the days count there; an early one keeps its own month until the next.
+ */
+export function cycleKey(day: Date, payday = 1) {
+  const last = new Date(day.getFullYear(), day.getMonth() + 1, 0).getDate();
+  const started = day.getDate() >= Math.min(payday, last);
+  const shift = (payday > 15 ? 1 : 0) - (started ? 0 : 1);
+  return monthKey(new Date(day.getFullYear(), day.getMonth() + shift, 1));
+}
+
+/** First and last day of a salary month. A salary day past a short month's end arrives on its last day. */
+export function cycleRange(key: string, payday = 1): [string, string] {
+  const [y = 0, m = 1] = key.split("-").map(Number);
+  const start = (month: number) =>
+    new Date(y, month, Math.min(payday, new Date(y, month + 1, 0).getDate()));
+  const first = payday > 15 ? m - 2 : m - 1;
+  const next = start(first + 1);
+  next.setDate(next.getDate() - 1);
+  return [dayKey(start(first)), dayKey(next)];
+}
+
+/** Where today sits in its salary month. */
+export function cycleOf(now: Date, payday = 1) {
+  const key = cycleKey(now, payday);
+  const [from, to] = cycleRange(key, payday);
+  const apart = (a: Date, b: Date) => Math.round((+b - +a) / 864e5);
+  const days = apart(parseDay(from), parseDay(to)) + 1;
+  const day = apart(parseDay(from), parseDay(dayKey(now))) + 1;
+  return { key, from, to, day, days, daysLeft: Math.max(1, days - day + 1) };
+}
+
+/** Whether a dated thing belongs to a month ("2026-12", by salary day) or a day ("2026-12-05"). */
+export const inMonth = (date: string | undefined, key: string, payday = 1) =>
+  key.length === 7 && payday > 1 && String(date).length === 10
+    ? cycleKey(parseDay(String(date)), payday) === key
+    : String(date || "").startsWith(key);
+
+/** The salary month a saved date falls in. */
+export const keyOfDate = (date: string, payday = 1) =>
+  payday > 1 && date.length === 10 ? cycleKey(parseDay(date), payday) : date.slice(0, 7);
 
 // ── totals ──
 
@@ -64,8 +117,8 @@ export function billTotals(month: Month) {
 }
 
 /** Daily spends whose date starts with `prefix`: a day or a month key. */
-export const spentIn = (spends: Spend[], prefix: string) =>
-  sum(spends.filter((s) => String(s.date || "").startsWith(prefix)));
+export const spentIn = (spends: Spend[], key: string, payday = 1) =>
+  sum(spends.filter((s) => inMonth(s.date, key, payday)));
 
 // ── sections: needs, wants, saving (the 50/30/20 starting point), and any the user adds ──
 
@@ -97,7 +150,7 @@ export function sectionOf(group: Group, sections: Section[], name = group.name) 
 export function sectionSummary(month: Month, spends: Spend[], key: string) {
   const sections = sectionsOf(month);
   const budget = Number(month.budget) || 0;
-  const mine = spends.filter((s) => String(s.date || "").startsWith(key));
+  const mine = spends.filter((s) => inMonth(s.date, key, payDay(month)));
   return sections.map((section) => {
     const groups = (month.cats_order ?? []).filter(
       (g) => sectionOf(g, sections, groupName(g, month.labels)) === section.id,
@@ -126,7 +179,8 @@ export function savingsToKeep(month: Month, spends: Spend[], key: string) {
         : 0),
     0,
   );
-  const free = (Number(month.budget) || 0) - billTotals(month).total - spentIn(spends, key);
+  const free =
+    (Number(month.budget) || 0) - billTotals(month).total - spentIn(spends, key, payDay(month));
   return Math.max(0, Math.min(wanted, free));
 }
 
@@ -135,14 +189,16 @@ export function leftThisMonth(month: Month, spends: Spend[], key: string): numbe
   const budget = Number(month.budget) || 0;
   if (budget <= 0) return null;
   return (
-    budget - billTotals(month).total - spentIn(spends, key) - savingsToKeep(month, spends, key)
+    budget -
+    billTotals(month).total -
+    spentIn(spends, key, payDay(month)) -
+    savingsToKeep(month, spends, key)
   );
 }
 
 /** What can be spent per day, today included, until the month ends. */
-export function dailyAllowance(left: number, today: Date) {
-  const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
-  const daysLeft = Math.max(1, lastDay - today.getDate() + 1);
+export function dailyAllowance(left: number, today: Date, payday = 1) {
+  const { daysLeft } = cycleOf(today, payday);
   return { daysLeft, perDay: left / daysLeft };
 }
 
@@ -151,9 +207,8 @@ export function dailyLimit(month: Month, key: string): number | null {
   const budget = Number(month.budget) || 0;
   if (budget <= 0) return null;
   const free = budget - billTotals(month).total - savingsToKeep(month, [], key);
-  const year = +key.slice(0, 4);
-  const m = +key.slice(5);
-  return Math.max(0, free) / new Date(year, m, 0).getDate();
+  const [from, to] = cycleRange(key, payDay(month));
+  return Math.max(0, free) / (Math.round((+parseDay(to) - +parseDay(from)) / 864e5) + 1);
 }
 
 /** A month as the yearly view counts it. `spent` is that month's daily total. */
@@ -209,7 +264,7 @@ export function monthBreakdown(month: Month, now: Month, spends: Spend[], key: s
     }
   }
   for (const spend of spends) {
-    if (!String(spend.date).startsWith(key)) continue;
+    if (!inMonth(spend.date, key, payDay(now))) continue;
     const amount = Number(spend.amount) || 0;
     daily += amount;
     add(spend.group, {
@@ -222,7 +277,11 @@ export function monthBreakdown(month: Month, now: Month, spends: Spend[], key: s
   }
   return {
     budget: Number(month.budget) || 0,
-    keep: savingsToKeep(now.sections ? { ...month, sections: now.sections } : month, spends, key),
+    keep: savingsToKeep(
+      { ...month, payday: payDay(now), ...(now.sections && { sections: now.sections }) },
+      spends,
+      key,
+    ),
     bills,
     daily,
     due,
@@ -349,6 +408,14 @@ export function monthLabel(key: string) {
   return `${MONTHS_AR[(m ?? 1) - 1]} ${y}`;
 }
 
+/** A salary month's name: the month itself, or its dates when the salary day is not the 1st. */
+export function salaryLabel(key: string, payday = 1) {
+  if (payday <= 1) return monthLabel(key);
+  const short = (day: string) => dayLabel(day).replace(/^\S+ /, "");
+  const [from, to] = cycleRange(key, payday);
+  return `${short(from)} – ${short(to)}`;
+}
+
 /** "2026-12-25" → "الجمعة 25 ديسمبر" */
 export function dayLabel(key: string) {
   const [y = 0, m = 1, d = 1] = key.split("-").map(Number);
@@ -367,16 +434,18 @@ export const money = (n: number, decimals = 3) =>
 export function homeSummary(month: Month, spends: Spend[], now: Date) {
   const { total, paid } = billTotals(month);
   const budget = Number(month.budget) || 0;
-  const thisMonth = spentIn(spends, monthKey(now));
+  const payday = payDay(month);
+  const key = cycleKey(now, payday);
+  const thisMonth = spentIn(spends, key, payday);
   const spent = total + thisMonth;
   return {
     budget,
     spent,
     pace: paceOf(month, spends, now),
     /** Null until there is a salary. */
-    left: leftThisMonth(month, spends, monthKey(now)),
+    left: leftThisMonth(month, spends, key),
     owed: Math.max(0, total - paid),
-    reserved: budget > 0 ? savingsToKeep(month, spends, monthKey(now)) : 0,
+    reserved: budget > 0 ? savingsToKeep(month, spends, key) : 0,
     today: spentIn(spends, dayKey(now)),
     paidOut: paid + thisMonth,
     usedPercent: budget > 0 ? Math.min(100, (spent / budget) * 100) : 0,
@@ -389,24 +458,25 @@ export function homeSummary(month: Month, spends: Spend[], now: Date) {
  * (rent on the 1st is not overspending): what was spent is compared with what was free to spend.
  */
 export function paceOf(month: Month, spends: Spend[], now: Date): "over" | "fast" | "ok" | null {
-  const left = leftThisMonth(month, spends, monthKey(now));
+  const payday = payDay(month);
+  const { key, day, days } = cycleOf(now, payday);
+  const left = leftThisMonth(month, spends, key);
   if (left === null) return null;
   if (left < 0) return "over";
-  const spent = spentIn(spends, monthKey(now));
-  const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const spent = spentIn(spends, key, payday);
   // ponytail: assumes an even month, with 15% slack so the first days don't cry wolf
-  return spent > (left + spent) * Math.min(1, now.getDate() / days + 0.15) ? "fast" : "ok";
+  return spent > (left + spent) * Math.min(1, day / days + 0.15) ? "fast" : "ok";
 }
 
 export type Period = "day" | "week" | "month" | "year";
 
-/** First and last day of the day, week (Sunday first), month or year holding `anchor`. */
-export function periodRange(period: Period, anchor: string): [string, string] {
+/** First and last day of the day, week (Sunday first), salary month or year holding `anchor`. */
+export function periodRange(period: Period, anchor: string, payday = 1): [string, string] {
   const y = +anchor.slice(0, 4);
   const m = +anchor.slice(5, 7) - 1;
   const d = +anchor.slice(8, 10);
   if (period === "year") return [`${y}-01-01`, `${y}-12-31`];
-  if (period === "month") return [dayKey(new Date(y, m, 1)), dayKey(new Date(y, m + 1, 0))];
+  if (period === "month") return cycleRange(cycleKey(new Date(y, m, d || 1), payday), payday);
   if (period === "day") return [anchor, anchor];
   const start = d - new Date(y, m, d).getDay();
   return [dayKey(new Date(y, m, start)), dayKey(new Date(y, m, start + 6))];

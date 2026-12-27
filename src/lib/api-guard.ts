@@ -22,5 +22,5 @@ export function refuse(request: Request, maxBytes: number): Response | null {
     hits.set(who, { from: now, count: 1 });
     return null;
   }
-  return ++seen.count > PER_WINDOW ? no(429, "تم تجاوز حد الطلبات، حاول بعد قليل") : null;
+  return ++seen.count > PER_WINDOW ? no(429, "كترت الطلبات شوي، استنى دقيقة وجرّب") : null;
 }

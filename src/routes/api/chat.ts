@@ -49,10 +49,10 @@ export const Route = createFileRoute("/api/chat")({
           if (!res.ok) {
             console.error('Gemini', res.status, await res.text().catch(() => ''));
             const msg = res.status === 429
-              ? 'تم تجاوز حد الطلبات، حاول بعد قليل'
+              ? 'كترت الطلبات شوي، استنى دقيقة وجرّب'
               : res.status === 401 || res.status === 403
                 ? 'مفتاح الذكاء الاصطناعي مرفوض، لازم يتغيّر'
-                : `تعذّر التحليل (${res.status})، حاول مرة ثانية`;
+                : `ما قدرت أقرأها (${res.status})، جرّب كمان مرة`;
             return Response.json({ error: msg }, { status: res.status });
           }
 

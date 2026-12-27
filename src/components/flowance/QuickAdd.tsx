@@ -183,7 +183,7 @@ export function QuickAdd() {
             )}
 
             <button className="scan-apply-btn" type="submit" disabled={!amount.trim()}>
-              {due ? "أضفه للي عليّ" : "سجّل المصروف"}
+              {due ? "ضيفه للي عليّ" : "سجّل المصروف"}
             </button>
           </form>
         </div>

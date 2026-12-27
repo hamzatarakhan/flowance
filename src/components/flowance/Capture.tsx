@@ -52,6 +52,7 @@ export function Capture() {
   const [error, setError] = useState("");
   const [sum, setSum] = useState<Summary | null>(null);
   const [salary, setSalary] = useState("");
+  const [payday, setPayday] = useState(1);
   const [noSalary, setNoSalary] = useState(false);
   const refresh = () => setSum(w().captureSummary());
 
@@ -92,7 +93,9 @@ export function Capture() {
           onSubmit={(e) => {
             e.preventDefault();
             (document.activeElement as HTMLElement | null)?.blur();
-            if (w().setBudget(salary)) refresh();
+            if (!w().setBudget(salary)) return;
+            w().setPayday(payday);
+            refresh();
           }}
         >
           <header className="salary-head">
@@ -116,6 +119,17 @@ export function Capture() {
               </label>
             }
           />
+          <label className="add-payday">
+            <span>بينزل يوم</span>
+            <select value={payday} onChange={(e) => setPayday(Number(e.target.value))}>
+              {Array.from({ length: 31 }, (_, i) => (
+                <option key={i} value={i + 1}>
+                  {i + 1}
+                </option>
+              ))}
+            </select>
+            <span>بالشهر</span>
+          </label>
           <div className="salary-actions">
             <button type="submit" className="in-go" disabled={!salary.trim()}>
               كمّل
@@ -412,7 +426,7 @@ export function Capture() {
               enterKeyHint="done"
             />
             <button type="submit" onMouseDown={keepFocus} disabled={!text.trim()}>
-              أضف
+              ضيف
             </button>
           </form>
 

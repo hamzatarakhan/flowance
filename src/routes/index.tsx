@@ -39,12 +39,12 @@ export const Route = createFileRoute("/")({
       { title: "Flowance — أموالك، بوضوح" },
       {
         name: "description",
-        content: "تطبيق فلونس لإدارة المصاريف الشهرية، تتبّع المدفوعات ومراقبة الميزانية بوضوح.",
+        content: "فلونس: سجّل مصاريفك بصوتك، واعرف قديش باقي من راتبك.",
       },
       { property: "og:title", content: "Flowance — أموالك، بوضوح" },
       {
         property: "og:description",
-        content: "تطبيق فلونس لإدارة المصاريف الشهرية، تتبّع المدفوعات ومراقبة الميزانية بوضوح.",
+        content: "فلونس: سجّل مصاريفك بصوتك، واعرف قديش باقي من راتبك.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

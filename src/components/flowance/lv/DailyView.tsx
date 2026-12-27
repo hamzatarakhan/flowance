@@ -2,7 +2,15 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { dayKey, dayLabel, money, monthLabel, periodRange, type Period } from "@/core/ledger";
+import {
+  cycleKey,
+  dayKey,
+  dayLabel,
+  money,
+  monthLabel,
+  periodRange,
+  type Period,
+} from "@/core/ledger";
 
 const g = (): any => window as any;
 
@@ -149,12 +157,15 @@ export function DailyView({
   items,
   limit,
   focus,
+  payday = 1,
 }: {
   items: DailyItem[];
   /** what the salary leaves per day this month, null with no salary */
   limit: number | null;
   /** a day to jump to, from the search */
   focus?: { date: string } | null;
+  /** the salary day: a month runs from it */
+  payday?: number;
 }) {
   const today = dayKey(new Date());
   const [period, setPeriod] = useState<Period>("month");
@@ -167,16 +178,17 @@ export function DailyView({
   }, [focus]);
 
   const first = items.reduce((a, i) => (i.date < a ? i.date : a), today);
-  const [from, to] = periodRange(period, anchor);
+  const [from, to] = periodRange(period, anchor, payday);
   const own = items.filter((i) => i.date >= from && i.date <= to);
   const total = sum(own);
-  const line = limit !== null && anchor.slice(0, 7) === today.slice(0, 7) ? limit : null;
+  const inThisSalary = cycleKey(date(anchor), payday) === cycleKey(date(today), payday);
+  const line = limit !== null && inThisSalary ? limit : null;
 
   // the step before or after, landing on its last day with spending
   const go = (dir: 1 | -1) => {
     const edge = date(dir > 0 ? to : from);
     edge.setDate(edge.getDate() + dir);
-    const [a, b] = periodRange(period, dayKey(edge));
+    const [a, b] = periodRange(period, dayKey(edge), payday);
     const spent = items
       .filter((i) => i.date >= a && i.date <= b && i.date <= today)
       .map((i) => i.date);
@@ -212,7 +224,7 @@ export function DailyView({
             d.setDate(d.getDate() + i);
             const key = dayKey(d);
             const axis =
-              period === "week" ? WEEKDAYS[d.getDay()]! : i % 7 === 0 ? String(i + 1) : "";
+              period === "week" ? WEEKDAYS[d.getDay()]! : i % 7 === 0 ? String(d.getDate()) : "";
             return {
               key,
               name: dayLabel(key),
@@ -250,7 +262,9 @@ export function DailyView({
       : period === "week"
         ? `${short_(from)} – ${short_(to)}`
         : period === "month"
-          ? monthLabel(anchor.slice(0, 7))
+          ? payday > 1
+            ? `${short_(from)} – ${short_(to)}`
+            : monthLabel(anchor.slice(0, 7))
           : anchor.slice(0, 4);
 
   const listKey = period === "year" ? anchor.slice(0, 7) : anchor;

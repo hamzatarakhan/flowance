@@ -885,3 +885,5 @@ html[data-theme="light"][data-light="dim"] { --bg: #d9dfea; --bg-card: #e9edf5; 
 .nudge { display: flex; align-items: flex-start; gap: 10px; }
 .nudge span { flex: 1; }
 .nudge button { flex: none; width: 28px; height: 28px; margin: -2px -6px 0 0; margin-inline-end: -6px; margin-inline-start: 0; border: 0; border-radius: 50%; background: none; color: var(--t-low); font: inherit; font-size: 13px; }
+.add-payday { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--t-mid); }
+.add-payday select { min-height: 44px; min-width: 76px; padding: 0 14px; border: 1px solid var(--border); border-radius: 99px; background: var(--bg-input); color: var(--t-hi); font: inherit; font-size: 17px; text-align: center; text-align-last: center; }

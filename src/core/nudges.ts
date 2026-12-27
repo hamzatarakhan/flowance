@@ -1,6 +1,14 @@
 // The friendly line under the salary card: one message, the most pressing thing the numbers say.
 // Pure, like ledger.ts, so a React Native app can use it as it is.
-import { homeSummary, monthKey, sectionSummary, spentIn, type Month, type Spend } from "./ledger.ts";
+import {
+  cycleOf,
+  homeSummary,
+  payDay,
+  sectionSummary,
+  spentIn,
+  type Month,
+  type Spend,
+} from "./ledger.ts";
 
 export type Nudge = { tone: "warn" | "good" | "calm"; text: string };
 
@@ -14,9 +22,8 @@ export const daysText = (n: number) =>
 export function nudge(month: Month, spends: Spend[], now: Date): Nudge | null {
   const { budget, left, today, pace, owed } = homeSummary(month, spends, now);
   if (left === null) return null;
-  const day = now.getDate();
-  const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - day + 1;
-  const spent = spentIn(spends, monthKey(now));
+  const { key, day, daysLeft } = cycleOf(now, payDay(month));
+  const spent = spentIn(spends, key, payDay(month));
   const say = (tone: Nudge["tone"], ...lines: string[]) => ({ tone, text: lines[day % lines.length]! });
 
   if (left < 0)
@@ -31,7 +38,7 @@ export function nudge(month: Month, spends: Spend[], now: Date): Nudge | null {
       `اليوم إيدك كانت فرطة: ${dinars(today)}. بكرا اعمل حالك ما معك فكة.`,
       `يا كريم! ${dinars(today)} بيوم واحد. بكرا القهوة من البيت.`,
     );
-  const over = sectionSummary(month, spends, monthKey(now)).find(
+  const over = sectionSummary(month, spends, key).find(
     (s) => s.amount > 0 && s.used > s.amount,
   );
   if (over)

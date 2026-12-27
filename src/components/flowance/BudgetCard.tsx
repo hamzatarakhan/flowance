@@ -1,4 +1,4 @@
-import { dailyAllowance, homeSummary, money, monthLabel } from "@/core/ledger";
+import { dailyAllowance, homeSummary, money, payDay, salaryLabel } from "@/core/ledger";
 import { daysText } from "@/core/nudges";
 import { h } from "@/lib/flowance-runtime";
 import { useMonth } from "@/lib/month-store";
@@ -15,9 +15,9 @@ export function BudgetCard() {
   let note = "";
   let over = false;
   if (home && home.left === null) {
-    label = "المصروف هذا الشهر";
+    label = "صرفت هالشهر";
     amount = home.spent;
-    note = "اضغط هون وحط راتبك";
+    note = "اكبس هون وحط راتبك";
   } else if (home && home.left !== null) {
     const { left, owed } = home;
     over = left < 0;
@@ -26,10 +26,10 @@ export function BudgetCard() {
       .join(" و");
     label = over ? "صرفت زيادة عن راتبك" : after ? "باقي معك بعد " + after : "باقي معك";
     amount = Math.abs(left);
-    const { daysLeft, perDay } = dailyAllowance(left, new Date());
+    const { daysLeft, perDay } = dailyAllowance(left, new Date(), payDay(state ?? undefined));
     note = over
-      ? `ولسا باقي ${daysText(daysLeft)} على آخر الشهر`
-      : `بتقدر تصرف ${money(perDay)} JOD باليوم لآخر الشهر (${daysText(daysLeft)})`;
+      ? `ولسا باقي ${daysText(daysLeft)} على ${payDay(state ?? undefined) > 1 ? "الراتب الجاي" : "آخر الشهر"}`
+      : `بتقدر تصرف ${money(perDay)} JOD باليوم ${payDay(state ?? undefined) > 1 ? "لحد الراتب الجاي" : "لآخر الشهر"} (${daysText(daysLeft)})`;
   }
 
   const number = money(useTween(amount));
@@ -38,7 +38,7 @@ export function BudgetCard() {
     <div className="budget-card">
       <div className="budget-top">
         <span className="budget-title">
-          راتب <span>{state?.month_key ? monthLabel(state.month_key) : ""}</span>
+          راتب <span>{state?.month_key ? salaryLabel(state.month_key, payDay(state)) : ""}</span>
         </span>
         <button
           type="button"

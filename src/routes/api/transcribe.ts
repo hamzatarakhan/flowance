@@ -15,7 +15,7 @@ export const Route = createFileRoute("/api/transcribe")({
           const incoming = await request.formData();
           const file = incoming.get("file");
           if (!file || typeof file === "string") {
-            return Response.json({ error: "لم يتم إرسال ملف صوتي" }, { status: 400 });
+            return Response.json({ error: "ما وصل الصوت، جرّب كمان مرة" }, { status: 400 });
           }
           if (file.size < 1024) {
             return Response.json({ error: "التسجيل فارغ أو قصير جداً، حاول مرة أخرى" }, { status: 400 });
@@ -41,10 +41,10 @@ export const Route = createFileRoute("/api/transcribe")({
           if (!res.ok) {
             console.error("Gemini", res.status, await res.text().catch(() => ""));
             const msg = res.status === 429
-              ? "تم تجاوز حد الطلبات، حاول بعد قليل"
+              ? "كترت الطلبات شوي، استنى دقيقة وجرّب"
               : res.status === 401 || res.status === 403
                 ? "مفتاح الذكاء الاصطناعي مرفوض، لازم يتغيّر"
-                : `تعذّر تحويل الصوت (${res.status})، حاول مرة ثانية`;
+                : `ما قدرت أفهم الصوت (${res.status})، جرّب كمان مرة`;
             return Response.json({ error: msg }, { status: res.status });
           }
 

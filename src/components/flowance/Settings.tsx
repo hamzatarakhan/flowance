@@ -27,7 +27,7 @@ import { Avatar } from "@/components/flowance/Avatar";
 import { EraseAll } from "@/components/flowance/EraseAll";
 import { PageHeader } from "@/components/flowance/PageHeader";
 import { previewAccount, SAMPLE_EMAIL, setPreviewAccount } from "@/components/flowance/Welcome";
-import { money } from "@/core/ledger";
+import { money, payDay } from "@/core/ledger";
 import { pickBackup, saveBackup } from "@/data/backup-file";
 import { isDemo, showSample } from "@/data/idb";
 import { useMonth } from "@/lib/month-store";
@@ -229,7 +229,7 @@ export function Settings() {
             <Row
               icon={Wallet}
               label="الراتب"
-              value={`${money(state?.budget ?? 0)} JOD`}
+              value={`${money(state?.budget ?? 0)} JOD · يوم ${payDay(state ?? undefined)}`}
               onClick={() => w().editBudget()}
             />
             <Pick
