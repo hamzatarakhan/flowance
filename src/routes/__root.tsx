@@ -108,7 +108,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "document.documentElement.dataset.theme=localStorage.getItem('ftheme_ar')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.look=localStorage.getItem('flook')||'glass';document.documentElement.dataset.dark=localStorage.getItem('fdark')||'mid';document.documentElement.dataset.light=localStorage.getItem('flight')||'white';document.documentElement.dataset.splash=new URLSearchParams(location.search).get('splash')||localStorage.getItem('fsplash')||'chips'",
+              "document.documentElement.dataset.theme=localStorage.getItem('ftheme_ar')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.look=localStorage.getItem('flook')||'glass';document.documentElement.dataset.dark=localStorage.getItem('fdark')||'mid';document.documentElement.dataset.light=localStorage.getItem('flight')||'white'",
           }}
         />
         {/* a splash that never leaves gets a way out, and says what it was waiting for */}
