@@ -876,3 +876,12 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .confirm-sheet .sec-del { min-height: 46px; margin-top: 10px; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--c-danger) 14%, var(--bg)); color: var(--c-danger); font: inherit; font-size: 14px; font-weight: 700; }
 .capture-stage p small { display: block; max-width: 300px; margin: 6px auto 0; font-size: 13px; line-height: 1.7; color: var(--t-low); }
 @media (max-height: 600px) { .capture-stage { gap: 8px; padding-block: 0; } .capture-stage p small { margin-top: 2px; line-height: 1.5; } }
+
+/* ── how dark the dark is and how light the light is, picked in Settings. «deep» and «white» are the base colours above ── */
+html[data-theme="dark"][data-dark="mid"] { --bg: #161d2b; --bg-card: #212a3b; --bg-row: #212a3b; --bg-hover: #2d384d; --bg-input: #1b2332; --border: #303c52; --border-md: #3a4761; --border-hi: #4a5975; --seg-on: #42516e; --t-low: #97a5bb; --t-dim: #97a5bb; --top: #1e2940; --night-bg: #131a29; }
+html[data-theme="dark"][data-dark="soft"] { --bg: #222b3d; --bg-card: #2e384d; --bg-row: #2e384d; --bg-hover: #3a465e; --bg-input: #283145; --border: #3e4a63; --border-md: #485573; --border-hi: #596785; --seg-on: #515f7e; --t-low: #a6b2c7; --t-dim: #a6b2c7; --top: #2a354d; --night-bg: #20293b; }
+html[data-theme="light"][data-light="mid"] { --bg: #e9edf5; --bg-card: #f7f9fc; --bg-row: #f7f9fc; --bg-hover: #dde3ee; --bg-input: #fbfcfe; --border: #d4dbe8; --border-md: #c9d2e2; --border-hi: #b7c2d6; --t-low: #59677d; --t-dim: #59677d; --top: #d5def0; --night-bg: #e9edf5; }
+html[data-theme="light"][data-light="dim"] { --bg: #d9dfea; --bg-card: #e9edf5; --bg-row: #e9edf5; --bg-hover: #ced6e4; --bg-input: #f0f3f9; --border: #c2ccdd; --border-md: #b7c2d6; --border-hi: #a5b2ca; --t-low: #4c5a70; --t-dim: #4c5a70; --top: #c8d2e8; --night-bg: #d9dfea; }
+.nudge { display: flex; align-items: flex-start; gap: 10px; }
+.nudge span { flex: 1; }
+.nudge button { flex: none; width: 28px; height: 28px; margin: -2px -6px 0 0; margin-inline-end: -6px; margin-inline-start: 0; border: 0; border-radius: 50%; background: none; color: var(--t-low); font: inherit; font-size: 13px; }

@@ -12,6 +12,8 @@ import {
   Layers,
   LogIn,
   LogOut,
+  Moon,
+  Sun,
   SunMoon,
   Trash2,
   Upload,
@@ -99,6 +101,7 @@ export function Settings() {
   const [account, setAccount] = useState(false);
   const [theme, setTheme] = useState("auto");
   const [look, setLook] = useState("glass");
+  const [shades, setShades] = useState({ dark: "mid", light: "white" });
   const [sound, setSoundChoice] = useState("on");
   const profile = useProfile();
   const state = useMonth();
@@ -114,6 +117,8 @@ export function Settings() {
       window.dispatchEvent(new Event("flowance:report-close"));
       setTheme(localStorage.getItem("ftheme_ar") ?? "auto");
       setLook(document.documentElement.dataset["look"] ?? "glass");
+      const { dark = "mid", light = "white" } = document.documentElement.dataset;
+      setShades({ dark, light });
       setSoundChoice(soundOn() ? "on" : "off");
       setOpen(true);
       tab(true);
@@ -146,6 +151,13 @@ export function Settings() {
     document.documentElement.dataset["look"] = next;
     localStorage.setItem("flook", next);
     setLook(next);
+  };
+
+  const pickShade = (mode: "dark" | "light", next: string) => {
+    document.documentElement.dataset[mode] = next;
+    localStorage.setItem("f" + mode, next);
+    setShades((old) => ({ ...old, [mode]: next }));
+    w().updateThemeIcon(document.documentElement.dataset["theme"] === "dark"); // the status bar colour
   };
 
   const pickSound = (next: string) => {
@@ -230,6 +242,28 @@ export function Settings() {
                 ["auto", "حسب الجهاز"],
               ]}
               onPick={pickTheme}
+            />
+            <Pick
+              icon={Moon}
+              label="درجة الغامق"
+              picked={shades.dark}
+              options={[
+                ["soft", "فاتح"],
+                ["mid", "متوسط"],
+                ["deep", "غامق"],
+              ]}
+              onPick={(next) => pickShade("dark", next)}
+            />
+            <Pick
+              icon={Sun}
+              label="درجة الفاتح"
+              picked={shades.light}
+              options={[
+                ["white", "فاتح"],
+                ["mid", "متوسط"],
+                ["dim", "غامق"],
+              ]}
+              onPick={(next) => pickShade("light", next)}
             />
             <Pick
               icon={Layers}

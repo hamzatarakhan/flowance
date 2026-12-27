@@ -4,14 +4,14 @@
 @property --a { syntax: '<color>'; inherits: true; initial-value: #3b6cff; }
 @property --b { syntax: '<color>'; inherits: true; initial-value: #22d3f5; }
 
-html:has(.night) { --top: #05060f !important; }
-html[data-theme="light"]:has(.night) { --top: #f4f6fc !important; }
+html:has(.night) { --top: var(--night-bg, #05060f) !important; }
+html[data-theme="light"]:has(.night) { --top: var(--night-bg, #f4f6fc) !important; }
 
 /* everything under the sky reads the dark colours, whatever the app's theme is */
 .night {
   --a: #3b6cff; --b: #22d3f5;
   --ink: 255, 255, 255; --pane: rgba(255, 255, 255, 0.06);
-  --bg: #05060f; --bg-card: rgba(var(--ink), 0.06); --bg-row: rgba(var(--ink), 0.06); --bg-input: rgba(var(--ink), 0.06); --bg-hover: rgba(var(--ink), 0.1);
+  --bg: var(--night-bg, #05060f); --bg-card: rgba(var(--ink), 0.06); --bg-row: rgba(var(--ink), 0.06); --bg-input: rgba(var(--ink), 0.06); --bg-hover: rgba(var(--ink), 0.1);
   --border: rgba(var(--ink), 0.12); --border-md: rgba(var(--ink), 0.16);
   --t-hi: #fff; --t-mid: rgba(var(--ink), 0.72); --t-low: rgba(var(--ink), 0.55); --t-dim: rgba(var(--ink), 0.55);
   --brand: #8fb0ff; --brand-tint: rgba(111, 155, 255, 0.18);
@@ -20,7 +20,7 @@ html[data-theme="light"]:has(.night) { --top: #f4f6fc !important; }
 /* the same screens in the light theme */
 [data-theme="light"] .night {
   --ink: 20, 31, 54; --pane: rgba(255, 255, 255, 0.75);
-  --bg: #f4f6fc; --bg-card: rgba(255, 255, 255, 0.75); --bg-row: rgba(255, 255, 255, 0.75); --bg-input: rgba(255, 255, 255, 0.75); --bg-hover: rgba(20, 31, 54, 0.06);
+  --bg: var(--night-bg, #f4f6fc); --bg-card: rgba(255, 255, 255, 0.75); --bg-row: rgba(255, 255, 255, 0.75); --bg-input: rgba(255, 255, 255, 0.75); --bg-hover: rgba(20, 31, 54, 0.06);
   --t-hi: #141f36; --t-mid: rgba(20, 31, 54, 0.74); --t-low: rgba(20, 31, 54, 0.6); --t-dim: rgba(20, 31, 54, 0.6);
   --brand: #2f5fd8; --brand-tint: rgba(47, 95, 216, 0.1); --rim: var(--border);
 }
