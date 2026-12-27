@@ -43,7 +43,7 @@ export function VideoTip() {
         <CirclePlay strokeWidth={1.8} aria-hidden="true" />
         <span>
           <b>كيف بيشتغل التطبيق؟</b>
-          <small>فيديو 37 ثانية</small>
+          <small>فيديو 39 ثانية</small>
         </span>
       </button>
       <button type="button" aria-label="إخفاء" onClick={hide}>
