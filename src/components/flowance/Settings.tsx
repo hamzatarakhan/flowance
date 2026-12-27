@@ -26,7 +26,7 @@ import {
 import { Avatar } from "@/components/flowance/Avatar";
 import { EraseAll } from "@/components/flowance/EraseAll";
 import { PageHeader } from "@/components/flowance/PageHeader";
-import { previewAccount, SAMPLE_EMAIL, setPreviewAccount } from "@/components/flowance/Welcome";
+import { previewAccount, SAMPLE_EMAIL, signOut } from "@/components/flowance/Welcome";
 import { money, payDay } from "@/core/ledger";
 import { pickBackup, saveBackup } from "@/data/backup-file";
 import { isDemo, showSample } from "@/data/idb";
@@ -340,9 +340,7 @@ export function Settings() {
                   icon={LogOut}
                   label="تسجيل خروج"
                   onClick={() =>
-                    w().showConfirm("تسجّل خروج؟ بياناتك بتضل على هالموبايل", "خروج", () =>
-                      setPreviewAccount(false),
-                    )
+                    w().showConfirm("تسجّل خروج؟ بياناتك بتضل على هالموبايل", "خروج", signOut)
                   }
                 />
                 <Row
@@ -350,9 +348,7 @@ export function Settings() {
                   label="احذف حسابي"
                   danger
                   onClick={() =>
-                    w().showConfirm("تحذف حسابك؟ بياناتك على هالموبايل بتضل", "احذف", () =>
-                      setPreviewAccount(false),
-                    )
+                    w().showConfirm("تحذف حسابك؟ بياناتك على هالموبايل بتضل", "احذف", signOut)
                   }
                 />
               </>

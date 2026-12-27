@@ -250,3 +250,19 @@ html:root:has(.welcome.signin) { --top: #3461e0 !important; }
   .si-lines { height: 30%; top: 10%; }
 }
 @media (prefers-reduced-motion: reduce) { .si-lines, .si-lines path { animation: none; } }
+
+.welcome .si-mail { display: flex; align-items: center; justify-content: center; gap: 10px; height: 50px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 16px; background: transparent; color: #fff; font-size: 15px; font-weight: 700; }
+.si-mail svg { width: 18px; height: 18px; }
+.welcome.signin .si-top > .in-back { flex: none; cursor: pointer; }
+.welcome.signin .wl-form > p bdi { font-weight: 700; color: #fff; }
+.si-field { position: relative; display: flex; flex-direction: column; gap: 6px; text-align: start; }
+.si-field > span { font-size: 13px; font-weight: 600; color: var(--t-mid); }
+.si-field input { width: 100%; box-sizing: border-box; height: 52px; padding: 0 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-input); color: var(--t-hi); font-size: 16px; font-weight: 500; outline: none; }
+.si-field input:focus { border-color: var(--brand); }
+.si-field input[dir="ltr"] { padding-right: 48px; padding-left: 48px; text-align: left; }
+.welcome .si-field > button { position: absolute; right: 4px; bottom: 4px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: var(--t-low); }
+.si-field svg { width: 19px; height: 19px; }
+.welcome .si-forgot { align-self: flex-start; min-height: 32px; padding: 0; border: 0; background: none; color: var(--brand); font-size: 13px; font-weight: 600; }
+.welcome.signin .si-switch { text-align: center; font-size: 14px; }
+.welcome .si-switch button { border: 0; background: none; padding: 6px 2px; color: #fff; font-size: 14px; font-weight: 700; }
+.welcome .wl-form .si-code { text-align: center; font-size: 30px; font-weight: 700; letter-spacing: 0.4em !important; }

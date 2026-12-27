@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type InputHTMLAttributes } from "react";
 
-import { CirclePlay } from "lucide-react";
+import { ChevronRight, CirclePlay, Eye, EyeOff, Mail } from "lucide-react";
 
 import { useMonth } from "@/lib/month-store";
 import { saveProfile, useProfile } from "@/lib/profile";
@@ -9,6 +9,7 @@ import { soundOn } from "@/lib/sound";
 
 const w = () => window as any;
 const ACCOUNT = "flowance_preview_account";
+const SIGNED_OUT = "flowance_signed_out";
 
 /**
  * The sign-in journey, screens only: nothing is sent anywhere. The name and salary typed in it are
@@ -27,11 +28,19 @@ const playAloud = (v: HTMLVideoElement | null) => {
 
 export const previewAccount = () => localStorage.getItem(ACCOUNT) === "1";
 export function setPreviewAccount(on: boolean) {
-  if (on) localStorage.setItem(ACCOUNT, "1");
-  else localStorage.removeItem(ACCOUNT);
+  if (on) {
+    localStorage.setItem(ACCOUNT, "1");
+    localStorage.removeItem(SIGNED_OUT);
+  } else localStorage.removeItem(ACCOUNT);
   window.dispatchEvent(new Event("flowance:account"));
 }
 export const SAMPLE_EMAIL = "ahmad@example.com";
+/** Leaves the account and lands on the sign-in screen, which also opens first until one is chosen. */
+export function signOut() {
+  setPreviewAccount(false);
+  localStorage.setItem(SIGNED_OUT, "1");
+  window.dispatchEvent(new Event("flowance:welcome"));
+}
 
 // a ribbon of thin lines: wide on one side, gathering as it flows to the other
 const LINES = Array.from({ length: 28 }, (_, i) => {
@@ -39,7 +48,65 @@ const LINES = Array.from({ length: 28 }, (_, i) => {
   return `M-10 ${8 + 190 * t}C110 ${2 + 215 * t} 205 ${268 - 62 * t} 400 ${172 + 86 * t}`;
 });
 
-type Step = "welcome" | "account" | "signing" | "name" | "salary" | "merge" | "done";
+type Step =
+  | "welcome"
+  | "account"
+  | "signup"
+  | "login"
+  | "forgot"
+  | "verify"
+  | "reset"
+  | "changed"
+  | "signing"
+  | "name"
+  | "salary"
+  | "merge"
+  | "done";
+
+const isEmail = (v: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim());
+
+function Field({ label, ...input }: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className="si-field">
+      <span>{label}</span>
+      <input autoComplete="off" {...input} />
+    </label>
+  );
+}
+
+/** A password box that can show what was typed. Nothing typed here is stored or sent. */
+function Secret(props: { label: string; value: string; onValue: (v: string) => void }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <label className="si-field">
+      <span>{props.label}</span>
+      <input
+        type={shown ? "text" : "password"}
+        dir="ltr"
+        autoComplete="off"
+        value={props.value}
+        onChange={(e) => props.onValue(e.target.value)}
+      />
+      <button
+        type="button"
+        aria-label={shown ? "خبّي كلمة السر" : "ورّيني كلمة السر"}
+        onClick={() => setShown(!shown)}
+      >
+        {shown ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+      </button>
+    </label>
+  );
+}
+
+function Back({ to }: { to: () => void }) {
+  return (
+    <div className="si-top">
+      <button type="button" className="in-back" aria-label="رجوع" onClick={to}>
+        <ChevronRight aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
 
 export function Welcome() {
   const [step, setStep] = useState<Step | null>(null);
@@ -48,17 +115,26 @@ export function Welcome() {
   const [salary, setSalary] = useState("");
   const [video, setVideo] = useState(false);
   const [hadData, setHadData] = useState(false);
+  const [email, setEmail] = useState("");
+  const [pass, setPass] = useState("");
+  const [pass2, setPass2] = useState("");
+  const [code, setCode] = useState("");
+  const [resent, setResent] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const atLaunch = useRef(false);
+  // someone who already has an account skips the name and salary questions
+  const returning = useRef(false);
   const profile = useProfile();
   const state = useMonth();
 
   useEffect(() => {
-    if (/[?&]login\b/.test(location.search)) {
+    if (/[?&]login\b/.test(location.search) || localStorage.getItem(SIGNED_OUT)) {
       atLaunch.current = true;
       setStep("welcome");
     }
     const show = () => {
       atLaunch.current = false;
+      returning.current = !!localStorage.getItem(SIGNED_OUT);
       setStep("welcome");
     };
     const play = () => setVideo(true);
@@ -70,20 +146,35 @@ export function Welcome() {
     };
   }, []);
 
+  // a salary already on this phone is offered, and later asked whether to keep it in the account
+  const prefill = () => {
+    const budget = w().captureSummary().left === null ? 0 : (state?.budget ?? 0);
+    setHadData(budget > 0);
+    setSalary((old) => old || (budget > 0 ? String(budget) : ""));
+  };
+
   useEffect(() => {
     if (step !== "signing") return;
     const timer = setTimeout(() => {
-      const budget = w().captureSummary().left === null ? 0 : (state?.budget ?? 0);
-      setHadData(budget > 0);
+      if (returning.current || localStorage.getItem(SIGNED_OUT)) {
+        setPreviewAccount(true);
+        close();
+        return;
+      }
+      prefill();
       setName((old) => old || profile.name);
-      setSalary((old) => old || (budget > 0 ? String(budget) : ""));
       setStep("name");
     }, 1200);
     return () => clearTimeout(timer);
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const close = () => {
+    localStorage.removeItem(SIGNED_OUT); // chose to go on, with or without an account
+    returning.current = false;
     setStep(null);
+    setPass("");
+    setPass2("");
+    setCode("");
     // the "what did you spend" screen is waiting underneath: let it see the salary
     if (atLaunch.current) window.dispatchEvent(new Event("flowance:capture"));
   };
@@ -117,6 +208,30 @@ export function Welcome() {
     setProvider(with_);
     setStep("account");
   };
+  const go = (next: Step) => {
+    setPass("");
+    setPass2("");
+    setCode("");
+    setResent(false);
+    setStep(next);
+  };
+  const submit = (then: () => void) => (e: React.FormEvent) => {
+    e.preventDefault();
+    (document.activeElement as HTMLElement | null)?.blur();
+    then();
+  };
+  const address = (
+    <Field
+      label="الإيميل"
+      type="email"
+      inputMode="email"
+      dir="ltr"
+      placeholder="name@example.com"
+      value={email}
+      onChange={(e) => setEmail(e.target.value)}
+    />
+  );
+  const preview = <p className="wl-note">معاينة للشكل: ولا إشي بينبعت أو بينحفظ.</p>;
 
   return (
     <div className="welcome night signin" role="dialog" aria-label="تسجيل الدخول">
@@ -183,9 +298,20 @@ export function Welcome() {
                 </svg>
                 كمّل بحساب Apple
               </button>
+              <button
+                type="button"
+                className="si-mail"
+                onClick={() => {
+                  setResetting(false);
+                  go("signup");
+                }}
+              >
+                <Mail aria-hidden="true" />
+                كمّل بالإيميل
+              </button>
               <p>
                 عندك حساب؟{" "}
-                <button type="button" onClick={() => signIn("Google")}>
+                <button type="button" onClick={() => go("login")}>
                   سجّل دخول
                 </button>
               </p>
@@ -195,6 +321,8 @@ export function Welcome() {
         )}
 
         {step === "account" && (
+          <>
+            <Back to={() => go("welcome")} />
           <div className="wl-form">
             <h1>اختار حسابك</h1>
             <p>هون {provider} بتفتح صفحتها، وبتختار منها حسابك.</p>
@@ -205,10 +333,157 @@ export function Welcome() {
                 <small dir="ltr">{SAMPLE_EMAIL}</small>
               </span>
             </button>
-            <button type="button" className="wl-ghost" onClick={() => setStep("welcome")}>
-              رجوع
-            </button>
             <p className="wl-note">حساب وهمي للمعاينة، وما بنطلب كلمة سر.</p>
+          </div>
+          </>
+        )}
+
+        {step === "signup" && (
+          <>
+            <Back to={() => go("welcome")} />
+            <form
+              className="wl-form"
+              onSubmit={submit(() => {
+                saveProfile({ ...profile, name: name.trim() });
+                go("verify");
+              })}
+            >
+              <h1>اعمل حسابك</h1>
+              <p>عشان مصاريفك ما تضيع لو غيّرت موبايلك.</p>
+              <Field label="اسمك" value={name} onChange={(e) => setName(e.target.value.slice(0, 30))} />
+              {address}
+              <Secret label="كلمة السر (8 خانات أو أكتر)" value={pass} onValue={setPass} />
+              <button
+                type="submit"
+                className="wl-primary"
+                disabled={!name.trim() || !isEmail(email) || pass.length < 8}
+              >
+                اعمل الحساب
+              </button>
+              <p className="si-switch">
+                عندك حساب؟{" "}
+                <button type="button" onClick={() => go("login")}>
+                  سجّل دخول
+                </button>
+              </p>
+              {preview}
+            </form>
+          </>
+        )}
+
+        {step === "login" && (
+          <>
+            <Back to={() => go("welcome")} />
+            <form
+              className="wl-form"
+              onSubmit={submit(() => {
+                returning.current = true;
+                go("signing");
+              })}
+            >
+              <h1>أهلاً برجعتك</h1>
+              <p>سجّل دخول وكمّل من وين ما وقفت.</p>
+              {address}
+              <Secret label="كلمة السر" value={pass} onValue={setPass} />
+              <button type="button" className="si-forgot" onClick={() => go("forgot")}>
+                نسيت كلمة السر؟
+              </button>
+              <button type="submit" className="wl-primary" disabled={!isEmail(email) || !pass}>
+                دخول
+              </button>
+              <p className="si-switch">
+                ما عندك حساب؟{" "}
+                <button type="button" onClick={() => go("signup")}>
+                  اعمل حساب
+                </button>
+              </p>
+              {preview}
+            </form>
+          </>
+        )}
+
+        {step === "forgot" && (
+          <>
+            <Back to={() => go("login")} />
+            <form
+              className="wl-form"
+              onSubmit={submit(() => {
+                setResetting(true);
+                go("verify");
+              })}
+            >
+              <h1>نسيت كلمة السر؟</h1>
+              <p>اكتب إيميلك وبنبعتلك رمز تغيّرها فيه.</p>
+              {address}
+              <button type="submit" className="wl-primary" disabled={!isEmail(email)}>
+                ابعتلي الرمز
+              </button>
+              {preview}
+            </form>
+          </>
+        )}
+
+        {step === "verify" && (
+          <>
+            <Back to={() => go(resetting ? "forgot" : "signup")} />
+            <form
+              className="wl-form"
+              onSubmit={submit(() => {
+                if (!resetting) prefill();
+                go(resetting ? "reset" : "salary");
+              })}
+            >
+              <h1>شيّك على إيميلك</h1>
+              <p>
+                بعتنا رمز من 6 أرقام على <bdi dir="ltr">{email.trim()}</bdi>
+              </p>
+              <input
+                className="add-name si-code"
+                dir="ltr"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                aria-label="رمز التأكيد"
+                placeholder="••••••"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              />
+              <button type="submit" className="wl-primary" disabled={code.length < 6}>
+                أكّد
+              </button>
+              <p className="si-switch">
+                ما وصلك؟{" "}
+                <button type="button" onClick={() => setResent(true)} disabled={resent}>
+                  {resent ? "انبعت كمان مرة ✓" : "ابعته كمان مرة"}
+                </button>
+              </p>
+              <p className="wl-note">معاينة: ما بينبعت إيميل، اكتب أي 6 أرقام.</p>
+            </form>
+          </>
+        )}
+
+        {step === "reset" && (
+          <>
+            <Back to={() => go("login")} />
+            <form className="wl-form" onSubmit={submit(() => go("changed"))}>
+              <h1>كلمة سر جديدة</h1>
+              <p>اختار وحدة ما بتستعملها بمكان تاني.</p>
+              <Secret label="كلمة السر (8 خانات أو أكتر)" value={pass} onValue={setPass} />
+              <Secret label="كمان مرة" value={pass2} onValue={setPass2} />
+              <button type="submit" className="wl-primary" disabled={pass.length < 8 || pass !== pass2}>
+                غيّرها
+              </button>
+              {preview}
+            </form>
+          </>
+        )}
+
+        {step === "changed" && (
+          <div className="wl-form">
+            <h1>تغيّرت ✓</h1>
+            <p>هسه ادخل بكلمة السر الجديدة.</p>
+            <button type="button" className="wl-primary" onClick={() => go("login")}>
+              سجّل دخول
+            </button>
           </div>
         )}
 
@@ -218,6 +493,8 @@ export function Welcome() {
             <p>عم ندخّلك…</p>
           </div>
         )}
+
+        {step === "salary" && <Back to={() => go("name")} />}
 
         {(step === "name" || step === "salary") && (
           <form
