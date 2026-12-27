@@ -19,6 +19,7 @@ export function Sky() {
 export function Split({ pay }: { pay: number }) {
   return (
     <div className="in-split">
+      <em>مثلاً، لو قسّمته هيك:</em>
       {(
         [
           ["أساسيات", 0.5],

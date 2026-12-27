@@ -857,7 +857,9 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .sec-example b { width: 100%; font-size: 15px; }
 .sec-example span { padding: 5px 12px; border: 1px solid var(--border); border-radius: 99px; font-size: 13px; color: var(--t-mid); }
 .sec-hint { margin: 4px 0; padding: 0 4px; font-size: 13px; color: var(--t-low); }
-.sec-tabs .sec-tab-add { justify-content: center; color: var(--brand); }
+.sec-tabs { display: flex; gap: 6px; }
+.sec-tabs button[role="tab"] { flex: 1 0 68px; padding-inline: 3px; }
+.sec-tabs .sec-tab-add { flex: 0 0 40px; justify-content: center; padding-inline: 0; color: var(--brand); }
 .sec-tabs .sec-tab-add b { font-size: 20px; line-height: 1; }
 .sec-tabs .sec-tab-add span { color: inherit; font-weight: 700; }
 .sec-tabs[hidden] { display: none; }
