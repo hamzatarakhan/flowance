@@ -719,18 +719,11 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .welcome > * { flex: none; }
 .welcome > .wl-step { flex: 1 0 auto; display: flex; flex-direction: column; gap: 16px; }
 .wl-step > * { flex: none; }
-.wl-step > :is(.wl-hero, .wl-center, .wl-form) { flex: 1 0 auto; }
+.wl-step > :is(.wl-center, .wl-form) { flex: 1 0 auto; }
 .welcome button { font-family: inherit; cursor: pointer; }
 .welcome button:disabled { opacity: 0.45; }
-.wl-hero { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
-.wl-hero img { width: 84px; height: 84px; border-radius: 22px; }
 .welcome h1 { font-size: 26px; font-weight: 700; line-height: 1.4; }
 .welcome p { font-size: 15px; line-height: 1.7; color: var(--t-mid); }
-.wl-video { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 20px; background: var(--bg-card); color: var(--t-hi); text-align: start; }
-.wl-video b { display: block; font-size: 15px; }
-.wl-video small { font-size: 12px; color: var(--t-mid); }
-.video-play { flex: none; position: relative; width: 44px; height: 44px; border-radius: 50%; background: var(--brand-solid); }
-.video-play::after { content: ''; position: absolute; top: 14px; left: 17px; border-block: 8px solid transparent; border-left: 13px solid #fff; }
 .wl-actions { display: flex; flex-direction: column; gap: 10px; }
 .wl-actions p { font-size: 12px; }
 .wl-google, .wl-primary, .wl-ghost { display: flex; align-items: center; justify-content: center; gap: 10px; height: 52px; border: 0; border-radius: 99px; font-size: 16px; font-weight: 700; }

@@ -1,9 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef, useState } from "react";
 
+import { CirclePlay } from "lucide-react";
+
 import { useMonth } from "@/lib/month-store";
 import { saveProfile, useProfile } from "@/lib/profile";
-import { Sky } from "./Sky";
 import { soundOn } from "@/lib/sound";
 
 const w = () => window as any;
@@ -32,11 +33,18 @@ export function setPreviewAccount(on: boolean) {
 }
 export const SAMPLE_EMAIL = "ahmad@example.com";
 
+// a ribbon of thin lines: wide on one side, gathering as it flows to the other
+const LINES = Array.from({ length: 28 }, (_, i) => {
+  const t = i / 27;
+  return `M-10 ${8 + 190 * t}C110 ${2 + 215 * t} 205 ${268 - 62 * t} 400 ${172 + 86 * t}`;
+});
+
 type Step = "welcome" | "account" | "signing" | "name" | "salary" | "merge" | "done";
 
 export function Welcome() {
   const [step, setStep] = useState<Step | null>(null);
   const [name, setName] = useState("");
+  const [provider, setProvider] = useState("Google");
   const [salary, setSalary] = useState("");
   const [video, setVideo] = useState(false);
   const [hadData, setHadData] = useState(false);
@@ -105,29 +113,50 @@ export function Welcome() {
 
   if (!step) return sheet || null;
 
+  const signIn = (with_: string) => {
+    setProvider(with_);
+    setStep("account");
+  };
+
   return (
-    <div className="welcome night" role="dialog" aria-label="تسجيل الدخول">
-      <Sky />
+    <div className="welcome night signin" role="dialog" aria-label="تسجيل الدخول">
+      <svg className="si-lines" viewBox="0 0 390 300" preserveAspectRatio="none" aria-hidden="true">
+        {LINES.map((d, i) => (
+          <path key={i} d={d} pathLength="1" style={{ animationDelay: `${i * 0.025}s` }} />
+        ))}
+      </svg>
       {/* a new step is a new box, so it slides in */}
       <div className="wl-step" key={step}>
         {step === "welcome" && (
           <>
-            <div className="wl-hero">
-              <img src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" />
-              <h1>اعرف وين بيروح راتبك</h1>
-              <p>سجّل مصروفك بصوتك أو بصورة، وشوف قديش باقي معك.</p>
+            <div className="si-top">
+              <span className="si-logo" dir="ltr">
+                <svg viewBox="0 0 64 64" aria-hidden="true">
+                  <path d="M8 46 24 30l9 9 23-23M41 16h15v15" />
+                </svg>
+                Flowance
+              </span>
+              <button type="button" className="si-skip" onClick={close}>
+                جرّب بدون حساب
+              </button>
             </div>
 
-            <button type="button" className="wl-video" onClick={() => setVideo(true)}>
-              <span className="video-play" />
-              <span>
-                <b>شوف كيف بيشتغل</b>
-                <small>فيديو 30 ثانية</small>
-              </span>
-            </button>
+            <div className="si-copy">
+              <h1>
+                راتبك ومصاريفك
+                <br />
+                كلها قدامك.
+                <em>بكبسة وحدة.</em>
+              </h1>
+              <p>سجّل مصروفك بصوتك أو بصورة الفاتورة، وشوف قديش باقي معك لآخر الشهر.</p>
+              <button type="button" className="si-link" onClick={() => setVideo(true)}>
+                <CirclePlay aria-hidden="true" />
+                شوف كيف بيشتغل
+              </button>
+            </div>
 
             <div className="wl-actions">
-              <button type="button" className="wl-google" onClick={() => setStep("account")}>
+              <button type="button" className="wl-google" onClick={() => signIn("Google")}>
                 <svg viewBox="0 0 48 48" aria-hidden="true">
                   <path
                     fill="#EA4335"
@@ -148,10 +177,19 @@ export function Welcome() {
                 </svg>
                 كمّل بحساب Google
               </button>
-              <button type="button" className="wl-ghost" onClick={close}>
-                جرّب بدون حساب
+              <button type="button" className="si-apple" onClick={() => signIn("Apple")}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M16.4 1.4c0 1.1-.5 2.3-1.2 3.1-.7.9-2 1.6-3 1.6h-.3l-.1-.4c0-1.1.6-2.3 1.2-3 .8-.9 2.1-1.6 3.3-1.7l.1.4zm4.5 15.7c0 .1-.5 1.6-1.5 3.1-.9 1.4-1.9 2.7-3.4 2.7s-1.9-.9-3.6-.9-2.3.9-3.7.9-2.3-1.3-3.4-2.8c-1.3-1.8-2.3-4.6-2.3-7.3 0-4.3 2.8-6.5 5.5-6.5 1.5 0 2.7.9 3.6.9s2.2-1 3.9-1c.6 0 2.9.1 4.4 2.2-.1.1-2.4 1.4-2.4 4.2 0 3.3 2.8 4.4 2.9 4.5z" />
+                </svg>
+                كمّل بحساب Apple
               </button>
-              <p>معاينة للشكل: الدخول لسا مش شغّال.</p>
+              <p>
+                عندك حساب؟{" "}
+                <button type="button" onClick={() => signIn("Google")}>
+                  سجّل دخول
+                </button>
+              </p>
+              <small>معاينة للشكل: الدخول لسا مش شغّال.</small>
             </div>
           </>
         )}
@@ -159,7 +197,7 @@ export function Welcome() {
         {step === "account" && (
           <div className="wl-form">
             <h1>اختار حسابك</h1>
-            <p>هون Google بتفتح صفحتها، وبتختار منها حسابك.</p>
+            <p>هون {provider} بتفتح صفحتها، وبتختار منها حسابك.</p>
             <button type="button" className="wl-account" onClick={() => setStep("signing")}>
               <i>أ</i>
               <span>

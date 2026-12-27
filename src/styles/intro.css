@@ -212,3 +212,41 @@ html[data-theme="light"]:has(.night) { --top: var(--night-bg, #f4f6fc) !importan
   .intro *, .intro *::before, .intro *::after { animation: none !important; transition: none !important; }
 }
 .in-split em + span { border-inline-start: 0; }
+
+/* ── sign-in: a blue sky with a ribbon of lines, the words and buttons at the foot. Dark in both themes ── */
+html:root:has(.welcome.signin) { --top: #3461e0 !important; }
+.welcome.night.signin {
+  --ink: 255, 255, 255; --pane: rgba(255, 255, 255, 0.07); --bg: #0d0f15; --bg-card: rgba(255, 255, 255, 0.08); --bg-row: rgba(255, 255, 255, 0.08); --bg-input: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.14); --t-hi: #fff; --t-mid: rgba(255, 255, 255, 0.72); --t-low: rgba(255, 255, 255, 0.55); --brand: #a9bfff; --brand-tint: rgba(169, 191, 255, 0.18);
+  --cta-bg: rgba(143, 176, 255, 0.2); --cta-line: rgba(143, 176, 255, 0.32); --cta-ink: #dbe5ff;
+  background: radial-gradient(70% 22% at 40% 30%, rgba(130, 160, 255, 0.34), transparent 70%), linear-gradient(#3461e0 0, #2a49c4 26%, #172259 48%, #0d0f15 64%) !important;
+}
+.si-lines { position: fixed; z-index: -1; left: 0; right: 0; top: 13%; width: 100%; height: 38%; fill: none; stroke: #fff; stroke-width: 0.8; opacity: 0.34; pointer-events: none; animation: si-sway 7s ease-in-out infinite alternate; }
+.si-lines path { stroke-dasharray: 1; vector-effect: non-scaling-stroke; animation: si-draw 1.3s cubic-bezier(0.5, 0, 0.2, 1) both; }
+.welcome.signin:has(.wl-form, .wl-center) .si-lines { opacity: 0.14; }
+.si-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.si-logo { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; color: #fff; }
+.si-logo svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.welcome .si-skip { min-height: 40px; border: 0; background: none; color: rgba(255, 255, 255, 0.85); font-size: 14px; font-weight: 600; }
+.si-copy { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; text-align: start; }
+.welcome .si-copy h1 { font-size: clamp(28px, 8.6vw, 36px); line-height: 1.35; font-weight: 700; }
+.welcome .si-copy h1 em { display: block; font: inherit; opacity: 1; color: var(--brand); }
+.welcome .si-link { display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 0; border: 0; background: none; color: var(--brand); font-size: 14px; font-weight: 600; }
+.si-link svg { width: 18px; height: 18px; }
+.welcome.signin .wl-actions { margin-top: 6px; }
+.welcome.signin :is(.wl-google, .si-apple) { display: flex; align-items: center; justify-content: center; gap: 10px; height: 54px; border-radius: 16px; font-size: 16px; font-weight: 700; transition: transform 0.15s; }
+.welcome.signin .wl-google { background: #fff; color: #14161d; border-color: #fff; }
+.si-apple { border: 1px solid rgba(255, 255, 255, 0.1); background: #1b1d24; color: #fff; }
+.si-apple svg { width: 19px; height: 19px; fill: currentColor; }
+.welcome.signin :is(.wl-google, .si-apple):active { transform: scale(0.97); }
+.welcome.signin .wl-actions p { margin-top: 6px; text-align: center; font-size: 14px; color: var(--t-mid); }
+.welcome .wl-actions p button { border: 0; background: none; padding: 6px 2px; color: #fff; font-size: 14px; font-weight: 700; }
+.wl-actions small { text-align: center; font-size: 11px; color: rgba(255, 255, 255, 0.4); }
+@keyframes si-draw { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } }
+@keyframes si-sway { to { transform: translateY(12px) scaleY(1.06); } }
+@media (max-height: 700px) {
+  .welcome .si-copy h1 { font-size: 26px; }
+  .si-copy p { display: none; }
+  .si-lines { height: 30%; top: 10%; }
+}
+@media (prefers-reduced-motion: reduce) { .si-lines, .si-lines path { animation: none; } }
