@@ -92,7 +92,7 @@ html[data-theme="light"]:has(.night) { --top: #f4f6fc !important; }
 .in-split b { font-size: 18px; }
 
 /* ── 2. voice ── */
-.welcome .in-orb { position: relative; width: 138px; height: 138px; flex: none; margin-block: 10px; padding: 0; border: 0; border-radius: 50%; background: none; transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.5); animation: in-float 4s ease-in-out infinite; }
+.welcome .in-orb { position: relative; width: 100px; height: 100px; flex: none; margin-block: 10px; padding: 0; border: 0; border-radius: 50%; background: none; transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.5); animation: in-float 4s ease-in-out infinite; }
 .welcome .in-orb:active { transform: scale(0.92); }
 .in-orb .orb { display: block; pointer-events: none; }
 .in-orb.hearing .orb { animation: in-breathe 0.55s ease-in-out infinite alternate; }
@@ -102,13 +102,13 @@ html[data-theme="light"]:has(.night) { --top: #f4f6fc !important; }
 .in-orb.hearing .in-ring { animation-duration: 1.2s; }
 .in-orb.hearing .in-ring:nth-child(2) { animation-delay: 0.4s; }
 .in-orb.hearing .in-ring:nth-child(3) { animation-delay: 0.8s; }
-.in-heard { height: 36px; display: grid; place-items: center; }
-.intro .in-heard p { display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 22px; font-weight: 700; color: var(--t-hi); }
-.in-heard p > span { animation: in-rise 0.4s calc(var(--n) * 0.4s + 0.1s) both; }
-.intro .in-wave { gap: 4px; height: 28px; }
-.in-wave i { width: 3px; height: 8px; border-radius: 9px; background: linear-gradient(var(--b), var(--a)); animation: in-wave 1.3s calc(var(--n) * -0.11s) ease-in-out infinite; }
+.intro .in-said { max-width: 320px; margin: 0; text-align: center; font-size: 18px; font-weight: 700; line-height: 1.6; color: var(--t-hi); }
+.in-said span { animation: in-rise 0.4s calc(var(--n) * 0.26s + 0.3s) both; }
 .in-stack { width: 100%; display: flex; flex-direction: column; gap: 8px; }
-.in-orb ~ .in-stack { min-height: 112px; }
+.in-orb ~ .in-stack { min-height: 188px; }
+.in-said ~ .in-stack .in-row { animation-delay: calc(var(--n) * 0.18s); }
+.in-row small { display: block; font-size: 12px; font-weight: 600; color: rgba(var(--ink), 0.5); }
+.in-row small.placed { color: var(--b); animation: in-jump 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.6); }
 
 /* ── 2 and 3. rows ── */
 .welcome .in-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 13px 16px; text-align: start; font-size: 15px; font-weight: 600; transition: transform 0.15s, background 0.3s, opacity 0.3s; }
@@ -196,8 +196,10 @@ html[data-theme="light"]:has(.night) { --top: #f4f6fc !important; }
   .in-scene { min-height: 250px; gap: 9px; margin-bottom: 0; }
   .intro h1 { font-size: 24px; }
   .intro p { font-size: 13px; }
-  .welcome .in-orb { width: 92px; height: 92px; margin-block: 4px; }
-  .in-orb ~ .in-stack { min-height: 92px; }
+  .welcome .in-orb { width: 66px; height: 66px; margin-block: 2px; }
+  .intro .in-said { font-size: 14px; }
+  .in-orb ~ .in-stack { min-height: 138px; gap: 5px; }
+  .in-orb ~ .in-stack .in-row { padding-block: 4px; }
   .welcome .in-row { padding-block: 8px; }
   .in-total b { font-size: 34px; }
   .in-donut { width: 160px; height: 160px; }

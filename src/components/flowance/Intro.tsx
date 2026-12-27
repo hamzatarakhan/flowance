@@ -37,41 +37,31 @@ function Salary() {
   );
 }
 
-const SAID = [
-  { words: ["قهوة", "دينارين"], name: "قهوة", sum: "2.000" },
-  { words: ["بنزين", "عشرين"], name: "بنزين", sum: "20.000" },
-  { words: ["غدا", "خمسة"], name: "غدا", sum: "5.000" },
+// one sentence, three spends, then a place for each: what the app really does with your voice
+const SAID = "شريت قهوة بدينارين، وبيض بليرتين، وشوز بـ15".split(" ");
+const BOUGHT = [
+  { name: "قهوة", sum: "2.000", place: "أكل وشرب · أساسيات" },
+  { name: "بيض", sum: "2.000", place: "البيت · أساسيات" },
+  { name: "شوز", sum: "15.000", place: "تسوق · رفاهية" },
 ];
 
-/* 2. Speak: the ball listens, the words come, the expense lands. */
+/* 2. Speak: the ball listens, the three spends land, each one is given its place. */
 function Voice() {
-  const [count, setCount] = useState(0); // how many have been "said"
-  const [hearing, setHearing] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const speak = () => {
-    if (hearing) return;
-    setHearing(true);
-    timer.current = setTimeout(() => {
-      setHearing(false);
-      setCount((n) => n + 1);
-    }, 1300);
-  };
+  const [run, setRun] = useState(0); // a tap on the ball tells the story again
+  const [stage, setStage] = useState(0); // 0 listening, 1 written down, 2 to 4 one more placed
   useEffect(() => {
-    const first = setTimeout(speak, 700); // shows itself once, then it is the person's turn
-    return () => {
-      clearTimeout(first);
-      clearTimeout(timer.current);
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    setStage(0);
+    const timers = [2300, 3400, 4100, 4800].map((ms, i) => setTimeout(() => setStage(i + 1), ms));
+    return () => timers.forEach(clearTimeout);
+  }, [run]);
 
-  const next = SAID[count % SAID.length]!;
   return (
     <>
       <button
         type="button"
-        className={"in-orb" + (hearing ? " hearing" : "")}
-        onClick={speak}
-        aria-label="جرّب التسجيل"
+        className={"in-orb" + (stage ? "" : " hearing")}
+        onClick={() => setRun((n) => n + 1)}
+        aria-label="عيد المثال"
       >
         <span className="in-ring" />
         <span className="in-ring" />
@@ -82,35 +72,30 @@ function Voice() {
           <i />
         </span>
       </button>
-      <div className="in-heard">
-        {hearing ? (
-          <p key={count}>
-            {next.words.map((word, i) => (
-              <span style={vars({ "--n": i })} key={word}>
-                {word}
-              </span>
-            ))}
-          </p>
-        ) : (
-          <p className="in-wave" aria-hidden="true">
-            {Array.from({ length: 13 }, (_, i) => (
-              <i key={i} style={vars({ "--n": i })} />
-            ))}
-          </p>
-        )}
-      </div>
+      <p className="in-said" key={run}>
+        {SAID.map((word, i) => (
+          <span style={vars({ "--n": i })} key={word}>
+            {word}{" "}
+          </span>
+        ))}
+      </p>
       <div className="in-stack">
-        {Array.from({ length: Math.min(count, 2) }, (_, i) => {
-          const at = count - 1 - i;
-          const item = SAID[at % SAID.length]!;
-          return (
-            <div className="in-glass in-row in-land" key={at}>
-              <i className="in-tick on" />
-              <span>{item.name}</span>
-              <b>{item.sum}</b>
-            </div>
-          );
-        })}
+        {stage > 0 &&
+          BOUGHT.map((item, i) => {
+            const placed = stage > i + 1;
+            return (
+              <div className="in-glass in-row in-land" style={vars({ "--n": i })} key={item.name}>
+                <i className="in-tick on" />
+                <span>
+                  {item.name}
+                  <small className={placed ? "placed" : ""} key={String(placed)}>
+                    {placed ? item.place : "وين بدك إياه؟"}
+                  </small>
+                </span>
+                <b>{item.sum}</b>
+              </div>
+            );
+          })}
       </div>
     </>
   );
@@ -241,7 +226,7 @@ const SLIDES: {
   },
   {
     title: "احكيه، وبيتسجّل",
-    text: "أو صوّر الفاتورة، أو الصق رسالة البنك. اكبس الكرة.",
+    text: "افتح وقول شو اشتريت، وهو بيسجّلهم. بعدين إنت بتختار البند والقسم.",
     colors: ["#8b5cff", "#ff5fa2"],
     Scene: Voice,
   },
