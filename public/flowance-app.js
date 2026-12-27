@@ -837,6 +837,10 @@ function openScanSheet(mode) {
 
 function closeScanSheet() {
   document.getElementById('scanOverlay').style.display = 'none';
+  setTimeout(resetScanSheet);
+}
+
+function resetScanSheet() {
   document.getElementById('scanResults').style.display = 'none';
   document.getElementById('scanStatus').textContent = '';
   document.getElementById('scanLoader').classList.remove('active');
@@ -2785,7 +2789,7 @@ document.addEventListener('gesturestart', e => e.preventDefault()); // iOS pinch
     s.style.transition = 'transform 0.22s ease';
     s.style.transform = close ? 'translateY(105%)' : '';
     if (!close) return;
-    setTimeout(() => { s.parentElement.click(); s.style.transform = s.style.transition = ''; }, 220);
+    setTimeout(() => { s.parentElement.dataset.swiped = '1'; s.parentElement.click(); s.style.transform = s.style.transition = ''; }, 220);
   };
   document.addEventListener('touchstart', start, { passive: true });
   document.addEventListener('touchmove', move, { passive: false });
@@ -2793,6 +2797,32 @@ document.addEventListener('gesturestart', e => e.preventDefault()); // iOS pinch
   document.addEventListener('mousedown', start);
   document.addEventListener('mousemove', move);
   document.addEventListener('mouseup', end);
+})();
+
+// a sheet that closes slides away: whether it was removed or hidden, a copy of it does the leaving
+(() => {
+  const SHEETS = '.confirm-overlay, .scan-overlay, .history-overlay';
+  const leave = el => {
+    if (el.dataset.swiped) return delete el.dataset.swiped; // already dragged off the screen
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ghost = el.cloneNode(true);
+    ghost.classList.add('sheet-ghost');
+    ghost.style.display = 'flex';
+    [ghost, ...ghost.querySelectorAll('[id]')].forEach(node => node.removeAttribute('id'));
+    document.body.appendChild(ghost);
+    const panel = ghost.firstElementChild;
+    if (!panel) return ghost.remove();
+    panel.animate([{ transform: 'none' }, { transform: 'translateY(105%)' }], { duration: 280, easing: 'cubic-bezier(0.4, 0, 0.6, 1)', fill: 'forwards' }).onfinish = () => ghost.remove();
+  };
+  new MutationObserver(changes => {
+    for (const { type, target, removedNodes, oldValue } of changes) {
+      if (type === 'childList') removedNodes.forEach(node => {
+        if (node.nodeType === 1 && !node.isConnected && node.matches(SHEETS) && !node.classList.contains('sheet-ghost')) leave(node);
+      });
+      else if (target.matches(SHEETS) && !target.classList.contains('sheet-ghost')
+        && target.style.display === 'none' && !/display:\s*none/.test(oldValue || 'display: none')) leave(target);
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'], attributeOldValue: true });
 })();
 
 // swipe a row sideways to delete it, as in iOS: it stays open on «حذف», a long swipe deletes at once

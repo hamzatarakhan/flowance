@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { dailyAllowance, homeSummary, money, payDay, salaryLabel } from "@/core/ledger";
 import { daysText } from "@/core/nudges";
 import { h } from "@/lib/flowance-runtime";
@@ -12,6 +13,8 @@ export function BudgetCard() {
 
   let label = "باقي معك";
   let amount = 0;
+  let day = 0; // what can be spent today
+  let days = 0;
   let note = "";
   let over = false;
   if (home && home.left === null) {
@@ -27,6 +30,8 @@ export function BudgetCard() {
     label = over ? "صرفت زيادة عن راتبك" : after ? "باقي معك بعد " + after : "باقي معك";
     amount = Math.abs(left);
     const { daysLeft, perDay } = dailyAllowance(left, new Date(), payDay(state ?? undefined));
+    day = over ? 0 : perDay;
+    days = daysLeft;
     note = over
       ? `ولسا باقي ${daysText(daysLeft)} على ${state?.payDates || Number(state?.payday) > 1 ? "الراتب الجاي" : "آخر الشهر"}`
       : `بتقدر تصرف ${money(perDay)} JOD باليوم ${state?.payDates || Number(state?.payday) > 1 ? "لحد الراتب الجاي" : "لآخر الشهر"} (${daysText(daysLeft)})`;
@@ -35,7 +40,7 @@ export function BudgetCard() {
   const number = money(useTween(amount));
 
   return (
-    <div className="budget-card">
+    <div className="budget-card" style={{ "--used": home?.paidPercent ?? 0 } as CSSProperties}>
       <div className="budget-top">
         <span className="budget-title">
           راتب <span>{state?.month_key ? salaryLabel(state.month_key, payDay(state)) : ""}</span>
@@ -74,6 +79,30 @@ export function BudgetCard() {
           <span className="budget-hero-cur">JOD</span>
         </div>
         <span className="budget-hero-daily">{note}</span>
+      </div>
+
+      {/* other designs of the card (خصّص التطبيق); the stylesheet shows the chosen one */}
+      <div className={"budget-ring" + (over ? " over" : "")} aria-hidden="true">
+        <b>{Math.round(home?.paidPercent ?? 0)}%</b>
+        <span>انصرف</span>
+      </div>
+      <div className="budget-split">
+        <div>
+          <span>صرفت</span>
+          <b>{money(home?.paidOut ?? 0)}</b>
+        </div>
+        <div>
+          <span>{over ? "زيادة" : "باقي"}</span>
+          <b>{number}</b>
+        </div>
+      </div>
+      <div className="budget-day">
+        <span>بتقدر تصرف اليوم</span>
+        <b>{money(day)}</b>
+        <span>
+          {over ? "صرفت زيادة عن راتبك" : `باقي معك ${number}`}
+          {days > 0 && ` · ${daysText(days)}`}
+        </span>
       </div>
 
       <div className="track">

@@ -50,6 +50,13 @@ const CARDS = [
   ["plain", "سادة"],
 ] as const;
 const CARD_COLOURS = [["app", "لون التطبيق", "var(--pick, #3f6fd8)"], ...ACCENTS, ["black", "أسود", "#2b3445"]] as const;
+const CARD_DESIGNS = [
+  ["classic", "كلاسيك"],
+  ["ring", "دائرة"],
+  ["split", "ميزان"],
+  ["daily", "اليومي"],
+  ["compact", "مختصر"],
+] as const;
 const CARD_PARTS = [
   ["daily", "كم بتقدر تصرف باليوم"],
   ["bar", "خط الصرف"],
@@ -333,6 +340,7 @@ const DEFAULTS = {
   accent: "blue",
   sky: "glow",
   card: "solid",
+  cardlayout: "classic",
   cardc: "app",
   cardoff: "",
   navtext: "on",
@@ -407,7 +415,7 @@ export function Customize() {
   const restore = () => {
     localStorage.removeItem("ftheme_ar");
     for (const name of Object.keys(DEFAULTS)) localStorage.removeItem("f" + name);
-    for (const name of ["accent", "sky", "card", "cardc", "cardoff", "navtext"])
+    for (const name of ["accent", "sky", "card", "cardlayout", "cardc", "cardoff", "navtext"])
       delete root().dataset[name];
     for (const name of ["--pick", "--card-custom", "--r", "--pill"])
       root().style.removeProperty(name);
@@ -466,7 +474,23 @@ export function Customize() {
             </div>
           </div>
           <section>
-            <h2>شكله</h2>
+            <h2>تصميمه</h2>
+            <div className="card-styles layouts" role="group" aria-label="تصميم الكرت">
+              {CARD_DESIGNS.map(([key, name]) => (
+                <button
+                  type="button"
+                  key={key}
+                  aria-pressed={view.cardlayout === key}
+                  onClick={() => pick("cardlayout", key)}
+                >
+                  <i data-design={key} aria-hidden="true" />
+                  {name}
+                </button>
+              ))}
+            </div>
+          </section>
+          <section>
+            <h2>خلفيته</h2>
             <div className="card-styles" role="group" aria-label="شكل الكرت">
               {CARDS.map(([key, name]) => (
                 <button
