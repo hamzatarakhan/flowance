@@ -4,12 +4,24 @@
 :root { --rim: rgba(255, 255, 255, 0.11); --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0) 55%); --gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 52%); }
 [data-theme="light"] { --rim: var(--border); --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 60%); }
 
-/* soft colour behind, so the glass has something to bend; the very top stays --top */
-body, .report, .settings, .welcome, .capture, .history-view, .search-overlay {
+/* the sky behind every page: a blue glow, a fine grid and a few points of light, fading into the
+   page colour. The very top stays --top, so the phone's status bar has no seam. Sizes are in px, so a
+   page's header lines up with the page under it */
+:root { --grid: rgba(160, 185, 255, 0.06); --glow: rgba(66, 108, 255, 0.36); --dot: rgba(225, 233, 255, 0.55); }
+[data-theme="light"] { --grid: rgba(47, 99, 214, 0.08); --glow: rgba(80, 130, 255, 0.24); --dot: transparent; }
+body, .report, .settings, .welcome, .capture, .history-view, .history-view-header, .search-overlay {
   background:
-    radial-gradient(75% 30% at 100% 30%, rgba(63, 111, 216, 0.07), transparent 70%),
-    radial-gradient(75% 30% at 0% 70%, rgba(140, 110, 240, 0.04), transparent 70%),
-    linear-gradient(180deg, var(--top) 0, var(--bg) 320px) var(--top);
+    linear-gradient(180deg, var(--top) 0, transparent 90px),
+    radial-gradient(1.3px 1.3px at 34px 132px, var(--dot) 98%, transparent),
+    radial-gradient(1px 1px at 212px 96px, var(--dot) 98%, transparent),
+    radial-gradient(1.3px 1.3px at 344px 214px, var(--dot) 98%, transparent),
+    radial-gradient(1px 1px at 92px 302px, var(--dot) 98%, transparent),
+    radial-gradient(1px 1px at 268px 358px, var(--dot) 98%, transparent),
+    linear-gradient(180deg, transparent 200px, var(--bg) 520px),
+    repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 65px),
+    repeating-linear-gradient(180deg, var(--grid) 0 1px, transparent 1px 65px),
+    radial-gradient(430px 340px at 86% 110px, var(--glow), transparent 70%),
+    linear-gradient(180deg, var(--top) 0, var(--bg) 460px) var(--top);
 }
 
 .quick-actions button, .report-total, .report-chart, .report ul li, .set-group, .chart-card, .wl-video, .wl-account, .wl-ways li,
@@ -130,7 +142,7 @@ body, .report, .settings, .welcome, .capture, .history-view, .search-overlay {
 html[data-look="plain"] { --glass: var(--bg-card); --glass-edge: var(--border); --glass-shadow: none; }
 html[data-look="plain"], html[data-look="plain"] .night { --rim: var(--border); --sheen: linear-gradient(transparent, transparent); --gloss: linear-gradient(transparent, transparent); }
 html[data-look="plain"] *, html[data-look="plain"] *::before, html[data-look="plain"] *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-html[data-look="plain"] :is(body, .report, .settings, .history-view, .search-overlay) { background: linear-gradient(180deg, var(--top) 0, var(--bg) 320px) var(--top); }
+html[data-look="plain"] :is(body, .report, .settings, .history-view, .history-view-header, .search-overlay) { background: linear-gradient(180deg, var(--top) 0, var(--bg) 320px) var(--top); }
 html[data-look="plain"] :is(.quick-actions button, .report-total, .report-chart, .report ul li, .set-group, .chart-card, .wl-video, .wl-account, .wl-ways li, .capture-saved li, .capture-line, .capture-due button, .report-links button, .report-month button) { background-color: var(--bg-card); }
 html[data-look="plain"] .sec-tabs.stuck { background: var(--top); }
 html[data-look="plain"] .in-sky { background: none; }

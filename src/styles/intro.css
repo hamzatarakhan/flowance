@@ -41,8 +41,12 @@ html[data-theme="light"]:has(.night) { --top: var(--night-bg, #f4f6fc) !importan
 .in-sky {
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
+    linear-gradient(180deg, var(--bg) 0, transparent 90px),
     radial-gradient(90% 42% at 100% 40%, color-mix(in srgb, var(--a) 22%, transparent), transparent 70%),
-    radial-gradient(90% 42% at 0% 80%, color-mix(in srgb, var(--b) 13%, transparent), transparent 70%);
+    radial-gradient(90% 42% at 0% 80%, color-mix(in srgb, var(--b) 13%, transparent), transparent 70%),
+    linear-gradient(180deg, transparent 200px, var(--bg) 520px),
+    repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 65px),
+    repeating-linear-gradient(180deg, var(--grid) 0 1px, transparent 1px 65px);
 }
 
 /* ── top ── */
