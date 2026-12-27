@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState, type CSSProperties } from "react";
 import { PayPanel, Sky } from "./Sky";
+import { groupName, sectionOf, sectionsOf } from "@/core/ledger";
+import { useMonth } from "@/lib/month-store";
 
 type Entry = {
   id?: string;
@@ -28,7 +30,18 @@ const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 // iOS scrolls the screen to where the field was before it moved to the top
 const toTop = (e: React.FocusEvent) => e.currentTarget.closest(".capture")?.scrollTo(0, 0);
 
+/** " · قسم أساسيات" for the بند a spend was filed under; "" when it sits in no section. */
+function sectionLine(month: ReturnType<typeof useMonth>, key: string) {
+  const group = month?.cats_order?.find((g) => g.id === key);
+  if (!month || !group) return "";
+  const sections = sectionsOf(month);
+  const id = sectionOf(group, sections, groupName(group, month.labels));
+  const name = sections.find((s) => s.id === id)?.name;
+  return name ? ` · قسم ${name}` : "";
+}
+
 export function Capture() {
+  const month = useMonth();
   const [open, setOpen] = useState(false);
   const [mic, setMic] = useState<"idle" | "listening" | "thinking">("idle");
   const [text, setText] = useState("");
@@ -332,7 +345,9 @@ export function Capture() {
                 <small>انحسب من التزاماتك</small>
               ) : (
                 <>
-                  <small>{entry.group ? "البند" : "بأي بند بدك إياه؟"}</small>
+                  <small>
+                    {entry.group ? "البند" + sectionLine(month, entry.group) : "بأي بند بدك إياه؟"}
+                  </small>
                   <p className="capture-groups">
                     {choices.map((c) => (
                       <button

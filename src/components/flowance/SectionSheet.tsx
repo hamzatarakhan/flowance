@@ -19,8 +19,7 @@ export function SectionSheet() {
   useEffect(() => {
     const open = (e: Event) => {
       const next = (e as CustomEvent<string>).detail;
-      const section = sectionsOf((window as any).S ?? {}).find((s) => s.id === next);
-      const current = section ?? sections.find((s) => s.id === next);
+      const current = sections.find((s) => s.id === next);
       setId(next);
       setPreset("");
       setName(current?.name ?? "");
