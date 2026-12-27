@@ -1,6 +1,12 @@
 import type { CSSProperties } from "react";
 
-const SPENDS = ["قهوة 3.5", "حلاقة 5", "أواعي 35"];
+const ITEMS = [
+  ["قهوة", "3.5"],
+  ["حلاقة", "5"],
+  ["أواعي", "35"],
+] as const;
+// what is left of 800 after each of them
+const LEFT = ["800", "796.5", "791.5", "756.5"];
 const n = (i: number) => ({ "--n": i }) as CSSProperties;
 // one swell, twice over, so sliding it by half loops without a seam
 const WAVE =
@@ -8,14 +14,15 @@ const WAVE =
 
 // The splash: a few spends flow into the mark, the line climbs, the name arrives.
 // CSS only, so it moves before any script loads. "night" gives it the sky of the screen that follows.
-// Two looks, picked in the settings (html[data-splash]): "chips" above, and "wave", a calm tide.
+// The looks, picked in the settings (html[data-splash]): "chips" above, "wave" (a calm tide),
+// "receipt" (a bill prints), "count" (the salary ticks down) and "ask" (big type asks, then answers).
 export function LoadScreen() {
   return (
     <div id="loadScreen" className="night">
       <div className="sp-stage">
-        {SPENDS.map((s, i) => (
-          <span className="sp-chip" key={s} style={n(i)} aria-hidden="true">
-            {s}
+        {ITEMS.map(([what, price], i) => (
+          <span className="sp-chip" key={what} style={n(i)} aria-hidden="true">
+            {what} {price}
           </span>
         ))}
         <div className="sp-tile">
@@ -37,6 +44,55 @@ export function LoadScreen() {
         ))}
       </span>
       <span className="sp-tag">اعرف وين بيروح راتبك</span>
+      <div className="sp-alt sp-receipt">
+        <div className="sp-paper">
+          <b dir="ltr">Flowance</b>
+          {ITEMS.map(([what, price], i) => (
+            <p key={what} style={n(i)}>
+              <span>{what}</span>
+              <span>{price}</span>
+            </p>
+          ))}
+          <p className="sp-total" style={n(3)}>
+            <span>باقي معك</span>
+            <span>{LEFT[3]}</span>
+          </p>
+        </div>
+        <span className="sp-line">اعرف وين بيروح راتبك</span>
+      </div>
+      <div className="sp-alt sp-count">
+        <span className="sp-label">باقي معك</span>
+        <div className="sp-roll" dir="ltr">
+          <div>
+            {LEFT.map((left) => (
+              <b key={left}>{left}</b>
+            ))}
+          </div>
+        </div>
+        <ul>
+          {ITEMS.map(([what, price], i) => (
+            <li key={what} style={n(i)}>
+              {what} <bdi dir="ltr">− {price}</bdi>
+            </li>
+          ))}
+        </ul>
+        <b className="sp-word" dir="ltr">
+          Flowance
+        </b>
+      </div>
+      <div className="sp-alt sp-ask">
+        <div className="sp-q">
+          {["وين", "راح", "راتبك؟"].map((word, i) => (
+            <span key={word} style={n(i)}>
+              <i>{word}</i>
+            </span>
+          ))}
+        </div>
+        <div className="sp-a">هسه بتعرف.</div>
+        <b className="sp-word" dir="ltr">
+          Flowance
+        </b>
+      </div>
       <div className="sp-waves" aria-hidden="true">
         {[0, 1, 2].map((i) => (
           <svg key={i} viewBox="0 0 780 200" preserveAspectRatio="none">

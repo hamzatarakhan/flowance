@@ -85,7 +85,7 @@ function Pick({
         <Icon className="set-ico" strokeWidth={1.8} aria-hidden="true" />
         {label}
       </span>
-      <div className="set-seg" role="group" aria-label={label}>
+      <div className={"set-seg" + (options.length > 3 ? " wrap" : "")} role="group" aria-label={label}>
         {options.map(([key, name]) => (
           <button type="button" key={key} aria-pressed={picked === key} onClick={() => onPick(key)}>
             {name}
@@ -291,6 +291,9 @@ export function Settings() {
               options={[
                 ["chips", "المصاريف"],
                 ["wave", "الموجة"],
+                ["receipt", "الفاتورة"],
+                ["count", "العدّاد"],
+                ["ask", "السؤال"],
               ]}
               onPick={pickSplash}
             />
