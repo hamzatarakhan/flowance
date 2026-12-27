@@ -1,8 +1,9 @@
 import { PageHeader } from "@/components/flowance/PageHeader";
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState } from "react";
+import { useEffect, useState, Fragment, type ReactNode } from "react";
 
 import { monthLabel, payDay, reportLeft, salaryLabel } from "@/core/ledger";
+import { useLayout } from "@/lib/layout";
 import { useMonth } from "@/lib/month-store";
 import { useTween } from "@/lib/use-tween";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -204,49 +205,16 @@ export function Report() {
   }, [months, from, version]);
 
   const total = useTween(data?.total ?? 0);
+  const [layout] = useLayout("report");
 
   if (!months.length || !data) return null;
   const left = reportLeft(data, data.current);
   const slices = data.total > 0 ? slicesOf(data.groups) : [];
   const colorOf = (id: string) => slices.find((s) => s.id === id)?.color ?? OTHER;
 
-  return (
-    <div className="report" role="region" aria-label="وين راحت مصاريك">
-      <PageHeader title="وين راحت؟" sub="راتبك على شو انصرف" />
-
-      <div className="report-month">
-        <button
-          type="button"
-          aria-label="الشهر اللي قبل"
-          disabled={at >= months.length - 1}
-          onClick={() => setAt(at + 1)}
-        >
-          <ChevronRight />
-        </button>
-        <label className="period-name">
-          <b>{salaryLabel(months[at]!, payDay(state ?? undefined))} ▾</b>
-          <select
-            aria-label="اختار الشهر"
-            value={months[at]}
-            onChange={(e) => setAt(months.indexOf(e.target.value))}
-          >
-            {months.map((key) => (
-              <option key={key} value={key}>
-                {salaryLabel(key, payDay(state ?? undefined))}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          aria-label="الشهر اللي بعد"
-          disabled={at === 0}
-          onClick={() => setAt(at - 1)}
-        >
-          <ChevronLeft />
-        </button>
-      </div>
-
+  // each part on its own, so they can be put in the order the user picked
+  const blocks: Record<string, ReactNode> = {
+    total: (
       <div className="report-total">
         <span>صرفت</span>
         <strong>
@@ -289,56 +257,103 @@ export function Report() {
           </p>
         </div>
       </div>
-
-      {months.length > 1 && trend.length > 1 && (
+    ),
+    trend: months.length > 1 && trend.length > 1 && (
         <Trend
           months={trend}
           picked={months[at]!}
           budget={data.budget}
           onPick={(key) => setAt(months.indexOf(key))}
         />
-      )}
+      ),
+    groups: (
+      <>
+        <h2>على شو؟</h2>
+        {!data.groups.length && <p className="report-empty">ما في إشي مسجّل بهالشهر</p>}
+        {slices.length > 0 && (
+          <div className="report-chart">
+            <Donut slices={slices} total={data.total} picked={openId} onPick={setOpenId} />
+          </div>
+        )}
+        <ul>
+          {data.groups.map((group) => (
+            <li key={group.id} style={{ ["--c" as any]: colorOf(group.id) }}>
+              <button
+                type="button"
+                className="report-group"
+                aria-expanded={openId === group.id}
+                onClick={() => setOpenId(openId === group.id ? null : group.id)}
+              >
+                <i />
+                <span>{group.name}</span>
+                <b>{money(group.total)}</b>
+                <small>{Math.round((group.total / data.total) * 100)}%</small>
+                <em style={{ width: `${(group.total / data.total) * 100}%` }} />
+              </button>
+              {openId === group.id &&
+                group.items.map((item) => (
+                  <div className="report-item" key={item.id}>
+                    <span>
+                      {item.name}
+                      <small>{item.bill ? "التزام" : w().dayLabel(item.date)}</small>
+                    </span>
+                    <b>{money(item.amount)}</b>
+                    {!item.bill && (
+                      <button type="button" onClick={() => w().pickDailyGroup(item.id)}>
+                        غيّر البند
+                      </button>
+                    )}
+                  </div>
+                ))}
+            </li>
+          ))}
+        </ul>
+      </>
+    ),
+  };
 
-      <h2>على شو؟</h2>
-      {!data.groups.length && <p className="report-empty">ما في إشي مسجّل بهالشهر</p>}
-      {slices.length > 0 && (
-        <div className="report-chart">
-          <Donut slices={slices} total={data.total} picked={openId} onPick={setOpenId} />
-        </div>
-      )}
-      <ul>
-        {data.groups.map((group) => (
-          <li key={group.id} style={{ ["--c" as any]: colorOf(group.id) }}>
-            <button
-              type="button"
-              className="report-group"
-              aria-expanded={openId === group.id}
-              onClick={() => setOpenId(openId === group.id ? null : group.id)}
-            >
-              <i />
-              <span>{group.name}</span>
-              <b>{money(group.total)}</b>
-              <small>{Math.round((group.total / data.total) * 100)}%</small>
-              <em style={{ width: `${(group.total / data.total) * 100}%` }} />
-            </button>
-            {openId === group.id &&
-              group.items.map((item) => (
-                <div className="report-item" key={item.id}>
-                  <span>
-                    {item.name}
-                    <small>{item.bill ? "التزام" : w().dayLabel(item.date)}</small>
-                  </span>
-                  <b>{money(item.amount)}</b>
-                  {!item.bill && (
-                    <button type="button" onClick={() => w().pickDailyGroup(item.id)}>
-                      غيّر البند
-                    </button>
-                  )}
-                </div>
-              ))}
-          </li>
+  return (
+    <div className="report" role="region" aria-label="وين راحت مصاريك">
+      <PageHeader title="وين راحت؟" sub="راتبك على شو انصرف" />
+
+      <div className="report-month">
+        <button
+          type="button"
+          aria-label="الشهر اللي قبل"
+          disabled={at >= months.length - 1}
+          onClick={() => setAt(at + 1)}
+        >
+          <ChevronRight />
+        </button>
+        <label className="period-name">
+          <b>{salaryLabel(months[at]!, payDay(state ?? undefined))} ▾</b>
+          <select
+            aria-label="اختار الشهر"
+            value={months[at]}
+            onChange={(e) => setAt(months.indexOf(e.target.value))}
+          >
+            {months.map((key) => (
+              <option key={key} value={key}>
+                {salaryLabel(key, payDay(state ?? undefined))}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          aria-label="الشهر اللي بعد"
+          disabled={at === 0}
+          onClick={() => setAt(at - 1)}
+        >
+          <ChevronLeft />
+        </button>
+      </div>
+
+      {layout.order
+        .filter((id) => !layout.off.includes(id))
+        .map((id) => (
+          <Fragment key={id}>{blocks[id]}</Fragment>
         ))}
-      </ul>
 
       <div className="report-links">
         <button type="button" onClick={() => w().openYearAnalysis()}>

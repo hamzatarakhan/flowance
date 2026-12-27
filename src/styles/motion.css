@@ -24,7 +24,7 @@ body, .report, .settings, .welcome, .capture, .history-view, .history-view-heade
     linear-gradient(180deg, var(--top) 0, var(--bg) 460px) var(--top);
 }
 
-.quick-actions button, .report-total, .report-chart, .report ul li, .set-group, .chart-card, .wl-video, .wl-account, .wl-ways li,
+.report-total, .report-chart, .report ul li, .set-group, .chart-card, .wl-video, .wl-account, .wl-ways li,
 .capture-saved li, .capture-line, .capture-due button, .report-links button, .report-month button {
   background-image: var(--sheen);
   background-color: color-mix(in srgb, var(--bg-card) 74%, transparent);
@@ -142,8 +142,8 @@ body, .report, .settings, .welcome, .capture, .history-view, .history-view-heade
 html[data-look="plain"] { --glass: var(--bg-card); --glass-edge: var(--border); --glass-shadow: none; }
 html[data-look="plain"], html[data-look="plain"] .night { --rim: var(--border); --sheen: linear-gradient(transparent, transparent); --gloss: linear-gradient(transparent, transparent); }
 html[data-look="plain"] *, html[data-look="plain"] *::before, html[data-look="plain"] *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-html[data-look="plain"] :is(body, .report, .settings, .history-view, .history-view-header, .search-overlay) { background: linear-gradient(180deg, var(--top) 0, var(--bg) 320px) var(--top); }
-html[data-look="plain"] :is(.quick-actions button, .report-total, .report-chart, .report ul li, .set-group, .chart-card, .wl-video, .wl-account, .wl-ways li, .capture-saved li, .capture-line, .capture-due button, .report-links button, .report-month button) { background-color: var(--bg-card); }
+html:is([data-look="plain"], [data-sky="plain"]) :is(body, .report, .settings, .history-view, .history-view-header, .search-overlay) { background: linear-gradient(180deg, var(--top) 0, var(--bg) 320px) var(--top); }
+html[data-look="plain"] :is(.report-total, .report-chart, .report ul li, .set-group, .chart-card, .wl-video, .wl-account, .wl-ways li, .capture-saved li, .capture-line, .capture-due button, .report-links button, .report-month button) { background-color: var(--bg-card); }
 html[data-look="plain"] .sec-tabs.stuck { background: var(--top); }
 html[data-look="plain"] .in-sky { background: none; }
 html[data-look="plain"] .night { --pane: #11141f; }
@@ -156,4 +156,4 @@ html :is(.in-go, .scan-apply-btn:not(.alt), .scan-analyze-btn, .qa-newgroup-go, 
   background: var(--cta-bg) !important; border: 1px solid var(--cta-line) !important; color: var(--cta-ink) !important;
 }
 /* this one is pinned over the sheet, so it must not show what scrolls under it */
-html body .add-sheet > .scan-apply-btn { background: color-mix(in srgb, #5b8cff 20%, var(--bg)) !important; }
+html body .add-sheet > .scan-apply-btn { background: color-mix(in srgb, var(--accent, #5b8cff) 20%, var(--bg)) !important; }

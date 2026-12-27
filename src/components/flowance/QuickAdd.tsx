@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { Camera, MessageSquareText, Mic, Pencil } from "lucide-react";
 
 // Name suggestions, not categories: anything can be typed. These only fill the gap for a new user.
 const COMMON = ["قهوة", "أكل", "بنزين", "سوبرماركت", "مواصلات", "فواتير"];
@@ -24,9 +25,10 @@ const dayKey = (back: number) => {
 // stable, so it runs once; preventScroll stops iOS shoving the page around
 const focus = (el: HTMLInputElement | null) => el?.focus({ preventScroll: true });
 
-// The + button: one sheet for every way of recording money.
+// The + button: every way of recording money fans out of it; typing opens the sheet.
 export function QuickAdd() {
   const [open, setOpen] = useState(false);
+  const [fan, setFan] = useState(false);
   const [amount, setAmount] = useState("");
   const [name, setName] = useState("");
   const [due, setDue] = useState(false);
@@ -57,6 +59,14 @@ export function QuickAdd() {
     setGroup(null);
     setDate("");
   };
+  // top to bottom, so the voice sits nearest the thumb
+  const ways = [
+    ["اكتب بإيدك", Pencil, () => setOpen(true)],
+    ["الصق رسالة البنك", MessageSquareText, () => w().openScanSheet("txt")],
+    ["صوّر الفاتورة", Camera, () => w().openScanSheet("img")],
+    ["احكي المصروف", Mic, () => window.dispatchEvent(new Event("flowance:capture"))],
+  ] as const;
+
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     if (w().addExpense(name, amount, due, monthly, group?.id, date || undefined)) close();
@@ -64,11 +74,37 @@ export function QuickAdd() {
 
   return (
     <>
+      {fan && (
+        <>
+          <div className="fab-shade" onClick={() => setFan(false)} />
+          <div className="fab-fan" role="menu">
+            {ways.map(([label, Icon, run], i) => (
+              <button
+                type="button"
+                role="menuitem"
+                key={label}
+                style={{ "--i": ways.length - 1 - i } as CSSProperties}
+                onClick={() => {
+                  setFan(false);
+                  run();
+                }}
+              >
+                <i>
+                  <Icon aria-hidden="true" />
+                </i>
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
       <button
         type="button"
-        className="quickadd-fab"
+        className={"quickadd-fab" + (fan ? " open" : "")}
         aria-label="تسجيل مصروف"
-        onClick={() => setOpen(true)}
+        aria-expanded={fan}
+        onClick={() => setFan(!fan)}
       >
         <svg
           viewBox="0 0 24 24"

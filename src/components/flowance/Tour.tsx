@@ -19,16 +19,11 @@ const STEPS: {
   {
     target: ".quickadd-fab",
     title: "سجّل كل مصروف",
-    text: "اكبس ＋، اكتب المبلغ وعلى شو. ممكن تغيّر التاريخ، وإذا لسا ما دفعته اختار «لسا عليّ».",
+    text: "اكبس ＋ وبتطلعلك الطرق: احكيه، صوّر الفاتورة، الصق رسالة البنك، أو اكتبه بإيدك. ما بينحفظ إشي من الصوت أو الصورة قبل ما تأكد.",
     action: {
       label: "جرّب هسه",
       run: () => document.querySelector<HTMLElement>(".quickadd-fab")?.click(),
     },
-  },
-  {
-    target: ".record",
-    title: "أو بدون كتابة",
-    text: "احكي المصروف، أو صوّر الفاتورة، أو الصق رسالة البنك. التطبيق بيختار القسم والبند، وما بينحفظ إشي قبل ما تأكد.",
   },
   {
     target: ".sec-tabs, .sec-empty",
@@ -45,7 +40,7 @@ const STEPS: {
   {
     target: "#modeTabSettings",
     title: "الإعدادات",
-    text: "بياناتك على هالجهاز بس. من الإعدادات احفظ نسخة احتياطية كل فترة. وفيها اسمك وصورتك، وألوانه (فاتح أو غامق، وقديش) وشكله وأصواته، وفيديو بيشرح التطبيق، وبتقدر ترجع لهالشرح.",
+    text: "بياناتك على هالجهاز بس. من الإعدادات احفظ نسخة احتياطية كل فترة. وفيها اسمك وصورتك، ولونه وشكله وأصواته. ومن «خصّص التطبيق» بترتّب الصفحة وبتخفي اللي ما بدك إياه. وفيها فيديو بيشرح التطبيق، وبتقدر ترجع لهالشرح.",
   },
   {
     target: ".bottom-nav",
@@ -178,7 +173,9 @@ export function Tour() {
     setBusy(true);
     s.action.run();
     const wait = setInterval(() => {
-      if (document.querySelector(".confirm-overlay")) return;
+      // still inside whatever the step opened: the choice of ways, a sheet, or the voice screen
+      if (document.querySelector(".confirm-overlay, .fab-shade, .capture")) return;
+      if (document.getElementById("scanOverlay")?.style.display === "flex") return;
       clearInterval(wait);
       setBusy(false);
       next();

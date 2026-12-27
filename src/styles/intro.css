@@ -270,3 +270,62 @@ html:root:has(.welcome.signin) { --top: #3461e0 !important; }
 .welcome.signin .si-switch { text-align: center; font-size: 14px; }
 .welcome .si-switch button { border: 0; background: none; padding: 6px 2px; color: #fff; font-size: 14px; font-weight: 700; }
 .welcome .wl-form .si-code { text-align: center; font-size: 30px; font-weight: 700; letter-spacing: 0.4em !important; }
+
+/* ── the home's blocks, in the user's order ── */
+.home-blocks { display: flex; flex: none; flex-direction: column; gap: 16px; }
+.home-block:empty, .home-block[hidden] { display: none; }
+.home-block > .home-sec { margin-top: 0; }
+.app:has(#modeTabDaily.on) :is(.home-block:not([data-block="message"]), .arrange-link) { display: none; }
+.arrange-link { display: flex; align-items: center; justify-content: center; gap: 8px; align-self: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--border); border-radius: 99px; background: none; color: var(--t-low); font: inherit; font-size: 13px; font-weight: 600; }
+.arrange-link svg { width: 16px; height: 16px; }
+
+/* ── the + button's ways of recording ── */
+.fab-shade { position: fixed; inset: 0; z-index: 99; background: rgba(5, 8, 16, 0.6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: fab-fade 0.2s ease-out; }
+[data-theme="light"] .fab-shade { background: rgba(222, 229, 244, 0.7); }
+.fab-fan { position: fixed; z-index: 100; right: max(20px, calc(50% - 195px)); bottom: calc(max(8px, calc(var(--safe-b) - 12px)) + 80px); display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.fab-fan button { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: var(--t-hi); font: inherit; font-size: 15px; font-weight: 700; animation: fab-rise 0.3s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; animation-delay: calc(var(--i) * 40ms); }
+.fab-fan i { display: grid; place-items: center; width: 56px; height: 56px; border: 1px solid var(--border-md); border-radius: 50%; background: var(--bg-card); color: var(--brand); }
+.fab-fan button:last-child i { border-color: transparent; background: var(--brand-solid); color: #fff; }
+.fab-fan svg { width: 24px; height: 24px; }
+.fab-fan span { padding: 8px 14px; border: 1px solid var(--border); border-radius: 99px; background: var(--bg-card); }
+.fab-fan button:active i { transform: scale(0.93); }
+.quickadd-fab svg { transition: rotate 0.25s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.quickadd-fab.open svg { rotate: 45deg; }
+@keyframes fab-fade { from { opacity: 0; } }
+@keyframes fab-rise { from { opacity: 0; translate: 0 18px; scale: 0.85; } }
+@media (prefers-reduced-motion: reduce) { .fab-fan button, .fab-shade { animation: none; } .quickadd-fab svg { transition: none; } }
+
+/* ── خصّص التطبيق ── */
+.arr-row { display: flex; align-items: center; gap: 4px; min-height: 56px; }
+.arr-row > span { flex: 1; min-width: 0; font-size: 15px; font-weight: 500; }
+.arr-row.off > span { color: var(--t-low); }
+.arr-row.dragging { margin: 0 -10px; padding: 0 10px; border-radius: 14px; background: color-mix(in srgb, var(--brand) 14%, transparent); }
+.settings .arr-row > button { display: grid; flex: none; place-items: center; width: 36px; height: 44px; padding: 0; border: 0; background: none; color: var(--t-low); }
+.settings .arr-row > button:disabled { opacity: 0.3; }
+.arr-row svg { width: 19px; height: 19px; }
+.settings .arr-row > .arr-grip { width: 30px; cursor: grab; touch-action: none; }
+.settings .arr-row > .arr-switch { width: 56px; justify-items: end; }
+.set-accents { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 14px 0 12px; }
+.settings .set-accents button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font-size: 11px; font-weight: 600; color: var(--t-low); }
+.settings .set-accents button[aria-pressed="true"] { color: var(--t-hi); }
+.set-accents i { display: grid; place-items: center; width: 40px; height: 40px; border: 3px solid transparent; border-radius: 50%; background: var(--c) padding-box; color: #fff; transition: border-color 0.2s; }
+.set-accents svg { width: 18px; height: 18px; opacity: 0; }
+.set-accents button[aria-pressed="true"] i { border-color: color-mix(in srgb, var(--c) 40%, transparent); }
+.set-accents button[aria-pressed="true"] svg { opacity: 1; }
+
+/* ── a colour of the user's own: everything that was blue follows it ── */
+html[data-accent="violet"] { --accent: #7656e8; }
+html[data-accent="teal"] { --accent: #0e8f8c; }
+html[data-accent="green"] { --accent: #2c8f55; }
+html[data-accent="orange"] { --accent: #c8651f; }
+html[data-accent="pink"] { --accent: #c94a78; }
+html[data-accent][data-theme] {
+  --brand-solid: var(--accent); --brand-tint: color-mix(in srgb, var(--accent) 16%, transparent);
+  --hero: linear-gradient(150deg, color-mix(in srgb, var(--accent) 86%, #000), color-mix(in srgb, var(--accent) 84%, #fff));
+  --cta-bg: color-mix(in srgb, var(--accent) 18%, transparent); --cta-line: color-mix(in srgb, var(--accent) 34%, transparent);
+  --glow: color-mix(in srgb, var(--accent) 34%, transparent); --grid: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+html[data-accent][data-theme="dark"] { --brand: color-mix(in srgb, var(--accent) 60%, #fff); --cta-ink: color-mix(in srgb, var(--accent) 30%, #fff); --top: color-mix(in srgb, var(--accent) 30%, var(--bg)); }
+html[data-accent][data-theme="light"] { --brand: color-mix(in srgb, var(--accent) 88%, #000); --cta-ink: color-mix(in srgb, var(--accent) 76%, #000); --top: color-mix(in srgb, var(--accent) 16%, #fff); }
+html[data-accent] .night { --a: var(--accent); --brand: color-mix(in srgb, var(--accent) 55%, #fff); --brand-tint: color-mix(in srgb, var(--accent) 22%, transparent); --cta-bg: color-mix(in srgb, var(--accent) 22%, transparent); --cta-line: color-mix(in srgb, var(--accent) 36%, transparent); --cta-ink: color-mix(in srgb, var(--accent) 25%, #fff); }
+html[data-accent][data-theme="light"] .night { --brand: color-mix(in srgb, var(--accent) 88%, #000); --cta-ink: color-mix(in srgb, var(--accent) 76%, #000); }

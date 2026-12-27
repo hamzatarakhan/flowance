@@ -62,7 +62,7 @@ function soundFor(el: Element): Sound | null {
   if (el.closest(".lv-chk, button.in-row")) return "bubble";
   if (el.closest(".nav-tab, .sec-tabs, .set-seg, .period-tabs, .in-dots, .in-legend"))
     return "tick";
-  if (el.closest(".quickadd-fab, .quick-actions button, .set-row, .swipe-del")) return "air";
+  if (el.closest(".quickadd-fab, .fab-fan button, .set-row, .swipe-del")) return "air";
   return el.closest("button, [role='button'], [role='tab']") ? "tap" : null;
 }
 

@@ -16,16 +16,13 @@ import { Intro } from "@/components/flowance/Intro";
 import { Report } from "@/components/flowance/Report";
 import { Settings } from "@/components/flowance/Settings";
 import { Header } from "@/components/flowance/Header";
-import { BudgetCard } from "@/components/flowance/BudgetCard";
-import { Nudge } from "@/components/flowance/Nudge";
+import { Customize } from "@/components/flowance/Customize";
 import { BottomNav } from "@/components/flowance/BottomNav";
-import { QuickActions, VideoTip } from "@/components/flowance/QuickActions";
+import { HomeBlocks, VideoTip } from "@/components/flowance/HomeBlocks";
 import { DailyArea } from "@/components/flowance/DailyArea";
 import { SectionSheet } from "@/components/flowance/SectionSheet";
 
-import { ListViewArea } from "@/components/flowance/ListViewArea";
 import { QuickAdd } from "@/components/flowance/QuickAdd";
-import { StickyBar } from "@/components/flowance/StickyBar";
 import { Toasts } from "@/components/flowance/Toasts";
 import { ScanOverlay } from "@/components/flowance/ScanOverlay";
 import { HistoryOverlay } from "@/components/flowance/HistoryOverlay";
@@ -75,19 +72,9 @@ function FlowancePage() {
         <div className="scroll-body">
           <div className="app-hero">
             <Header />
-            <div className="summary-card">
-              <BudgetCard />
-              <StickyBar />
-            </div>
-            <Nudge />
             <VideoTip />
           </div>
-          <div className="record">
-            <h2 className="sec-title">سجّل مصروفك</h2>
-            <p>احكيه، صوّره، أو الصق رسالته</p>
-            <QuickActions />
-          </div>
-          <ListViewArea />
+          <HomeBlocks />
           <DailyArea />
         </div>
         <BottomNav />
@@ -103,6 +90,7 @@ function FlowancePage() {
       <SearchOverlay />
       <Report />
       <Settings />
+      <Customize />
       <Capture />
       <Tour />
       <Welcome />

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   ChevronLeft,
   CircleHelp,
@@ -9,12 +9,9 @@ import {
   FileText,
   FlaskConical,
   GalleryHorizontal,
-  Layers,
   LogIn,
   LogOut,
-  Moon,
-  Sun,
-  SunMoon,
+  SlidersHorizontal,
   Trash2,
   Upload,
   UserX,
@@ -64,60 +61,10 @@ function Row({
   );
 }
 
-/** How dark or how light, lightest first, each shown in its own page and card colour. */
-const SHADES: Record<"dark" | "light", [key: string, label: string, bg: string, card: string][]> = {
-  dark: [
-    ["soft", "أفتح", "#222b3d", "#2e384d"],
-    ["mid", "وسط", "#161d2b", "#212a3b"],
-    ["deep", "أغمق", "#0b101a", "#151d2b"],
-  ],
-  light: [
-    ["white", "أفتح", "#ffffff", "#f1f4fa"],
-    ["mid", "وسط", "#e9edf5", "#f7f9fc"],
-    ["dim", "أغمق", "#d9dfea", "#e9edf5"],
-  ],
-};
-
-/** A choice between a few, under its own name when the section's title doesn't already say it. */
-function Pick({
-  icon: Icon,
-  label,
-  picked,
-  options,
-  onPick,
-}: {
-  icon?: LucideIcon;
-  label: string;
-  picked: string;
-  options: [key: string, label: ReactNode][];
-  onPick: (key: string) => void;
-}) {
-  return (
-    <div className="set-pick">
-      {Icon && (
-        <span>
-          <Icon className="set-ico" strokeWidth={1.8} aria-hidden="true" />
-          {label}
-        </span>
-      )}
-      <div className="set-seg" role="group" aria-label={label}>
-        {options.map(([key, name]) => (
-          <button type="button" key={key} aria-pressed={picked === key} onClick={() => onPick(key)}>
-            {name}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export function Settings() {
   const [open, setOpen] = useState(false);
   const [erasing, setErasing] = useState(false);
   const [account, setAccount] = useState(false);
-  const [theme, setTheme] = useState("auto");
-  const [look, setLook] = useState("glass");
-  const [shades, setShades] = useState({ dark: "mid", light: "white" });
   const [sound, setSoundChoice] = useState("on");
   const profile = useProfile();
   const state = useMonth();
@@ -131,10 +78,6 @@ export function Settings() {
     };
     const show = () => {
       window.dispatchEvent(new Event("flowance:report-close"));
-      setTheme(localStorage.getItem("ftheme_ar") ?? "auto");
-      setLook(document.documentElement.dataset["look"] ?? "glass");
-      const { dark = "mid", light = "white" } = document.documentElement.dataset;
-      setShades({ dark, light });
       setSoundChoice(soundOn() ? "on" : "off");
       setOpen(true);
       tab(true);
@@ -158,24 +101,6 @@ export function Settings() {
 
   if (!open) return null;
 
-  const pickTheme = (next: string) => {
-    w().setTheme(next);
-    setTheme(next);
-  };
-
-  const pickLook = (next: string) => {
-    document.documentElement.dataset["look"] = next;
-    localStorage.setItem("flook", next);
-    setLook(next);
-  };
-
-  const pickShade = (mode: "dark" | "light", next: string) => {
-    document.documentElement.dataset[mode] = next;
-    localStorage.setItem("f" + mode, next);
-    setShades((old) => ({ ...old, [mode]: next }));
-    w().updateThemeIcon(document.documentElement.dataset["theme"] === "dark"); // the status bar colour
-  };
-
   const pickSound = (next: string) => {
     setSound(next === "on");
     setSoundChoice(next);
@@ -183,9 +108,6 @@ export function Settings() {
   };
 
   const sample = isDemo();
-  // the shade offered is the one on screen: the picked look, or the phone's when following it
-  const mode: "dark" | "light" =
-    document.documentElement.dataset["theme"] === "light" ? "light" : "dark";
   const soundsOn = sound === "on";
 
   return (
@@ -252,6 +174,12 @@ export function Settings() {
               value={`${money(state?.budget ?? 0)} JOD · يوم ${payDay(state ?? undefined)}`}
               onClick={() => w().editBudget()}
             />
+            <Row
+              icon={SlidersHorizontal}
+              label="خصّص التطبيق"
+              sub="ترتيب الصفحات والألوان والمظهر"
+              onClick={() => window.dispatchEvent(new Event("flowance:customize"))}
+            />
             <button
               type="button"
               role="switch"
@@ -263,60 +191,6 @@ export function Settings() {
               <span>الأصوات</span>
               <i className="set-switch" aria-hidden="true" />
             </button>
-          </div>
-        </section>
-
-        <section>
-          <h2>المظهر</h2>
-          <div className="set-group">
-            <Pick
-              label="المظهر"
-              picked={theme}
-              options={(
-                [
-                  ["light", "فاتح", Sun],
-                  ["dark", "غامق", Moon],
-                  ["auto", "حسب الجهاز", SunMoon],
-                ] as const
-              ).map(([key, name, Icon]) => [
-                key,
-                <>
-                  <Icon aria-hidden="true" />
-                  {name}
-                </>,
-              ])}
-              onPick={pickTheme}
-            />
-            {/* a new mode is a new box, so it fades in */}
-            <div className="set-pick set-shade" key={mode}>
-              <span>{mode === "dark" ? "درجة الغامق" : "درجة الفاتح"}</span>
-              <div className="set-swatches" role="group" aria-label="الدرجة">
-                {SHADES[mode].map(([key, name, bg, card]) => (
-                  <button
-                    type="button"
-                    key={key}
-                    aria-pressed={shades[mode] === key}
-                    onClick={() => pickShade(mode, key)}
-                  >
-                    <i style={{ "--sw": bg, "--sw-card": card } as CSSProperties} aria-hidden="true">
-                      <b />
-                      <b />
-                    </i>
-                    {name}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <Pick
-              icon={Layers}
-              label="الشكل"
-              picked={look}
-              options={[
-                ["glass", "زجاجي"],
-                ["plain", "عادي"],
-              ]}
-              onPick={pickLook}
-            />
           </div>
         </section>
 
