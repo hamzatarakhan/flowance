@@ -65,7 +65,7 @@ function DailyRow({ item }: { item: DailyItem }) {
         onClick={() => w.pickDailyGroup(item.id)}
       >
         {item.groupName && <i style={{ background: item.color }} />}
-        {item.groupName || "بأي مجموعة؟"}
+        {item.groupName || "بأي بند؟"}
       </button>
 
       <button
@@ -260,7 +260,7 @@ export function DailyView({
   const groups = new Map<string, { total: number; color: string | undefined }>();
   if (period === "year")
     for (const i of list) {
-      const name = i.groupName || "بدون مجموعة";
+      const name = i.groupName || "بدون بند";
       groups.set(name, {
         total: (groups.get(name)?.total ?? 0) + (+i.amount || 0),
         color: i.color,

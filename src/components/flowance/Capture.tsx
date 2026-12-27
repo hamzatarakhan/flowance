@@ -332,7 +332,7 @@ export function Capture() {
                 <small>انحسب من التزاماتك</small>
               ) : (
                 <>
-                  <small>{entry.group ? "المجموعة" : "بأي مجموعة بدك إياه؟"}</small>
+                  <small>{entry.group ? "البند" : "بأي بند بدك إياه؟"}</small>
                   <p className="capture-groups">
                     {choices.map((c) => (
                       <button

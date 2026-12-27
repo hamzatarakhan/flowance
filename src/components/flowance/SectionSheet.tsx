@@ -12,6 +12,7 @@ export function SectionSheet() {
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [byShare, setByShare] = useState(true); // a percentage of the salary, else a fixed sum
+  const [preset, setPreset] = useState(""); // the suggestion that filled a new section
 
   const sections = state ? sectionsOf(state) : DEFAULT_SECTIONS;
 
@@ -21,6 +22,7 @@ export function SectionSheet() {
       const section = sectionsOf((window as any).S ?? {}).find((s) => s.id === next);
       const current = section ?? sections.find((s) => s.id === next);
       setId(next);
+      setPreset("");
       setName(current?.name ?? "");
       const fixed = current?.limit ?? null;
       const share = current?.share ?? (shareOf(next) || undefined);
@@ -55,7 +57,13 @@ export function SectionSheet() {
     };
     save(
       isNew
-        ? [...sections, { id: "s" + Date.now().toString(36), ...changed }]
+        ? [
+            ...sections,
+            {
+              ...(missing.find((d) => d.id === preset) ?? { id: "s" + Date.now().toString(36) }),
+              ...changed,
+            },
+          ]
         : sections.map((s) => (s.id === id ? { ...s, ...changed } : s)),
     );
   };
@@ -70,7 +78,12 @@ export function SectionSheet() {
               <button
                 type="button"
                 key={d.id}
-                onClick={() => save([...sections, { ...d, share: shareOf(d.id) }])}
+                onClick={() => {
+                  setPreset(d.id);
+                  setName(d.name);
+                  setByShare(true);
+                  setAmount(String(shareOf(d.id)));
+                }}
               >
                 {d.name} {shareOf(d.id)}%
               </button>
@@ -81,7 +94,7 @@ export function SectionSheet() {
           className="add-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="اسم القسم، مثلاً: تعليم"
+          placeholder="سمّي القسم، مثلاً: تعليم"
           aria-label="اسم القسم"
         />
         <div className="set-seg" role="group" aria-label="كيف بتحدده">
@@ -122,7 +135,7 @@ export function SectionSheet() {
             className="confirm-no"
             onClick={() => save(sections.filter((s) => s.id !== id))}
           >
-            احذف القسم (مجموعاته ومصاريفك بتضل)
+            احذف القسم (بنوده ومصاريفك بتضل)
           </button>
         )}
         <button type="submit" className="scan-apply-btn" disabled={!ready}>

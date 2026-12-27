@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LvCategory, type LvCatData } from "./LvCategory";
 import { SpendRows, type SpendRow } from "./SpendRows";
-import { money, DEFAULT_SECTIONS, shareOf, toWestern } from "@/core/ledger";
+import { money } from "@/core/ledger";
 
 export type SectionData = {
   id: string;
@@ -29,56 +29,23 @@ const whole = (n: number) => (Number.isInteger(n) ? String(n) : money(n));
 const editSection = (id: string) =>
   window.dispatchEvent(new CustomEvent("flowance:section", { detail: id }));
 
-const HINTS: Record<string, string> = {
-  needs: "إيجار وفواتير وأكل",
-  wants: "طلعات وتسوق",
-  save: "جمعية وتوفير",
-};
-
-/** No sections yet: the three worth having, each at whatever share the user wants. */
-function Suggest({ budget }: { budget: number }) {
-  const [typed, setTyped] = useState(() => DEFAULT_SECTIONS.map((s) => String(shareOf(s.id))));
-  const shares = typed.map((t) => Math.max(0, Number(toWestern(t)) || 0));
-  const total = shares.reduce((a, b) => a + b, 0);
-  const add = (e: React.FormEvent) => {
-    e.preventDefault();
-    (document.activeElement as HTMLElement | null)?.blur();
-    (window as any).setSections(
-      DEFAULT_SECTIONS.flatMap((s, i) => (shares[i]! > 0 ? [{ ...s, share: shares[i] }] : [])),
-    );
-  };
+/** No sections yet: nothing is made for the user, only shown by example. */
+function FirstSection() {
   return (
-    <form className="sec-suggest" onSubmit={add}>
-      <h2>قسّم راتبك لتلات أقسام</h2>
-      <p>هيك بتعرف قديش إلك تصرف على كل إشي. النسب من عندك، واللي ما بدك إياه حط له 0.</p>
-      {DEFAULT_SECTIONS.map((s, i) => (
-        <label key={s.id} style={{ ["--sec" as any]: COLORS[s.id] }}>
-          <span>
-            <b>{s.name}</b>
-            <small>
-              {HINTS[s.id]}
-              {budget > 0 && ` · ${whole((budget * shares[i]!) / 100)} JOD`}
-            </small>
-          </span>
-          <input
-            inputMode="numeric"
-            dir="ltr"
-            value={typed[i]}
-            onChange={(e) => setTyped(typed.map((t, k) => (k === i ? e.target.value : t)))}
-            onFocus={(e) => e.target.select()}
-            aria-label={`نسبة ${s.name}`}
-          />
-          <i>%</i>
-        </label>
-      ))}
-      <p className={"sec-suggest-total" + (total > 100 ? " over" : "")}>
-        {total > 100 ? `المجموع ${total}%، أكتر من راتبك` : `المجموع ${total}% من راتبك`}
-      </p>
-      <button type="submit" className="scan-apply-btn" disabled={!total || total > 100}>
-        ضيف الأقسام
+    <section className="sec-empty">
+      <h2>رتّب مصاريفك على كيفك</h2>
+      <p>اعمل قسم وسمّيه زي ما بدك، وتحته ضيف بنودك.</p>
+      <div className="sec-example">
+        <small>مثلاً</small>
+        <b>أساسيات</b>
+        <span>البيت</span>
+        <span>أكل وشرب</span>
+        <span>مواصلات</span>
+      </div>
+      <button type="button" className="scan-apply-btn" onClick={() => editSection("")}>
+        + ضيف أول قسم
       </button>
-      <small className="sec-suggest-note">مبلغ الادخار بينحجز من «باقي معك».</small>
-    </form>
+    </section>
   );
 }
 
@@ -93,6 +60,12 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
   );
   const [picked, setPicked] = useState("needs");
   const open = sections.some((s) => s.id === picked) ? picked : sections[0]?.id;
+  const seen = useRef(sections.map((s) => s.id));
+  useEffect(() => {
+    const added = sections.find((s) => !seen.current.includes(s.id));
+    if (added && seen.current.length) setPicked(added.id);
+    seen.current = sections.map((s) => s.id);
+  }, [sections]);
 
   // the search jumps into a group: show its section first
   useEffect(() => {
@@ -123,7 +96,7 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
 
   return (
     <>
-      {!sections.length && <Suggest budget={budget} />}
+      {!sections.length && <FirstSection />}
 
       <div
         ref={bar}
@@ -162,6 +135,10 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
             </button>
           );
         })}
+        <button type="button" className="sec-tab-add" onClick={() => editSection("")}>
+          <b>+</b>
+          <span>قسم</span>
+        </button>
       </div>
 
       {sections.map((section) => {
@@ -201,6 +178,7 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
                 <LvCategory key={cat.id} cat={cat} />
               ))}
             </div>
+            {!groups.length && <p className="sec-hint">ضيف أول بند تحت «{section.name}»</p>}
             <div className="sec-add">
               {!groups.length &&
                 STARTERS[section.id]?.map((name) => (
@@ -213,17 +191,17 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
                 className="sec-add-new"
                 onClick={() => w.addCategory(section.id)}
               >
-                + مجموعة
+                + بند
               </button>
             </div>
           </section>
         );
       })}
 
-      {(!sections.length || unfiled.length > 0) && (
+      {unfiled.length > 0 && (
         <section className="home-sec">
           <div className="home-sec-head">
-            <h2>{sections.length ? "بدون قسم" : "مجموعاتك"}</h2>
+            <h2>{sections.length ? "بدون قسم" : "بنودك"}</h2>
           </div>
           <div className="sec-groups" data-section="">
             {unfiled.map((cat) => (
@@ -238,7 +216,7 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
                 </button>
               ))}
             <button type="button" className="sec-add-new" onClick={() => w.addCategory()}>
-              + مجموعة
+              + بند
             </button>
           </div>
         </section>
@@ -247,8 +225,8 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
       {loose.length > 0 && (
         <section className="home-sec">
           <div className="home-sec-head">
-            <h2>بدون مجموعة</h2>
-            <span>اكبس على المصروف وحطه بمجموعة</span>
+            <h2>بدون بند</h2>
+            <span>اكبس على المصروف وحطه ببند</span>
           </div>
           <div className="sec-loose">
             <SpendRows rows={loose} more="" />
@@ -256,9 +234,6 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
         </section>
       )}
 
-      <button type="button" className="sec-new" onClick={() => editSection("")}>
-        + قسم جديد
-      </button>
       {budget > 0 && sections.length > 0 && (
         <p className={"sec-plan" + (planned > budget ? " over" : "")}>
           {planned > budget

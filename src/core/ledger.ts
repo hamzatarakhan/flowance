@@ -185,7 +185,7 @@ export function monthBreakdown(month: Month, now: Month, spends: Spend[], key: s
     if (!entry) {
       entry = {
         id,
-        name: group ? groupName(group, month.labels, now.labels) : "بدون مجموعة",
+        name: group ? groupName(group, month.labels, now.labels) : "بدون بند",
         colorIdx: group ? (group.colorIdx ?? 0) : null,
         total: 0,
         items: [],

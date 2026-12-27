@@ -29,7 +29,7 @@ export function EraseAll({ onClose }: { onClose: () => void }) {
       <form className="confirm-sheet add-sheet" onSubmit={erase}>
         <p className="confirm-msg">امسح كل بياناتي</p>
         <p className="erase-note">
-          راتبك ومجموعاتك ومصاريفك والشهور المحفوظة بتنمسح من هالجهاز، <b>وما بترجع</b>.
+          راتبك وأقسامك ومصاريفك والشهور المحفوظة بتنمسح من هالجهاز، <b>وما بترجع</b>.
         </p>
         <button type="button" className="confirm-no" onClick={() => void saveBackup()}>
           احفظ نسخة قبل المسح

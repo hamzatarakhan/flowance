@@ -58,7 +58,7 @@ export function ScanOverlay() {
               </svg>
             </button>
             <div className="scan-voice-timer" id="scanVoiceTimer">اضغط لبدء التسجيل</div>
-            <div style={{ fontSize: '11px', color: 'var(--t-low)', marginTop: '4px' }}>قول البنود والمبالغ بصوتك، مثلاً: "بنزين ٤٥، أكل ٣٠"</div>
+            <div style={{ fontSize: '11px', color: 'var(--t-low)', marginTop: '4px' }}>قول المصاريف والمبالغ بصوتك، مثلاً: "بنزين ٤٥، أكل ٣٠"</div>
           </div>
           <div className="scan-voice-preview" id="scanVoicePreview" style={{ display: 'none' }}>
             <audio id="scanVoiceAudio" controls></audio>
@@ -102,14 +102,14 @@ export function ScanOverlay() {
               <div className="scan-loader-step-icon" id="loaderIcon1"><div className="scan-dot-idle"></div></div>
               <div className="scan-loader-step-text">
                 <div className="scan-loader-step-label">قراءة الصورة</div>
-                <div className="scan-loader-step-sub">استخراج جميع البنود والمبالغ</div>
+                <div className="scan-loader-step-sub">قراءة المصاريف والمبالغ</div>
               </div>
             </div>
             <div className="scan-loader-step" id="loaderStep2">
               <div className="scan-loader-step-icon" id="loaderIcon2"><div className="scan-dot-idle"></div></div>
               <div className="scan-loader-step-text">
                 <div className="scan-loader-step-label">التصنيف الذكي</div>
-                <div className="scan-loader-step-sub">تنظيم البنود في مجموعات</div>
+                <div className="scan-loader-step-sub">ترتيب المصاريف ببنود</div>
               </div>
             </div>
           </div>

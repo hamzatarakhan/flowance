@@ -241,7 +241,7 @@ export function Welcome() {
         {step === "merge" && (
           <div className="wl-form">
             <h1>في بيانات على هالموبايل</h1>
-            <p>راتبك ومجموعاتك ومصاريفك. نحفظها بحسابك عشان ما تضيع؟</p>
+            <p>راتبك وأقسامك ومصاريفك. نحفظها بحسابك عشان ما تضيع؟</p>
             <button type="button" className="wl-primary" onClick={finish}>
               احفظها بحسابي
             </button>

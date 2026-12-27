@@ -42,7 +42,7 @@ export function LvItem({ item, catId, dec }: { item: LvItemData; catId: string; 
         {w.f ? w.f(item.amount || 0, dec) : item.amount}
       </span>
 
-      <button className="lv-more" aria-label="خيارات البند" aria-expanded={open} onClick={stop(() => setOpen((v) => !v))}>
+      <button className="lv-more" aria-label="خيارات الدفعة" aria-expanded={open} onClick={stop(() => setOpen((v) => !v))}>
         <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></svg>
       </button>
 
@@ -61,7 +61,7 @@ export function LvItem({ item, catId, dec }: { item: LvItemData; catId: string; 
         تكرار
       </button>
 
-      <button className="lv-item-move" title="نقل إلى مجموعة" onClick={stop(() => w.showMoveSheet(item.id, catId))}>
+      <button className="lv-item-move" title="نقل إلى بند" onClick={stop(() => w.showMoveSheet(item.id, catId))}>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M2 8h10" />
           <polyline points="8 4 12 8 8 12" />

@@ -329,7 +329,7 @@ export function Report() {
                   <b>{money(item.amount)}</b>
                   {!item.bill && (
                     <button type="button" onClick={() => w().pickDailyGroup(item.id)}>
-                      غيّر المجموعة
+                      غيّر البند
                     </button>
                   )}
                 </div>

@@ -77,7 +77,7 @@ export function LvCategory({ cat }: { cat: LvCatData }) {
                 : `${paidCnt} من ${items.length} التزام مدفوع`
               : spent
                 ? "مصاريف يومية"
-                : "لا يوجد بنود"}
+                : "ما في إشي لسا"}
             <i className="lv-chev" aria-hidden="true" />
           </small>
         </div>
@@ -90,8 +90,8 @@ export function LvCategory({ cat }: { cat: LvCatData }) {
 
         <button
           className="lv-cat-add"
-          title="سجّل بهالمجموعة"
-          aria-label="سجّل بهالمجموعة"
+          title="سجّل بهالبند"
+          aria-label="سجّل بهالبند"
           onClick={() =>
             window.dispatchEvent(new CustomEvent("flowance:add", { detail: { id, name: label } }))
           }
@@ -109,7 +109,7 @@ export function LvCategory({ cat }: { cat: LvCatData }) {
 
         <button
           className="lv-more"
-          aria-label="خيارات المجموعة"
+          aria-label="خيارات البند"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
         >

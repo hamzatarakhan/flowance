@@ -103,7 +103,7 @@ export function QuickAdd() {
 
             {group && (
               <p className="add-group">
-                بمجموعة <b>{group.name}</b>
+                ببند <b>{group.name}</b>
               </p>
             )}
 
