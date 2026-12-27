@@ -764,14 +764,23 @@ async function runVoiceExtraction(aiCall) {
 }
 
 function voicePrompt(transcript) {
+  const sections = FlowanceCore.sectionsOf(S);
+  const groups = (S.cats_order || []).map(c => {
+    const section = sections.find(s => s.id === FlowanceCore.sectionOf(c, sections, groupName(c)));
+    return groupName(c) + (section ? ' [' + section.name + ']' : '');
+  });
   return 'You are an expert Arabic expense extractor. Extract EVERY single expense item mentioned in the spoken transcript below.\n\n'
     + 'RULES:\n'
     + '- Extract ALL items mentioned with a name and/or amount — miss nothing\n'
     + '- The "name" field: clean Arabic/English name only, no numbers, no symbols\n'
     + '- The "amount" field: numeric value only (convert Arabic-Indic ٠١٢٣٤٥٦٧٨٩ and spoken numbers to Western digits)\n'
     + '- If amount is missing or unclear, use 0\n'
+    + '- The "group" field: the category this spend belongs to. Use one of CATEGORIES exactly, without the part in [brackets]; if none fits, a short new Arabic category name such as البيت, أكل وشرب, مواصلات, تسوق, شخصي, صحة, ترفيه\n'
+    + (sections.length ? '- The "section" field: the one of SECTIONS this spend belongs to\n' : '')
     + '- Return ONLY valid JSON, no markdown, no explanation\n\n'
-    + 'Format: {"items":[{"name":"...","amount":0.00}]}\n\n'
+    + 'Format: {"items":[{"name":"...","amount":0.00,"group":"...","section":"..."}]}\n\n'
+    + 'CATEGORIES: ' + (groups.join('، ') || 'none') + '\n'
+    + (sections.length ? 'SECTIONS: ' + sections.map(s => s.name).join('، ') + '\n' : '')
     + 'Transcript:\n' + transcript;
 }
 
@@ -2318,7 +2327,7 @@ function dailyRemove(id) {
 function _qaGuessCat(name) { return FlowanceCore.similarGroup(name, S); }
 
 /* Ask the user which group the new item belongs to (existing or brand new) */
-function _qaPickGroup(itemName, suggestedId, onPick, cancelLabel = 'إلغاء') {
+function _qaPickGroup(itemName, suggestedId, onPick, cancelLabel = 'إلغاء', section) {
   const cats = groupChoices().map(c => ({ id: c.key, name: c.name, color: c.color }));
   if (suggestedId) {
     const i = cats.findIndex(c => c.id === suggestedId);
@@ -2356,7 +2365,7 @@ function _qaPickGroup(itemName, suggestedId, onPick, cancelLabel = 'إلغاء')
 
   const inp = overlay.querySelector('.qa-newgroup-inp');
   const createNew = () => {
-    const id = makeGroup((inp.value || '').trim() || 'بند جديد');
+    const id = makeGroup((inp.value || '').trim() || 'بند جديد', section);
     overlay.remove();
     onPick(id);
   };
@@ -2424,10 +2433,10 @@ function makeGroup(name, section) {
   return id;
 }
 
-function resolveGroup(key) {
+function resolveGroup(key, section) {
   if (!String(key).startsWith('new:')) return key;
   const name = key.slice(4);
-  return (S.cats_order || []).find(c => groupName(c) === name)?.id || makeGroup(name);
+  return (S.cats_order || []).find(c => groupName(c) === name)?.id || makeGroup(name, section);
 }
 
 function setDailyGroup(itemId, key) {
@@ -2475,13 +2484,40 @@ function unpaidBills() {
 }
 
 /* a name that matches an unpaid bill pays that bill, anything else is a daily expense */
+// the unpaid bill a spoken name pays, if any
+function billFor(name) {
+  const key = _billKey(name);
+  return unpaidBills().find(({ item }) => {
+    const other = _billKey(item.name);
+    return other === key || (key.length > 2 && other.includes(key)) || (other.length > 2 && key.includes(other));
+  })?.item;
+}
+
+function captureSection(key, said) {
+  const sections = FlowanceCore.sectionsOf(S);
+  if (!sections.length) return '';
+  const group = (S.cats_order || []).find(c => c.id === key);
+  if (group) return FlowanceCore.sectionOf(group, sections, groupName(group));
+  return sections.find(s => s.name === said)?.id
+    || FlowanceCore.sectionOf({}, sections, String(key || '').replace(/^new:/, ''))
+    || sections[0].id;
+}
+
+// where a spend would go, shown to the user before anything is saved. A بند they already use for it
+// wins, then what the model heard, then the everyday words
+function captureGuess({ name, amount, group, section }) {
+  const bill = billFor(name);
+  if (bill) return { name: bill.name, amount, bill: true };
+  const local = suggestGroup(name);
+  const said = String(group || '').trim();
+  const mine = (S.cats_order || []).find(c => groupName(c) === said);
+  const key = local && !local.startsWith('new:') ? local : mine ? mine.id : said ? 'new:' + said.slice(0, 30) : local || '';
+  return { name, amount, bill: false, group: key, section: captureSection(key, section) };
+}
+
 function captureSave(items) {
-  const saved = items.map(({ name, amount }) => {
-    const key = _billKey(name);
-    const bill = unpaidBills().find(({ item }) => {
-      const other = _billKey(item.name);
-      return other === key || (key.length > 2 && other.includes(key)) || (other.length > 2 && key.includes(other));
-    })?.item;
+  const saved = items.map(({ name, amount, group, section }) => {
+    const bill = billFor(name);
     if (bill) {
       const before = bill.amount;
       bill.paid = true;
@@ -2489,13 +2525,16 @@ function captureSave(items) {
       return { name: bill.name, amount: +amount, bill: true,
         undo: () => { bill.paid = false; bill.amount = before; DB.save(S); render(); recalc(); } };
     }
-    const suggest = suggestGroup(name);
     const added = dailyAdd(name, amount);
-    return { id: added.id, name: added.name, amount: added.amount, bill: false, group: added.group || '', suggest,
+    if (group !== undefined) {
+      if (group) added.group = resolveGroup(group, section); else delete added.group;
+      DB.save(S); render(); renderDaily();
+    }
+    return { id: added.id, name: added.name, amount: added.amount, bill: false, group: added.group || '',
       undo: () => {
         const list = dailyItems(), i = list.indexOf(added);
         if (i > -1) list.splice(i, 1);
-        DB.save(S); renderDaily();
+        DB.save(S); render(); renderDaily();
       } };
   });
   if (saved.some(e => e.bill)) { DB.save(S); render(); recalc(); }
@@ -2658,10 +2697,10 @@ async function captureRecordParse(transcript) {
     body: JSON.stringify({ messages: [{ role: 'user', content: voicePrompt(transcript) }] })
   });
   const items = (JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] || '{}').items || [])
-    .map(it => ({ name: it.name, amount: parseFloat(toWestern(String(it.amount))) }))
+    .map(it => ({ name: it.name, amount: parseFloat(toWestern(String(it.amount))), group: it.group, section: it.section }))
     .filter(it => it.amount > 0);
   if (!items.length) throw new Error('ما لقيت مبلغ. اكتبه جنب الإشي، مثلاً: قهوة 2');
-  return captureSave(items);
+  return items.map(captureGuess);
 }
 
 /* imported items the user already paid for go to the daily list */
