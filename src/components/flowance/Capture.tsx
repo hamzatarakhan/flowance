@@ -28,6 +28,8 @@ const w = () => window as any;
 // The first thing on open: the app exists to record what you spent, so ask for exactly that.
 // Tapping a button must not blur the field first: the layout would jump back and the tap would miss.
 const keepFocus = (e: React.MouseEvent) => e.preventDefault();
+// stable, so it runs once
+const focusArea = (el: HTMLTextAreaElement | null) => el?.focus({ preventScroll: true });
 // iOS scrolls the screen to where the field was before it moved to the top
 const toTop = (e: React.FocusEvent) => e.currentTarget.closest(".capture")?.scrollTo(0, 0);
 
@@ -63,6 +65,8 @@ export function Capture() {
   const [heard, setHeard] = useState("");
   // what was said, waiting to be checked
   const [draft, setDraft] = useState<string | null>(null);
+  // opened to type or paste, not to speak
+  const [write, setWrite] = useState(false);
   const [saved, setSaved] = useState<Entry[]>([]);
   const [review, setReview] = useState<Pick[]>([]);
   const [sorting, setSorting] = useState(false);
@@ -75,10 +79,12 @@ export function Capture() {
   const refresh = () => setSum(w().captureSummary());
 
   useEffect(() => {
-    const show = () => {
+    const show = (e?: Event) => {
+      const writing = (e as CustomEvent | undefined)?.detail === "write";
       setSaved([]);
       setHeard("");
-      setDraft(null);
+      setWrite(writing);
+      setDraft(writing ? "" : null);
       setError("");
       refresh();
       setOpen(true);
@@ -245,7 +251,12 @@ export function Capture() {
       look(await (held && held.text === draft ? held.run : w().captureRecordParse(draft)));
       setDraft(null);
     } catch (e) {
-      setError((e as Error).message);
+      // offline: read the lines here, and the user picks where they go
+      const items = (draft ?? "").split("\n").flatMap((line) => w().parseExpenseLine(line));
+      if (items.length) {
+        look(items.map((item) => w().captureGuess(item)));
+        setDraft(null);
+      } else setError((e as Error).message);
     }
     setMic("idle");
   };
@@ -286,7 +297,9 @@ export function Capture() {
   return (
     <div
       className={
-        "capture night" + (saved.length || review.length || draft !== null ? " has-saved" : "")
+        "capture night" +
+        (saved.length || review.length || draft !== null ? " has-saved" : "") +
+        (write && draft !== null ? " writing" : "")
       }
       role="dialog"
       aria-label="تسجيل مصروف"
@@ -384,11 +397,16 @@ export function Capture() {
       {draft !== null && mic !== "listening" && (
         <div className="capture-draft">
           <textarea
+            ref={write ? focusArea : undefined}
             onFocus={toTop}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            rows={Math.min(4, Math.max(2, Math.ceil(draft.length / 30)))}
-            aria-label="اللي حكيته"
+            rows={Math.min(
+              6,
+              Math.max(write ? 4 : 2, draft.split("\n").length, Math.ceil(draft.length / 30)),
+            )}
+            placeholder={write ? "اكتب، أو الصق من النوتس.\nمثلاً: قهوة 2 وبنزين 10" : ""}
+            aria-label={write ? "شو صرفت" : "اللي حكيته"}
           />
           <div>
             <button
@@ -403,12 +421,13 @@ export function Capture() {
               type="button"
               onMouseDown={keepFocus}
               onClick={() => {
+                if (write) return close();
                 setDraft(null);
                 setError("");
               }}
               disabled={mic === "thinking"}
             >
-              امسح
+              {write ? "إلغاء" : "امسح"}
             </button>
           </div>
         </div>

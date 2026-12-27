@@ -160,5 +160,5 @@ html :is(.in-go, .scan-apply-btn:not(.alt), .scan-analyze-btn, .qa-newgroup-go, 
 }
 /* this one is pinned over the sheet, so it must not show what scrolls under it */
 html body .add-sheet > .scan-apply-btn { background: color-mix(in srgb, var(--pick, #5b8cff) 20%, var(--bg)) !important; }
-/* solid, unlike the other glass buttons: sections pass under it */
-html[data-theme] .sec-tabs .sec-tab-add { border-color: color-mix(in srgb, var(--brand) 40%, var(--border)); background: color-mix(in srgb, var(--brand) 14%, var(--bg, #0d0f15)); }
+/* told apart from the sections beside it */
+html[data-theme] .sec-tabs .sec-tab-add { border-color: var(--cta-line); background: var(--cta-bg); }

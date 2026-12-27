@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Camera, ClipboardPaste, Mic, Pencil } from "lucide-react";
+import { Camera, Mic, Pencil } from "lucide-react";
 
 // Name suggestions, not categories: anything can be typed. These only fill the gap for a new user.
 const COMMON = ["قهوة", "أكل", "بنزين", "سوبرماركت", "مواصلات", "فواتير"];
@@ -25,7 +25,7 @@ const dayKey = (back: number) => {
 // stable, so it runs once; preventScroll stops iOS shoving the page around
 const focus = (el: HTMLInputElement | null) => el?.focus({ preventScroll: true });
 
-// The + button: every way of recording money fans out of it; typing opens the sheet.
+// The + button: every way of recording money fans out of it. The sheet here opens from a group's own +.
 export function QuickAdd() {
   const [open, setOpen] = useState(false);
   const [fan, setFan] = useState<"" | "open" | "closing">("");
@@ -68,8 +68,7 @@ export function QuickAdd() {
   };
   // top to bottom, so the voice sits nearest the thumb
   const ways = [
-    ["اكتب بإيدك", Pencil, () => setOpen(true)],
-    ["الصق مصاريفك من النوتس", ClipboardPaste, () => w().openScanSheet("txt")],
+    ["اكتب بإيدك شو صرفت", Pencil, () => window.dispatchEvent(new CustomEvent("flowance:capture", { detail: "write" }))],
     ["صوّر الفاتورة", Camera, () => w().openScanSheet("img")],
     ["احكي المصروف", Mic, () => window.dispatchEvent(new Event("flowance:capture"))],
   ] as const;

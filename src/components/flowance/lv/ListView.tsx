@@ -60,10 +60,21 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
   );
   const [picked, setPicked] = useState("needs");
   const open = sections.some((s) => s.id === picked) ? picked : sections[0]?.id;
+  const bar = useRef<HTMLDivElement>(null);
   const seen = useRef(sections.map((s) => s.id));
   useEffect(() => {
     const added = sections.find((s) => !seen.current.includes(s.id));
-    if (added && seen.current.length) setPicked(added.id);
+    if (added && seen.current.length) {
+      setPicked(added.id);
+      // it lands at the far end of the row: bring it into sight
+      setTimeout(
+        () =>
+          bar.current
+            ?.querySelector('[aria-selected="true"]')
+            ?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" }),
+        60,
+      );
+    }
     seen.current = sections.map((s) => s.id);
   }, [sections]);
 
@@ -78,7 +89,6 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
   }, [cats]);
 
   // the tabs get a backing only once they pin under the status bar
-  const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = bar.current;
     const box = el?.closest(".scroll-body");
@@ -101,10 +111,9 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
       <div
         ref={bar}
         className="sec-tabs"
-        role="tablist"
-        aria-label="أقسام الراتب"
         hidden={!sections.length}
       >
+        <div className="sec-scroll" role="tablist" aria-label="أقسام الراتب">
         {sections.map((s) => {
           const over = budget > 0 && s.used > s.amount;
           const share = (n: number) =>
@@ -135,6 +144,7 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
             </button>
           );
         })}
+        </div>
         <button type="button" className="sec-tab-add" onClick={() => editSection("")}>
           <b>+</b>
           <span>قسم</span>

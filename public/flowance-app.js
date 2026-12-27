@@ -773,6 +773,7 @@ function voicePrompt(transcript) {
   return 'You are an expert Arabic expense extractor. Extract EVERY single expense item mentioned in the spoken transcript below.\n\n'
     + 'RULES:\n'
     + '- Extract ALL items mentioned with a name and/or amount — miss nothing\n'
+    + '- The transcript may also be notes the user pasted: skip headings, totals, sums, balances, dates, times and phone or account numbers\n'
     + '- The "name" field: clean Arabic/English name only, no numbers, no symbols\n'
     + '- The "amount" field: numeric value only (convert Arabic-Indic ٠١٢٣٤٥٦٧٨٩ and spoken numbers to Western digits)\n'
     + '- If amount is missing or unclear, use 0\n'
@@ -796,8 +797,6 @@ function closeScanSheet() {
   document.getElementById('scanResults').style.display = 'none';
   document.getElementById('scanStatus').textContent = '';
   document.getElementById('scanLoader').classList.remove('active');
-  const ti = document.getElementById('scanTextInput');
-  if (ti) ti.value = '';
   if (_voiceRecorder && _voiceRecorder.state === 'recording') _voiceRecorder.stop();
   clearVoiceRecording(false);
   _scanData = null;
@@ -809,19 +808,14 @@ let _scanMode = 'img';
 function setScanMode(mode) {
   _scanMode = mode;
   document.getElementById('scanImgPanel').style.display = mode === 'img' ? '' : 'none';
-  document.getElementById('scanTxtPanel').style.display = mode === 'txt' ? '' : 'none';
   document.getElementById('scanVoicePanel').style.display = mode === 'voice' ? '' : 'none';
-  document.getElementById('scanTabImg').classList.toggle('active', mode === 'img');
-  document.getElementById('scanTabTxt').classList.toggle('active', mode === 'txt');
-  document.getElementById('scanTabVoice')?.classList.toggle('active', mode === 'voice');
   updateScanBtn();
 }
 
 function updateScanBtn() {
   const hasImg = document.getElementById('scanPreviewWrap').style.display === 'block';
-  const hasTxt = (document.getElementById('scanTextInput')?.value || '').trim().length > 5;
   const hasVoice = !!_voiceBlob || (_voiceTranscriptDirty && (document.getElementById('scanVoiceTranscript')?.value || '').trim().length > 2);
-  const hasContent = _scanMode === 'img' ? hasImg : _scanMode === 'txt' ? hasTxt : hasVoice;
+  const hasContent = _scanMode === 'img' ? hasImg : hasVoice;
   document.getElementById('scanBtn').disabled = !hasContent;
 }
 
@@ -1028,10 +1022,7 @@ async function runScan() {
   // Update step 1 label based on mode
   const step1Label = document.querySelector('#loaderStep1 .scan-loader-step-label');
   const step1Sub   = document.querySelector('#loaderStep1 .scan-loader-step-sub');
-  if (_scanMode === 'txt') {
-    step1Label.textContent = 'قراءة النص';
-    step1Sub.textContent   = 'قراءة المصاريف والمبالغ';
-  } else if (_scanMode === 'voice') {
+  if (_scanMode === 'voice') {
     step1Label.textContent = 'تحويل الصوت إلى نص';
     step1Sub.textContent   = 'سماع التسجيل وقراءة المصاريف';
   } else {
@@ -1053,24 +1044,7 @@ async function runScan() {
   try {
     // ── Step 1: extract flat list from image or text ───────────────────
     let rawText;
-    if (_scanMode === 'txt') {
-      const inputTxt = document.getElementById('scanTextInput').value.trim();
-      if (!inputTxt) throw new Error('اكتب أو الصق النص أول');
-      rawText = await aiCall(`You are an expert Arabic expense extractor. Extract EVERY single expense item from the text below. The text may be the user's own notes in any shape (Jordanian Arabic, several expenses on one line, words between them), a bank SMS or a statement.
-
-RULES:
-- Extract every thing money was spent on, even several in one sentence — miss none
-- The "name" field: clean Arabic/English name only, no numbers, no symbols
-- The "amount" field: numeric value only (convert Arabic-Indic ٠١٢٣٤٥٦٧٨٩ to Western digits)
-- If amount is missing or unclear, use 0
-- Skip headings, totals, sums, balances, dates, times and phone or account numbers: they are not expenses
-- Return ONLY valid JSON, no markdown, no explanation
-
-Format: {"items":[{"name":"...","amount":0.00}]}
-
-Text:
-${inputTxt}`);
-    } else if (_scanMode === 'voice') {
+    if (_scanMode === 'voice') {
       rawText = await runVoiceExtraction(aiCall);
     } else {
       rawText = await aiCall(
