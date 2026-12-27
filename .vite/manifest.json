@@ -8,7 +8,7 @@
     "name": "rolldown-runtime"
   },
   "node_modules/@tanstack/react-start/dist/plugin/default-entry/client.tsx": {
-    "file": "assets/index-BYp-Q0-D.js",
+    "file": "assets/index-DpEwI7iF.js",
     "name": "index",
     "src": "node_modules/@tanstack/react-start/dist/plugin/default-entry/client.tsx",
     "isEntry": true,
@@ -19,14 +19,14 @@
       "src/routes/index.tsx?tsr-split=component"
     ],
     "css": [
-      "assets/index-BF03yujL.css"
+      "assets/index-xr5z1qqF.css"
     ],
     "assets": [
       "assets/styles-DHaMQ2Lv.css"
     ]
   },
   "src/routes/index.tsx?tsr-split=component": {
-    "file": "assets/routes-CGQAJNMr.js",
+    "file": "assets/routes-BF0Kudn8.js",
     "name": "routes",
     "src": "src/routes/index.tsx?tsr-split=component",
     "isDynamicEntry": true,
