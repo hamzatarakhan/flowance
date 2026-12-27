@@ -8,6 +8,7 @@
    page colour. The very top stays --top, so the phone's status bar has no seam. Sizes are in px, so a
    page's header lines up with the page under it */
 :root { --grid: rgba(160, 185, 255, 0.06); --glow: rgba(66, 108, 255, 0.36); --dot: rgba(225, 233, 255, 0.55); }
+html[data-sky="grid"] { --windows: var(--grid); }
 [data-theme="light"] { --grid: rgba(47, 99, 214, 0.08); --glow: rgba(80, 130, 255, 0.24); --dot: transparent; }
 body, .report, .settings, .welcome, .capture, .history-view, .history-view-header, .search-overlay {
   background:
@@ -18,8 +19,8 @@ body, .report, .settings, .welcome, .capture, .history-view, .history-view-heade
     radial-gradient(1px 1px at 92px 302px, var(--dot) 98%, transparent),
     radial-gradient(1px 1px at 268px 358px, var(--dot) 98%, transparent),
     linear-gradient(180deg, transparent 200px, var(--bg) 520px),
-    repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 65px),
-    repeating-linear-gradient(180deg, var(--grid) 0 1px, transparent 1px 65px),
+    repeating-linear-gradient(90deg, var(--windows, transparent) 0 1px, transparent 1px 65px),
+    repeating-linear-gradient(180deg, var(--windows, transparent) 0 1px, transparent 1px 65px),
     radial-gradient(430px 340px at 86% 110px, var(--glow), transparent 70%),
     linear-gradient(180deg, var(--top) 0, var(--bg) 460px) var(--top);
 }

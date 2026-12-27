@@ -398,7 +398,13 @@ export function Customize() {
     setView((v) => ({ ...v, [name]: value }));
     recolour();
   };
-  const reset = () => {
+  const reset = () =>
+    w().showConfirm(
+      "ترجّع كل إشي للوضع الأصلي؟ ترتيبك وألوانك وكل تعديلاتك على الشكل رح تروح. مصاريفك وأقسامك بتضل.",
+      "رجّع الأصلي",
+      restore,
+    );
+  const restore = () => {
     localStorage.removeItem("ftheme_ar");
     for (const name of Object.keys(DEFAULTS)) localStorage.removeItem("f" + name);
     for (const name of ["accent", "sky", "card", "cardc", "cardoff", "navtext"])
@@ -602,7 +608,8 @@ export function Customize() {
             label="الخلفية"
             picked={view.sky}
             options={[
-              ["glow", "ضو وشبكة"],
+              ["glow", "ضو"],
+              ["grid", "ضو وشبكة"],
               ["plain", "سادة"],
             ]}
             onPick={(v) => pick("sky", v)}
