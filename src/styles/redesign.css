@@ -612,6 +612,8 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .capture:has(.capture-line input:focus, .capture-draft textarea:focus) .capture-head { order: -2; }
 .capture:has(.capture-line input:focus, .capture-draft textarea:focus) :is(.capture-line, .capture-draft, .capture-error) { order: -1; }
 .capture:has(.capture-line input:focus, .capture-draft textarea:focus) .capture-saved { flex: none; min-height: 0; }
+.capture-hint { display: none; flex: none; padding: 0 10px; font-size: 13px; line-height: 1.7; color: var(--t-mid); }
+.capture:has(.capture-line input:focus) .capture-hint { display: block; order: -1; }
 .capture-salary:focus-within { justify-content: flex-start; padding-top: 24px; }
 
 /* ── erase everything ── */

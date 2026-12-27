@@ -210,3 +210,11 @@ test("with a salary day, spends count in the salary month they fall in", () => {
   assert.equal(home.left, 790);
   assert.equal(home.spent, 10);
 });
+
+test("a half or a quarter belongs to the number before it", () => {
+  assert.deepEqual(parseExpenseLine("اشتريت قهوة ب 2 وبيض ب 3 ونص"), [
+    { name: "قهوة", amount: 2 },
+    { name: "بيض", amount: 3.5 },
+  ]);
+  assert.deepEqual(parseExpenseLine("قهوة بـ3 دنانير وربع"), [{ name: "قهوة", amount: 3.25 }]);
+});

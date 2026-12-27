@@ -547,7 +547,7 @@ export function Capture() {
               onFocus={toTop}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="أو اكتب: قهوة 2.5"
+              placeholder="أو اكتب شو صرفت هون"
               aria-label="المصروف والمبلغ"
               enterKeyHint="done"
             />
@@ -555,6 +555,7 @@ export function Capture() {
               ضيف
             </button>
           </form>
+          <small className="capture-hint">مثلاً: اشتريت قهوة بـ2 وبيض بـ3 ونص</small>
 
           {review.length > 0 ? (
             <button type="button" className="capture-skip done" onClick={confirm}>

@@ -294,7 +294,14 @@ export function monthBreakdown(month: Month, now: Month, spends: Spend[], key: s
 
 /** "قهوة 2.5 وبنزين 20" or "2.5 قهوة" → [{ name, amount }] */
 export function parseExpenseLine(line: unknown) {
-  const text = toWestern(line).replace(/(\d),(\d)/g, "$1.$2");
+  // "3 ونص" and "3 دنانير وربع" are one number
+  // ponytail: only a half and a quarter; "إلا ربع" and spelled-out numbers go to the AI when said aloud
+  const text = toWestern(line)
+    .replace(/(\d),(\d)/g, "$1.$2")
+    .replace(
+      /(\d+)(?:\s*(?:دنانير|دينار|ليرات|ليرة|JOD|JD))?\s*و\s*(نصف|نص|ربع)(?=\s|[،,.]|$)/gi,
+      (_, whole, part) => String(+whole + (part === "ربع" ? 0.25 : 0.5)),
+    );
   const numbers = text.match(/\d+(?:\.\d+)?/g) ?? [];
   const words = text.split(/\d+(?:\.\d+)?/).map((part) =>
     part
