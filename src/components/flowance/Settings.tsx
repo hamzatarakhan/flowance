@@ -171,7 +171,7 @@ export function Settings() {
             <Row
               icon={Wallet}
               label="الراتب"
-              value={`${money(state?.budget ?? 0)} JOD · يوم ${payDay(state ?? undefined)}`}
+              value={`${money(state?.budget ?? 0)} JOD · ${state?.payDates ? "يوم متغيّر" : `يوم ${payDay(state ?? undefined)}`}`}
               onClick={() => w().editBudget()}
             />
             <Row

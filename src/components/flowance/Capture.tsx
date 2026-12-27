@@ -75,6 +75,7 @@ export function Capture() {
   const [sum, setSum] = useState<Summary | null>(null);
   const [salary, setSalary] = useState("");
   const [payday, setPayday] = useState(1);
+  const [paidOn, setPaidOn] = useState(() => new Date().toLocaleDateString("en-CA"));
   const [noSalary, setNoSalary] = useState(false);
   const refresh = () => setSum(w().captureSummary());
 
@@ -118,7 +119,7 @@ export function Capture() {
             e.preventDefault();
             (document.activeElement as HTMLElement | null)?.blur();
             if (!w().setBudget(salary)) return;
-            w().setPayday(payday);
+            w().setPayday(payday, paidOn);
             refresh();
           }}
         >
@@ -146,14 +147,20 @@ export function Capture() {
           <label className="add-payday">
             <span>بينزل يوم</span>
             <select value={payday} onChange={(e) => setPayday(Number(e.target.value))}>
+              <option value={0}>بيتغيّر كل شهر</option>
               {Array.from({ length: 31 }, (_, i) => (
                 <option key={i} value={i + 1}>
                   {i + 1}
                 </option>
               ))}
             </select>
-            <span>بالشهر</span>
           </label>
+          {payday === 0 && (
+            <label className="add-payday">
+              <span>آخر راتب نزل</span>
+              <input type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
+            </label>
+          )}
           <div className="salary-actions">
             <button type="submit" className="in-go" disabled={!salary.trim()}>
               كمّل

@@ -622,25 +622,42 @@ function editBudget() {
     <form class="confirm-sheet add-sheet">
       <p class="confirm-msg">قديش راتبك بالشهر؟</p>
       <label class="add-amount"><input inputmode="decimal" dir="ltr" placeholder="0" value="${S.budget > 0 ? S.budget : ''}"><span>JOD</span></label>
-      <label class="add-payday"><span>بينزل يوم</span><select>${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}" ${i + 1 === FlowanceCore.payDay(S) ? 'selected' : ''}>${i + 1}</option>`).join('')}</select><span>بالشهر</span></label>
+      <label class="add-payday"><span>بينزل يوم</span><select><option value="0" ${S.payDates ? 'selected' : ''}>بيتغيّر كل شهر</option>${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}" ${!S.payDates && i + 1 === FlowanceCore.payDay(S) ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>
+      <label class="add-payday pay-date" ${S.payDates ? '' : 'hidden'}><span>آخر راتب نزل</span><input type="date" max="${todayKey()}" value="${S.payDates?.at(-1) ?? todayKey()}"></label>
       <button class="scan-apply-btn" type="submit">حفظ</button>
     </form>`;
   document.body.appendChild(overlay);
   const inp = overlay.querySelector('input');
   inp.focus({ preventScroll: true }); inp.select();
+  const day = overlay.querySelector('select'), when = overlay.querySelector('.pay-date');
+  day.onchange = () => { when.hidden = day.value !== '0'; };
   overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
   overlay.querySelector('form').onsubmit = e => {
     e.preventDefault();
     if (!setBudget(inp.value)) return;
-    setPayday(overlay.querySelector('select').value);
+    setPayday(day.value, when.querySelector('input').value);
     overlay.remove();
   };
 }
 
-async function setPayday(value) {
-  const payday = FlowanceCore.payDay({ payday: value });
-  if (payday === FlowanceCore.payDay(S)) return;
-  S.payday = payday;
+// the salary dates with this one in: one close to another is that same salary, corrected
+function payDatesWith(date) {
+  const apart = d => Math.abs(new Date(d) - new Date(date)) / 864e5;
+  return [...(S.payDates ?? []).filter(d => apart(d) > 20), date].sort().slice(-36);
+}
+
+// value: a day of the month, or 0 for a salary that moves, with the date it last landed
+async function setPayday(value, date) {
+  if (Number(value) === 0) {
+    const dates = payDatesWith(date || todayKey());
+    if (String(dates) === String(S.payDates)) return;
+    S.payDates = dates;
+  } else {
+    const payday = FlowanceCore.payDay({ payday: value });
+    if (!S.payDates && payday === FlowanceCore.payDay(S)) return;
+    delete S.payDates;
+    S.payday = payday;
+  }
   // what is on screen moves with today's salary month without starting it over. It never takes the name
   // of an earlier month that was saved: that one would be written over; the next salary day lines them up
   const key = currentMonthKey();
@@ -648,6 +665,32 @@ async function setPayday(value) {
   DB.save(S);
   render();
   recalc();
+}
+
+// «نزل الراتب»: for a salary with no fixed day, this is what starts the new month
+function salaryArrived() {
+  const overlay = document.createElement('div');
+  overlay.className = 'confirm-overlay';
+  overlay.innerHTML = `
+    <form class="confirm-sheet add-sheet">
+      <p class="confirm-msg">نزل الراتب؟ مبروك</p>
+      <label class="add-amount"><input inputmode="decimal" dir="ltr" placeholder="0" aria-label="الراتب" value="${S.budget > 0 ? S.budget : ''}"><span>JOD</span></label>
+      <label class="add-payday"><span>نزل بتاريخ</span><input type="date" max="${todayKey()}" value="${todayKey()}"></label>
+      <button class="scan-apply-btn" type="submit">بلّش شهر الراتب الجديد</button>
+    </form>`;
+  document.body.appendChild(overlay);
+  overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
+  overlay.querySelector('form').onsubmit = async e => {
+    e.preventDefault();
+    const [amount, date] = [...overlay.querySelectorAll('input')].map(i => i.value);
+    if (!(parseFloat(toWestern(amount).replace(',', '.')) > 0)) return;
+    overlay.remove();
+    S.payDates = payDatesWith(date || todayKey());
+    await DB.save(S);
+    await checkMonthRollover(); // the month that ended is saved with its own salary
+    setBudget(amount);
+    render();
+  };
 }
 
 function setBudget(value) {
@@ -2000,6 +2043,7 @@ async function _purgeDevSeed() {
 }
 
 async function startNewMonth() {
+  if (S.payDates) { closeHistorySheet(); return salaryArrived(); }
   const curKey = S.month_key || currentMonthKey();
   const recurCount = Object.values(S.cats).reduce((a,arr)=>a+arr.filter(r=>r.recurring).length,0);
   showConfirm(

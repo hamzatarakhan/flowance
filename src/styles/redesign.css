@@ -699,6 +699,7 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .summary-card .track { position: relative; overflow: hidden; }
 .summary-card .track > div { position: absolute; top: 0; inset-inline-start: 0; border-radius: var(--pill, 999px); }
 .summary-card .fill.owed { background: color-mix(in srgb, var(--on, #fff) 45%, transparent) !important; }
+.budget-arrived { width: 100%; min-height: 44px; margin-top: 12px; border: 1px solid color-mix(in srgb, var(--on, #fff) 34%, transparent); border-radius: var(--pill, 999px); background: color-mix(in srgb, var(--on, #fff) 16%, transparent); color: var(--on, #fff); font: inherit; font-size: 14px; font-weight: 700; }
 .budget-of { margin: 8px 0 0; font-size: 12.5px; color: color-mix(in srgb, var(--on, #fff) 86%, transparent); font-variant-numeric: tabular-nums; }
 .home-sec-head span.over { color: var(--c-danger); font-weight: 700; }
 @media (max-width: 420px) { .summary-card .budget-hero-num { font-size: min(42px, 10.5vw); } } /* a long amount still fits */

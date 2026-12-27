@@ -12,6 +12,7 @@ import {
   dailyAllowance,
   dayLabel,
   homeSummary,
+  inMonth,
   monthLabel,
   leftThisMonth,
   monthBreakdown,
@@ -217,4 +218,20 @@ test("a half or a quarter belongs to the number before it", () => {
     { name: "بيض", amount: 3.5 },
   ]);
   assert.deepEqual(parseExpenseLine("قهوة بـ3 دنانير وربع"), [{ name: "قهوة", amount: 3.25 }]);
+});
+
+test("a salary with no fixed day starts its month only when it lands", () => {
+  const dates = ["2026-10-27", "2026-11-30"];
+  const day = (key: string) => new Date(key + "T12:00:00");
+  assert.equal(cycleKey(day("2026-11-29"), dates), "2026-11");
+  assert.equal(cycleKey(day("2026-11-30"), dates), "2026-12");
+  // late: the month keeps running, and stretches to today
+  assert.equal(cycleKey(day("2027-01-06"), dates), "2026-12");
+  assert.deepEqual(cycleOf(day("2027-01-06"), dates).daysLeft, 1);
+  assert.deepEqual(cycleRange("2026-11", dates), ["2026-10-27", "2026-11-29"]);
+  // two salaries never pay for the same month
+  assert.equal(cycleKey(day("2027-01-02"), [...dates, "2027-01-02"]), "2027-01");
+  assert.ok(inMonth("2027-01-01", "2026-12", [...dates, "2027-01-02"]));
+  // a day before the first one on record still falls in an earlier month
+  assert.equal(cycleKey(day("2026-10-26"), dates), "2026-10");
 });

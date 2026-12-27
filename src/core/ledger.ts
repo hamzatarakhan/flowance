@@ -23,6 +23,8 @@ export type Month = {
   budget?: number;
   /** The day of the month the salary arrives; 1 (or none) is the calendar month. */
   payday?: number;
+  /** the dates the salary actually landed, for one that moves from month to month */
+  payDates?: string[];
   salary?: number;
   cats?: Record<string, Bill[]>;
   cats_order?: Group[];
@@ -59,14 +61,56 @@ const parseDay = (key: string) => {
 
 // ── the salary month: from one salary day to the next ──
 
-export const payDay = (month?: { payday?: number | undefined } | null) =>
-  Math.min(31, Math.max(1, Math.trunc(Number(month?.payday) || 1)));
+/** A fixed day of the month, or the dates the salary landed when it moves around. */
+export type Pay = number | string[];
+
+export const payDay = (
+  month?: { payday?: number | undefined; payDates?: string[] | undefined } | null,
+): Pay =>
+  month?.payDates?.length
+    ? month.payDates
+    : Math.min(31, Math.max(1, Math.trunc(Number(month?.payday) || 1)));
+
+/** Whether salary months part ways with calendar months. */
+const offCalendar = (payday: Pay) => Array.isArray(payday) || payday > 1;
+
+const shiftKey = (key: string, by: number) => {
+  const [y = 0, m = 1] = key.split("-").map(Number);
+  return monthKey(new Date(y, m - 1 + by, 1));
+};
+
+/** The month each landed salary pays for: the late-in-the-month rule, and never the same one twice. */
+function landed(dates: string[]) {
+  let last = "";
+  return dates.map((from) => {
+    const day = parseDay(from);
+    let key = monthKey(
+      new Date(day.getFullYear(), day.getMonth() + (day.getDate() > 15 ? 1 : 0), 1),
+    );
+    if (key <= last) key = shiftKey(last, 1);
+    last = key;
+    return { from, key };
+  });
+}
+
+const eve = (day: Date) => dayKey(new Date(day.getFullYear(), day.getMonth(), day.getDate() - 1));
 
 /**
  * The salary month a day belongs to. A salary late in the month (after the 15th) pays for the month
  * after it, so from that day on the days count there; an early one keeps its own month until the next.
+ * A salary with no fixed day starts its month only when it is recorded as landed.
  */
-export function cycleKey(day: Date, payday = 1) {
+export function cycleKey(day: Date, payday: Pay = 1): string {
+  if (Array.isArray(payday)) {
+    const all = landed(payday);
+    const at = dayKey(day);
+    const current = all.filter((s) => s.from <= at).at(-1);
+    if (current) return current.key;
+    // before the first one on record: as if it had always come on that day
+    const guess = cycleKey(day, Number(all[0]!.from.slice(8)));
+    const before = shiftKey(all[0]!.key, -1);
+    return guess < before ? guess : before;
+  }
   const last = new Date(day.getFullYear(), day.getMonth() + 1, 0).getDate();
   const started = day.getDate() >= Math.min(payday, last);
   const shift = (payday > 15 ? 1 : 0) - (started ? 0 : 1);
@@ -74,20 +118,35 @@ export function cycleKey(day: Date, payday = 1) {
 }
 
 /** First and last day of a salary month. A salary day past a short month's end arrives on its last day. */
-export function cycleRange(key: string, payday = 1): [string, string] {
+export function cycleRange(key: string, payday: Pay = 1): [string, string] {
+  if (Array.isArray(payday)) {
+    const all = landed(payday);
+    const at = all.findIndex((s) => s.key === key);
+    if (at >= 0) {
+      const from = parseDay(all[at]!.from);
+      // the last one runs until the next salary lands: a month is the expectation
+      const next = all[at + 1]
+        ? parseDay(all[at + 1]!.from)
+        : new Date(from.getFullYear(), from.getMonth() + 1, from.getDate());
+      return [all[at]!.from, eve(next)];
+    }
+    const [from, to] = cycleRange(key, Number(all[0]!.from.slice(8)));
+    const limit = eve(parseDay(all[0]!.from));
+    return [from, key < all[0]!.key && to > limit ? limit : to];
+  }
   const [y = 0, m = 1] = key.split("-").map(Number);
   const start = (month: number) =>
     new Date(y, month, Math.min(payday, new Date(y, month + 1, 0).getDate()));
   const first = payday > 15 ? m - 2 : m - 1;
-  const next = start(first + 1);
-  next.setDate(next.getDate() - 1);
-  return [dayKey(start(first)), dayKey(next)];
+  return [dayKey(start(first)), eve(start(first + 1))];
 }
 
 /** Where today sits in its salary month. */
-export function cycleOf(now: Date, payday = 1) {
+export function cycleOf(now: Date, payday: Pay = 1) {
   const key = cycleKey(now, payday);
-  const [from, to] = cycleRange(key, payday);
+  const [from, end] = cycleRange(key, payday);
+  // a salary that is late stretches its month to today
+  const to = Array.isArray(payday) && dayKey(now) > end ? dayKey(now) : end;
   const apart = (a: Date, b: Date) => Math.round((+b - +a) / 864e5);
   const days = apart(parseDay(from), parseDay(to)) + 1;
   const day = apart(parseDay(from), parseDay(dayKey(now))) + 1;
@@ -95,14 +154,14 @@ export function cycleOf(now: Date, payday = 1) {
 }
 
 /** Whether a dated thing belongs to a month ("2026-12", by salary day) or a day ("2026-12-05"). */
-export const inMonth = (date: string | undefined, key: string, payday = 1) =>
-  key.length === 7 && payday > 1 && String(date).length === 10
+export const inMonth = (date: string | undefined, key: string, payday: Pay = 1) =>
+  key.length === 7 && offCalendar(payday) && String(date).length === 10
     ? cycleKey(parseDay(String(date)), payday) === key
     : String(date || "").startsWith(key);
 
 /** The salary month a saved date falls in. */
-export const keyOfDate = (date: string, payday = 1) =>
-  payday > 1 && date.length === 10 ? cycleKey(parseDay(date), payday) : date.slice(0, 7);
+export const keyOfDate = (date: string, payday: Pay = 1) =>
+  offCalendar(payday) && date.length === 10 ? cycleKey(parseDay(date), payday) : date.slice(0, 7);
 
 // ── totals ──
 
@@ -117,7 +176,7 @@ export function billTotals(month: Month) {
 }
 
 /** Daily spends whose date starts with `prefix`: a day or a month key. */
-export const spentIn = (spends: Spend[], key: string, payday = 1) =>
+export const spentIn = (spends: Spend[], key: string, payday: Pay = 1) =>
   sum(spends.filter((s) => inMonth(s.date, key, payday)));
 
 // ── sections: needs, wants, saving (the 50/30/20 starting point), and any the user adds ──
@@ -197,7 +256,7 @@ export function leftThisMonth(month: Month, spends: Spend[], key: string): numbe
 }
 
 /** What can be spent per day, today included, until the month ends. */
-export function dailyAllowance(left: number, today: Date, payday = 1) {
+export function dailyAllowance(left: number, today: Date, payday: Pay = 1) {
   const { daysLeft } = cycleOf(today, payday);
   return { daysLeft, perDay: left / daysLeft };
 }
@@ -278,7 +337,12 @@ export function monthBreakdown(month: Month, now: Month, spends: Spend[], key: s
   return {
     budget: Number(month.budget) || 0,
     keep: savingsToKeep(
-      { ...month, payday: payDay(now), ...(now.sections && { sections: now.sections }) },
+      {
+        ...month,
+        ...(now.payday && { payday: now.payday }),
+        ...(now.payDates && { payDates: now.payDates }),
+        ...(now.sections && { sections: now.sections }),
+      },
       spends,
       key,
     ),
@@ -416,10 +480,12 @@ export function monthLabel(key: string) {
 }
 
 /** A salary month's name: the month itself, or its dates when the salary day is not the 1st. */
-export function salaryLabel(key: string, payday = 1) {
-  if (payday <= 1) return monthLabel(key);
+export function salaryLabel(key: string, payday: Pay = 1) {
+  if (!offCalendar(payday)) return monthLabel(key);
   const short = (day: string) => dayLabel(day).replace(/^\S+ /, "");
   const [from, to] = cycleRange(key, payday);
+  // the month that is running has no end yet
+  if (Array.isArray(payday) && landed(payday).at(-1)?.key === key) return `من ${short(from)}`;
   return `${short(from)} – ${short(to)}`;
 }
 
@@ -478,12 +544,15 @@ export function paceOf(month: Month, spends: Spend[], now: Date): "over" | "fast
 export type Period = "day" | "week" | "month" | "year";
 
 /** First and last day of the day, week (Sunday first), salary month or year holding `anchor`. */
-export function periodRange(period: Period, anchor: string, payday = 1): [string, string] {
+export function periodRange(period: Period, anchor: string, payday: Pay = 1): [string, string] {
   const y = +anchor.slice(0, 4);
   const m = +anchor.slice(5, 7) - 1;
   const d = +anchor.slice(8, 10);
   if (period === "year") return [`${y}-01-01`, `${y}-12-31`];
-  if (period === "month") return cycleRange(cycleKey(new Date(y, m, d || 1), payday), payday);
+  if (period === "month") {
+    const [from, to] = cycleRange(cycleKey(new Date(y, m, d || 1), payday), payday);
+    return [from, Array.isArray(payday) && anchor > to ? anchor : to];
+  }
   if (period === "day") return [anchor, anchor];
   const start = d - new Date(y, m, d).getDay();
   return [dayKey(new Date(y, m, start)), dayKey(new Date(y, m, start + 6))];

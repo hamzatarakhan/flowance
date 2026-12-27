@@ -28,8 +28,8 @@ export function BudgetCard() {
     amount = Math.abs(left);
     const { daysLeft, perDay } = dailyAllowance(left, new Date(), payDay(state ?? undefined));
     note = over
-      ? `ولسا باقي ${daysText(daysLeft)} على ${payDay(state ?? undefined) > 1 ? "الراتب الجاي" : "آخر الشهر"}`
-      : `بتقدر تصرف ${money(perDay)} JOD باليوم ${payDay(state ?? undefined) > 1 ? "لحد الراتب الجاي" : "لآخر الشهر"} (${daysText(daysLeft)})`;
+      ? `ولسا باقي ${daysText(daysLeft)} على ${state?.payDates || Number(state?.payday) > 1 ? "الراتب الجاي" : "آخر الشهر"}`
+      : `بتقدر تصرف ${money(perDay)} JOD باليوم ${state?.payDates || Number(state?.payday) > 1 ? "لحد الراتب الجاي" : "لآخر الشهر"} (${daysText(daysLeft)})`;
   }
 
   const number = money(useTween(amount));
@@ -89,6 +89,14 @@ export function BudgetCard() {
           صرفت <b>{money(home.paidOut)}</b> من {money(home.budget)} ·{" "}
           <bdi dir="ltr">{Math.round((home.paidOut / home.budget) * 100)}%</bdi>
         </p>
+      )}
+      {/* a salary with no fixed day: its month starts when it is recorded here */}
+      {state?.payDates && (
+        <button type="button" className="budget-arrived" onClick={h(`salaryArrived()`)}>
+          {Date.now() - +new Date(state.payDates.at(-1)!) > 25 * 864e5
+            ? "نزل راتبك؟ اكبس هون"
+            : "نزل الراتب"}
+        </button>
       )}
     </div>
   );

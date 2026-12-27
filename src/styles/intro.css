@@ -382,3 +382,5 @@ html[data-cardoff~="boxes"] .summary-card .sticky-bar { display: none !important
 .set-range { display: flex; align-items: center; gap: 12px; min-height: 60px; font-size: 13px; font-weight: 600; color: var(--t-low); }
 .set-range input { flex: 1; min-width: 0; height: 32px; accent-color: var(--brand-solid); }
 .capture.writing .orb-wrap { display: none; }
+.add-payday[hidden] { display: none; }
+.add-payday input[type="date"] { min-height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--pill, 999px); background: var(--bg-card); color: var(--t-hi); font: inherit; font-size: 15px; }

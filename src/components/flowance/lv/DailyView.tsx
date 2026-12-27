@@ -10,6 +10,7 @@ import {
   monthLabel,
   periodRange,
   type Period,
+  type Pay,
 } from "@/core/ledger";
 
 const g = (): any => window as any;
@@ -165,7 +166,7 @@ export function DailyView({
   /** a day to jump to, from the search */
   focus?: { date: string } | null;
   /** the salary day: a month runs from it */
-  payday?: number;
+  payday?: Pay;
 }) {
   const today = dayKey(new Date());
   const [period, setPeriod] = useState<Period>("month");
@@ -262,7 +263,7 @@ export function DailyView({
       : period === "week"
         ? `${short_(from)} – ${short_(to)}`
         : period === "month"
-          ? payday > 1
+          ? Array.isArray(payday) || payday > 1
             ? `${short_(from)} – ${short_(to)}`
             : monthLabel(anchor.slice(0, 7))
           : anchor.slice(0, 4);

@@ -67,6 +67,7 @@ export function rollover(state: Saved, newKey: string, newId: () => string): Sav
     cats_order,
     cats,
     ...(state.payday && { payday: state.payday }),
+    ...(state.payDates && { payDates: state.payDates }),
     ...(state.sections && { sections: state.sections }),
     labels: { ...state.labels },
     daily: state.daily ?? [],
@@ -140,6 +141,15 @@ function cleanMonth(value: unknown): Saved {
     salary: num(m["salary"]),
     onboarded: !!m["onboarded"],
     ...(m["payday"] ? { payday: Math.min(31, Math.max(1, Math.trunc(num(m["payday"])))) } : {}),
+    ...(Array.isArray(m["payDates"]) && m["payDates"].length
+      ? {
+          payDates: [
+            ...new Set(m["payDates"].map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))),
+          ]
+            .sort()
+            .slice(-36),
+        }
+      : {}),
     cats,
     cats_order: list(m["cats_order"]).map((value) => {
       const g = object(value);
