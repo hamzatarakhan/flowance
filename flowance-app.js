@@ -237,13 +237,13 @@ function showMoveSheet(itemId, fromCatId) {
     ...(S.cats_order || []).map(c => ({ id: c.id, name: S.labels?.[c.id] || c.name, colorIdx: c.colorIdx }))
   ].filter(c => c.id !== fromCatId);
 
-  if (!allCats.length) { toast('لا توجد مجموعات أخرى للنقل إليها', 'var(--c-var)'); return; }
+  if (!allCats.length) { toast('ما في بنود تانية تنقل إلها', 'var(--c-var)'); return; }
 
   const overlay = document.createElement('div');
   overlay.className = 'confirm-overlay';
   overlay.innerHTML = `
     <div class="confirm-sheet" style="padding-bottom:env(safe-area-inset-bottom,12px)">
-      <p class="confirm-msg" style="margin-bottom:4px">نقل البند إلى</p>
+      <p class="confirm-msg" style="margin-bottom:4px">انقلها على أي بند؟</p>
       <div class="move-cats-list"></div>
       <button class="confirm-no" style="margin-top:8px;width:100%">إلغاء</button>
     </div>`;
@@ -410,21 +410,21 @@ function addCategory(section = 'needs') {
   overlay.className = 'confirm-overlay';
   overlay.innerHTML = `
     <form class="confirm-sheet add-sheet">
-      <p class="confirm-msg">مجموعة جديدة</p>
+      <p class="confirm-msg">بند جديد</p>
       <input class="add-name" placeholder="شو اسمها؟" enterkeyhint="done">
       <div class="add-chips">${ideas.map(n => `<button type="button">${n}</button>`).join('')}</div>
-      <button class="scan-apply-btn" type="submit" disabled>أضف المجموعة</button>
+      <button class="scan-apply-btn" type="submit" disabled>ضيف البند</button>
     </form>`;
   document.body.appendChild(overlay);
   const inp = overlay.querySelector('input'), ok = overlay.querySelector('.scan-apply-btn');
   const save = name => {
     if (!name) return;
     overlay.remove();
-    if (have.has(name)) return toast(`«${name}» موجودة أصلاً`);
+    if (have.has(name)) return toast(`«${name}» موجود أصلاً`);
     makeGroup(name, section);
     DB.save(S);
     render();
-    toast(`✓ انضافت «${name}»`, 'var(--c-day-bd)');
+    toast(`✓ انضاف «${name}»`, 'var(--c-day-bd)');
     setTimeout(() => [...document.querySelectorAll('.lv-cat')].at(-1)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
   };
   overlay.querySelectorAll('.add-chips button').forEach(b => { b.onclick = () => save(b.textContent); });
@@ -438,8 +438,8 @@ function deleteCategory(catId) {
   const cat = (S.cats_order||[]).find(c=>c.id===catId);
   const name = cat ? (S.labels?.[catId] || cat.name) : catId;
   const count = (S.cats[catId]||[]).length;
-  const detail = count > 0 ? ` (${count} بند)` : '';
-  showConfirm(`حذف مجموعة "${name}"${detail}؟`, 'حذف', () => foldAway(`.lv-cat[data-catid="${catId}"]`, () => {
+  const detail = count > 0 ? ` (فيه ${count} دفعة)` : '';
+  showConfirm(`حذف بند "${name}"${detail}؟`, 'حذف', () => foldAway(`.lv-cat[data-catid="${catId}"]`, () => {
     S.cats_order = (S.cats_order||[]).filter(c=>c.id!==catId);
     delete S.cats[catId];
     delete S.labels?.[catId];
@@ -530,7 +530,7 @@ function _lvInitItemSortable(wrapEl, catId) {
         const fromSec = fromWrap.closest('.lv-cat');
         if (fromSec && !S.cats[fromCatId].length) {
           const em = document.createElement('div');
-          em.className = 'lv-empty'; em.textContent = 'لا يوجد بنود';
+          em.className = 'lv-empty'; em.textContent = 'ما في إشي لسا';
           fromSec.insertBefore(em, fromWrap);
         }
         const toSec = toWrap.closest('.lv-cat');
@@ -603,7 +603,7 @@ function foldAway(selector, done) {
 }
 
 function lvDeleteItem(itemId, catId) {
-  showConfirm('حذف البند؟', 'حذف', () => foldAway('#lv-item-' + itemId, () => {
+  showConfirm('حذف الدفعة؟', 'حذف', () => foldAway('#lv-item-' + itemId, () => {
     S.cats[catId] = (S.cats[catId] || []).filter(r => r.id !== itemId);
     DB.save(S);
     commitEdit(); // an open inline edit would block the re-render
@@ -1001,13 +1001,13 @@ async function runScan() {
   const step1Sub   = document.querySelector('#loaderStep1 .scan-loader-step-sub');
   if (_scanMode === 'txt') {
     step1Label.textContent = 'قراءة النص';
-    step1Sub.textContent   = 'استخراج جميع البنود والمبالغ';
+    step1Sub.textContent   = 'قراءة المصاريف والمبالغ';
   } else if (_scanMode === 'voice') {
     step1Label.textContent = 'تحويل الصوت إلى نص';
-    step1Sub.textContent   = 'الاستماع للتسجيل واستخراج البنود';
+    step1Sub.textContent   = 'سماع التسجيل وقراءة المصاريف';
   } else {
     step1Label.textContent = 'قراءة الصورة';
-    step1Sub.textContent   = 'استخراج جميع البنود والمبالغ';
+    step1Sub.textContent   = 'قراءة المصاريف والمبالغ';
   }
   setStep(1);
 
@@ -1063,9 +1063,9 @@ Format: {"items":[{"name":"...","amount":0.00}]}`,
     }
 
     const rawMatch = rawText.match(/\{[\s\S]*\}/);
-    if (!rawMatch) throw new Error('تعذّر قراءة البنود');
+    if (!rawMatch) throw new Error('تعذّر قراءة المصاريف');
     const { items } = JSON.parse(rawMatch[0]);
-    if (!Array.isArray(items) || items.length === 0) throw new Error('لم يتم العثور على بنود');
+    if (!Array.isArray(items) || items.length === 0) throw new Error('ما لقيت مصاريف');
 
     // ── Step 2: categorize the flat list ─────────────────────────────
     setStep(2);
@@ -1093,16 +1093,16 @@ ${items.map((it,i) => `${i+1}. ${it.name} — ${it.amount}`).join('\n')}
 الصيغة المطلوبة: {"groups":[{"name":"اسم المجموعة","items":[{"name":"...","amount":0.00}]}]}`);
 
     const catMatch = catText.match(/\{[\s\S]*\}/);
-    if (!catMatch) throw new Error('تعذّر تصنيف البنود');
+    if (!catMatch) throw new Error('تعذّر تصنيف المصاريف');
 
     _scanData = JSON.parse(catMatch[0]);
-    if (!Array.isArray(_scanData.groups) || _scanData.groups.length === 0) throw new Error('لا توجد مجموعات في النتيجة');
+    if (!Array.isArray(_scanData.groups) || _scanData.groups.length === 0) throw new Error('ما طلع تصنيف، جرّب كمان مرة');
 
     setStep(3);
     const totalItems = _scanData.groups.reduce((s, g) => s + (g.items||[]).length, 0);
     loader.classList.remove('active');
     renderScanPreview(_scanData);
-    status.textContent = `✓ ${totalItems} بند في ${_scanData.groups.length} مجموعة`;
+    status.textContent = `✓ ${totalItems} مصروف في ${_scanData.groups.length} بند`;
   } catch(e) {
     loader.classList.remove('active');
     status.className = 'scan-status err';
@@ -1136,9 +1136,9 @@ function renderScanPreview(data) {
     head.className = 'scan-group-head';
     head.innerHTML = `
       <span class="scan-group-drag">${DRAG_DOTS}</span>
-      <input class="scan-group-title-input" value="${esc(g.name)}" placeholder="اسم المجموعة">
+      <input class="scan-group-title-input" value="${esc(g.name)}" placeholder="اسم المصروف">
       <span class="scan-group-meta" id="scan-meta-${gIdx}"></span>
-      <button class="scan-group-del" title="حذف المجموعة">${TRASH_ICO}</button>`;
+      <button class="scan-group-del" title="حذف البند">${TRASH_ICO}</button>`;
     head.querySelector('.scan-group-title-input').addEventListener('input', e => {
       _scanData.groups[gIdx].name = e.target.value;
     });
@@ -1149,12 +1149,12 @@ function renderScanPreview(data) {
     const dest = document.createElement('div');
     dest.className = 'scan-group-dest';
     const opts = (S.cats_order || [])
-      .map(c => `<option value="${esc(c.id)}"${g.targetId === c.id ? ' selected' : ''}>${esc((S.labels && S.labels[c.id]) || c.name || 'مجموعة')}</option>`)
+      .map(c => `<option value="${esc(c.id)}"${g.targetId === c.id ? ' selected' : ''}>${esc((S.labels && S.labels[c.id]) || c.name || 'بند')}</option>`)
       .join('');
     dest.innerHTML = `
       <span class="scan-group-dest-label">الوجهة</span>
       <select class="scan-group-dest-select">
-        <option value=""${g.targetId ? '' : ' selected'}>➕ مجموعة جديدة</option>
+        <option value=""${g.targetId ? '' : ' selected'}>➕ بند جديد</option>
         ${opts}
       </select>`;
     const sel = dest.querySelector('.scan-group-dest-select');
@@ -1179,7 +1179,7 @@ function renderScanPreview(data) {
     // — add item —
     const addBtn = document.createElement('button');
     addBtn.className = 'scan-add-item-btn';
-    addBtn.textContent = '+ إضافة بند';
+    addBtn.textContent = '+ إضافة مصروف';
     addBtn.addEventListener('click', () => addScanItem(gIdx));
     card.appendChild(addBtn);
 
@@ -1221,7 +1221,7 @@ function makeScanItemRow(gIdx, iIdx, it) {
   row.dataset.iidx = iIdx;
   row.innerHTML = `
     <span class="scan-item-drag">${DRAG_DOTS}</span>
-    <input class="scan-item-name-input" value="${esc(it.name)}" placeholder="اسم البند">
+    <input class="scan-item-name-input" value="${esc(it.name)}" placeholder="اسم المصروف">
     <input class="scan-item-amt-input" value="${(+it.amount||0).toFixed(2)}" inputmode="decimal" placeholder="0.00">
     <button class="scan-item-del">${TRASH_ICO}</button>`;
   row.querySelector('.scan-item-name-input').addEventListener('input', e => {
@@ -1241,7 +1241,7 @@ function updateScanMeta(gIdx) {
   const items = g.items || [];
   const total = items.reduce((s, it) => s + (+it.amount || 0), 0);
   const el = document.getElementById(`scan-meta-${gIdx}`);
-  if (el) el.textContent = `${items.length} بند · ${total.toFixed(2)}`;
+  if (el) el.textContent = `${items.length} مصروف · ${total.toFixed(2)}`;
 }
 
 function deleteScanGroup(gIdx) {
@@ -1283,7 +1283,7 @@ function applyScanResults() {
   _scanData.groups.forEach(g => {
     const rows = (g.items||[]).map(it => ({
       id: 'r' + Date.now() + Math.random().toString(36).slice(2,5),
-      name: it.name || 'بند',
+      name: it.name || 'مصروف',
       amount: parseFloat(toWestern(String(it.amount))) || 0,
       paid: false
     }));
@@ -1307,8 +1307,8 @@ function applyScanResults() {
   render();
   closeScanSheet();
   const parts = [];
-  if (added) parts.push(`${added} مجموعة جديدة`);
-  if (merged) parts.push(`${merged} مجموعة موجودة`);
+  if (added) parts.push(`${added} بند جديد`);
+  if (merged) parts.push(`${merged} بند موجود`);
   toast(`✓ تمت الإضافة إلى ${parts.join(' و ')}`, 'var(--c-paid)');
 }
 
@@ -1369,7 +1369,7 @@ function exportCSV() {
      SHEET 2 — تفاصيل المصاريف
   ══════════════════════════ */
   const detRows = [
-    [ C('المجموعة', true, '1A1A36', '9696C8'), C('البند', true, '1A1A36', '9696C8'),
+    [ C('البند', true, '1A1A36', '9696C8'), C('الاسم', true, '1A1A36', '9696C8'),
       C('المبلغ', true, '1A1A36', '9696C8'), C('العملة', true, '1A1A36', '9696C8'),
       C('الحالة', true, '1A1A36', '9696C8') ]
   ];
@@ -1477,7 +1477,7 @@ async function openHistorySheet() {
       </div>
       <div class="history-month-info">
         <div class="history-month-name">${monthKeyToLabel(snap.key)}</div>
-        <div class="history-month-meta">${itemCnt} بند · ${f(catPaid,3)} JOD مدفوع</div>
+        <div class="history-month-meta">${itemCnt} دفعة · ${f(catPaid,3)} JOD مدفوع</div>
       </div>
       <div class="history-month-total">${f(catTot + dailyTotalFor(snap.key),3)}</div>
       <button class="history-month-del" title="حذف" onclick="deleteHistorySnap('${snap.key}',event)">
@@ -1556,7 +1556,7 @@ function openSnapshotView(snap) {
     <div class="stat-card paid-c">
       <div class="stat-lbl">المدفوع ✓</div>
       <div class="stat-amt"><span>${f(grandPaid,3)}</span><span class="stat-cur">JOD</span></div>
-      <div class="stat-sub">${paidCntAll} بند مدفوع</div>
+      <div class="stat-sub">${paidCntAll} دفعة مدفوعة</div>
     </div>
     <div class="stat-card combined">
       <div class="stat-lbl">المجموع الكلي</div>
@@ -1567,7 +1567,7 @@ function openSnapshotView(snap) {
       <div class="stat-amt" style="color:${unpaid>0?'var(--c-danger)':'var(--c-ok)'}"><span>${f(unpaid,3)}</span><span class="stat-cur">JOD</span></div>
     </div>
     <div class="stat-card" style="background:var(--bg-card);border:1px solid var(--border)">
-      <div class="stat-lbl">عدد البنود</div>
+      <div class="stat-lbl">عدد الدفعات</div>
       <div class="stat-amt"><span>${(snap.cats_order||[]).reduce((a,c)=>a+(snap.cats[c.id]||[]).length,0)+miscItems.length}</span></div>
     </div>`;
   body.appendChild(stats);
@@ -1600,7 +1600,7 @@ function openSnapshotView(snap) {
     </div>
     <div class="col-head">
       <span class="ch ch-chk"></span>
-      <span class="ch ch-name">البند</span>
+      <span class="ch ch-name">الاسم</span>
       <span class="ch ch-amt">المبلغ</span>
     </div>`;
   body.appendChild(panel);
@@ -1870,7 +1870,7 @@ async function renderYearAnalysis() {
       </div>
       <div class="history-month-info">
         <div class="history-month-name">${MONTHS_AR[x.m-1]}${isCur?' · الحالي':''}</div>
-        <div class="history-month-meta">${itemCnt} بند · ${f(x.tot.paid,3)} JOD مدفوع${x.tot.saved!==null?` · ${x.tot.saved>=0?'وفرت':'تجاوزت'} ${f(Math.abs(x.tot.saved),3)} JOD`:''}</div>
+        <div class="history-month-meta">${itemCnt} دفعة · ${f(x.tot.paid,3)} JOD مدفوع${x.tot.saved!==null?` · ${x.tot.saved>=0?'وفرت':'تجاوزت'} ${f(Math.abs(x.tot.saved),3)} JOD`:''}</div>
       </div>
       <div class="history-month-total">${f(x.tot.total,3)}</div>`;
     row.addEventListener('click', () => _yaOpenMonth(x.key, x.data));
@@ -1999,7 +1999,7 @@ async function startNewMonth() {
   const curKey = S.month_key || currentMonthKey();
   const recurCount = Object.values(S.cats).reduce((a,arr)=>a+arr.filter(r=>r.recurring).length,0);
   showConfirm(
-    `حفظ ${monthKeyToLabel(curKey)} وبدء شهر جديد؟\n${recurCount>0?recurCount+' بند متكرر سيُنقل تلقائياً.':''}`,
+    `حفظ ${monthKeyToLabel(curKey)} وبدء شهر جديد؟\n${recurCount>0?recurCount+' دفعة متكررة بتنتقل لحالها.':''}`,
     'شهر جديد',
     async () => {
       const newKey = nextMonthKey(curKey);
@@ -2150,7 +2150,7 @@ function exportPDF() {
     <div class="sum-box"><div class="sum-label">المدفوع</div><div class="sum-val" style="color:#17A880">${f(paid,3)} JOD</div></div>
     ${bgt>0?`<div class="sum-box"><div class="sum-label">الميزانية</div><div class="sum-val" style="${grand+dailyTotalFor(key)>bgt?'color:#E84040':''}">${f(bgt,3)} JOD</div></div>`:''}
   </div>
-  <table><thead><tr><th width="28"></th><th>البند</th><th width="22"></th><th width="130">المبلغ</th></tr></thead>
+  <table><thead><tr><th width="28"></th><th>الاسم</th><th width="22"></th><th width="130">المبلغ</th></tr></thead>
   <tbody>${rows}</tbody></table>
   <script>window.onload=()=>{window.print()}<\/script>
   </body></html>`;
@@ -2312,10 +2312,10 @@ function _qaPickGroup(itemName, suggestedId, onPick, cancelLabel = 'إلغاء')
   overlay.className = 'confirm-overlay';
   overlay.innerHTML = `
     <div class="confirm-sheet" style="padding-bottom:env(safe-area-inset-bottom,12px)">
-      <p class="confirm-msg" style="margin-bottom:4px">إضافة "${esc(itemName)}" إلى مجموعة</p>
+      <p class="confirm-msg" style="margin-bottom:4px">«${esc(itemName)}» على أي بند؟</p>
       <div class="move-cats-list"></div>
       <div class="qa-newgroup" style="display:flex;gap:6px;margin-top:8px">
-        <input class="qa-newgroup-inp" placeholder="اسم مجموعة جديدة" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--c-border,#2b2b45);background:transparent;color:inherit;font:inherit">
+        <input class="qa-newgroup-inp" placeholder="اسم بند جديد" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--c-border,#2b2b45);background:transparent;color:inherit;font:inherit">
         <button class="confirm-yes qa-newgroup-go" style="white-space:nowrap">＋ إنشاء</button>
       </div>
       <button class="confirm-no" style="margin-top:8px;width:100%">${cancelLabel}</button>
@@ -2325,7 +2325,7 @@ function _qaPickGroup(itemName, suggestedId, onPick, cancelLabel = 'إلغاء')
   if (!cats.length) {
     const p = document.createElement('div');
     p.style.cssText = 'opacity:.7;font-size:13px;padding:6px 2px';
-    p.textContent = 'لا توجد مجموعات بعد — أنشئ واحدة بالأسفل';
+    p.textContent = 'ما في بنود لسا، اعمل واحد تحت';
     list.appendChild(p);
   }
   cats.forEach((cat, idx) => {
@@ -2339,7 +2339,7 @@ function _qaPickGroup(itemName, suggestedId, onPick, cancelLabel = 'إلغاء')
 
   const inp = overlay.querySelector('.qa-newgroup-inp');
   const createNew = () => {
-    const id = makeGroup((inp.value || '').trim() || 'مجموعة جديدة');
+    const id = makeGroup((inp.value || '').trim() || 'بند جديد');
     overlay.remove();
     onPick(id);
   };
@@ -2374,7 +2374,7 @@ function addExpense(rawName, rawAmount, due, monthly, group, date) {
     render();
 
     recalc();
-    const label = (S.labels && S.labels[catId]) || (S.cats_order || []).find(c => c.id === catId)?.name || 'المجموعة';
+    const label = (S.labels && S.labels[catId]) || (S.cats_order || []).find(c => c.id === catId)?.name || 'البند';
     toast(`تمت إضافة "${name}" إلى ${label}`, '#2DC9A2');
   };
   if (group) file(group); else _qaPickGroup(name, _qaGuessCat(name), file);
