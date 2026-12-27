@@ -38,11 +38,11 @@ function Salary() {
 }
 
 // one sentence, three spends, then a place for each: what the app really does with your voice
-const SAID = "شريت قهوة بدينارين، وبيض بليرتين، وشوز بـ15".split(" ");
+const SAID = "اشتريت قهوة بـ3 دنانير ونص، وحلقت بـ5 دنانير، واشتريت أواعي بـ35".split(" ");
 const BOUGHT = [
-  { name: "قهوة", sum: "2.000", place: "أكل وشرب · أساسيات" },
-  { name: "بيض", sum: "2.000", place: "البيت · أساسيات" },
-  { name: "شوز", sum: "15.000", place: "تسوق · رفاهية" },
+  { name: "قهوة", sum: "3.500", place: "أكل وشرب · أساسيات" },
+  { name: "حلاقة", sum: "5.000", place: "شخصي · أساسيات" },
+  { name: "أواعي", sum: "35.000", place: "تسوق · رفاهية" },
 ];
 
 /* 2. Speak: the ball listens, the three spends land, each one is given its place. */
@@ -51,7 +51,7 @@ function Voice() {
   const [stage, setStage] = useState(0); // 0 listening, 1 written down, 2 to 4 one more placed
   useEffect(() => {
     setStage(0);
-    const timers = [2300, 3400, 4100, 4800].map((ms, i) => setTimeout(() => setStage(i + 1), ms));
+    const timers = [3100, 4200, 4900, 5600].map((ms, i) => setTimeout(() => setStage(i + 1), ms));
     return () => timers.forEach(clearTimeout);
   }, [run]);
 
@@ -74,7 +74,7 @@ function Voice() {
       </button>
       <p className="in-said" key={run}>
         {SAID.map((word, i) => (
-          <span style={vars({ "--n": i })} key={word}>
+          <span style={vars({ "--n": i })} key={i}>
             {word}{" "}
           </span>
         ))}

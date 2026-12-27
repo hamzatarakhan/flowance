@@ -1239,7 +1239,7 @@
     background: var(--c-paid); color: #fff;
     font-family: 'IBM Plex Sans Arabic', sans-serif; font-size: 14px; font-weight: 700;
     cursor: pointer; transition: all var(--dur) var(--ease);
-    touch-action: manipulation; position: sticky; bottom: 0;
+    touch-action: manipulation;
   }
   .scan-apply-btn:active { filter: brightness(0.88); }
 
