@@ -243,7 +243,7 @@ function showMoveSheet(itemId, fromCatId) {
   overlay.className = 'confirm-overlay';
   overlay.innerHTML = `
     <div class="confirm-sheet" style="padding-bottom:env(safe-area-inset-bottom,12px)">
-      <p class="confirm-msg" style="margin-bottom:4px">انقلها على أي بند؟</p>
+      ${sheetHead('move', 'على أي بند ننقلها؟', 'بتنتقل مع مبلغها.')}
       <div class="move-cats-list"></div>
       <button class="confirm-no" style="margin-top:8px;width:100%">إلغاء</button>
     </div>`;
@@ -344,27 +344,46 @@ function initTheme() {
 /* ════════════════════════════════════════
    Confirm Sheet
    ════════════════════════════════════════ */
-// drawn for «رجّع كل إشي»: three cards fanned out, and an arrow going back
-const RESET_ART = `<svg class="confirm-art" viewBox="0 0 168 116" aria-hidden="true">
+const ART_ICONS = {
+  reset: 'M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8M3 3v5h5',
+  trash: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6',
+  exit: 'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9',
+  money: 'M3 7a2 2 0 012-2h13v4M3 7v11a2 2 0 002 2h15V9H5a2 2 0 01-2-2M17 14h.01',
+  folder: 'M3 7a2 2 0 012-2h4l2 3h8a2 2 0 012 2v7a2 2 0 01-2 2H5a2 2 0 01-2-2zM12 11v6M9 14h6',
+  move: 'M5 12h14M13 6l6 6-6 6',
+  calendar: 'M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2M3 10h18M8 3v4M16 3v4',
+};
+// drawn at the top of a sheet: three cards fanned out, and what is about to happen in a circle
+function sheetArt(kind) {
+  return `<svg class="confirm-art" viewBox="0 0 168 116" aria-hidden="true">
   <rect class="art-card back" x="40" y="22" width="88" height="60" rx="13"/>
   <rect class="art-card mid" x="40" y="22" width="88" height="60" rx="13"/>
   <g class="art-card front"><rect x="40" y="22" width="88" height="60" rx="13"/><path d="M104 40H84M112 54H76M112 66H96"/></g>
-  <g class="art-back"><circle cx="124" cy="84" r="22"/><path transform="translate(112 72)" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8M3 3v5h5"/></g>
+  <g class="art-back"><circle cx="124" cy="84" r="22"/><path transform="translate(112 72)" d="${ART_ICONS[kind]}"/></g>
 </svg>`;
+}
 
-// more: { art, title, goes, stays } for a question worth more than a line
+function sheetHead(art, title, note) {
+  return `<div class="sheet-head">${sheetArt(art)}<div><p class="confirm-msg">${title}</p><p class="confirm-note">${note}</p></div></div>`;
+}
+
+// every question comes the same way: a drawing, what is asked, what it will do.
+// more: { art, title, goes, goesTitle, stays } where a line isn't enough
 function showConfirm(msg, label, onYes, more) {
+  const art = more?.art ?? (label === 'خروج' ? 'exit' : label === 'شهر جديد' ? 'calendar' : 'trash');
+  const ask = msg.indexOf('؟') + 1;
+  const title = more?.title ?? (ask ? msg.slice(0, ask) : msg);
+  const note = more?.title ? msg : msg.slice(ask || msg.length).trim()
+    || { trash: 'بعد الحذف ما بترجع.', calendar: 'الشهر اللي خلص بينحفظ بالسجل.' }[art] || '';
+  const list = (items, name, cls) => items ? `<div class="${cls}"><b>${name}</b><ul>${items.map(x => `<li>${x}</li>`).join('')}</ul></div>` : '';
   const overlay = document.createElement('div');
   overlay.className = 'confirm-overlay';
   overlay.innerHTML = `
-    <div class="confirm-sheet${more ? ' confirm-rich' : ''}">
-      ${more ? `${more.art === 'reset' ? RESET_ART : ''}
-      <p class="confirm-msg">${more.title}</p>
-      <p class="confirm-note">${msg}</p>
-      <div class="confirm-lists">
-        <div><b>بيرجع متل أول</b><ul>${more.goes.map(x => `<li>${x}</li>`).join('')}</ul></div>
-        <div class="stays"><b>بيضل زي ما هو</b><ul>${more.stays.map(x => `<li>${x}</li>`).join('')}</ul></div>
-      </div>` : `<p class="confirm-msg">${msg}</p>`}
+    <div class="confirm-sheet confirm-rich ask-${art}">
+      ${sheetArt(art)}
+      <p class="confirm-msg">${title}</p>
+      <p class="confirm-note">${note}</p>
+      ${more?.goes ? `<div class="confirm-lists">${list(more.goes, more.goesTitle ?? 'بينحذف', art === 'reset' ? 'back' : 'gone')}${list(more.stays, 'بيضل زي ما هو', 'stays')}</div>` : ''}
       <div class="confirm-btns">
         <button class="confirm-yes">${label}</button>
         <button class="confirm-no">إلغاء</button>
@@ -405,7 +424,7 @@ function pickSection(catId) {
   if (!FlowanceCore.sectionsOf(S).length) return toast('ضيف قسم أول');
   const overlay = document.createElement('div');
   overlay.className = 'confirm-overlay';
-  overlay.innerHTML = '<div class="confirm-sheet"><p class="confirm-msg">بأي قسم؟</p><div class="move-cats-list"></div><button class="confirm-no">إلغاء</button></div>';
+  overlay.innerHTML = '<div class="confirm-sheet">' + sheetHead('folder', 'بأي قسم؟', 'بينحسب البند من حصة هالقسم.') + '<div class="move-cats-list"></div><button class="confirm-no">إلغاء</button></div>';
   for (const s of FlowanceCore.sectionsOf(S)) {
     const b = document.createElement('button');
     b.className = 'move-cat-option';
@@ -425,7 +444,7 @@ function addCategory(section = 'needs') {
   overlay.className = 'confirm-overlay';
   overlay.innerHTML = `
     <form class="confirm-sheet add-sheet">
-      <p class="confirm-msg">بند جديد</p>
+      ${sheetHead('folder', 'بند جديد', 'البند بيجمع مصاريف من نوع واحد، مثل «فواتير».')}
       <input class="add-name" placeholder="شو اسمها؟" enterkeyhint="done">
       <div class="add-chips">${ideas.map(n => `<button type="button">${n}</button>`).join('')}</div>
       <button class="scan-apply-btn" type="submit" disabled>ضيف البند</button>
@@ -453,8 +472,7 @@ function deleteCategory(catId) {
   const cat = (S.cats_order||[]).find(c=>c.id===catId);
   const name = cat ? (S.labels?.[catId] || cat.name) : catId;
   const count = (S.cats[catId]||[]).length;
-  const detail = count > 0 ? ` (فيه ${count} دفعة)` : '';
-  showConfirm(`حذف بند "${name}"${detail}؟`, 'حذف', () => foldAway(`.lv-cat[data-catid="${catId}"]`, () => {
+  showConfirm(`تحذف بند «${esc(name)}»؟ ${count ? `فيه ${count} دفعة وبتنحذف معه.` : ''}`, 'حذف', () => foldAway(`.lv-cat[data-catid="${catId}"]`, () => {
     S.cats_order = (S.cats_order||[]).filter(c=>c.id!==catId);
     delete S.cats[catId];
     delete S.labels?.[catId];
@@ -618,7 +636,7 @@ function foldAway(selector, done) {
 }
 
 function lvDeleteItem(itemId, catId) {
-  showConfirm('حذف الدفعة؟', 'حذف', () => foldAway('#lv-item-' + itemId, () => {
+  showConfirm('تحذف هالدفعة؟', 'حذف', () => foldAway('#lv-item-' + itemId, () => {
     S.cats[catId] = (S.cats[catId] || []).filter(r => r.id !== itemId);
     DB.save(S);
     commitEdit(); // an open inline edit would block the re-render
@@ -635,7 +653,7 @@ function editBudget() {
   overlay.className = 'confirm-overlay';
   overlay.innerHTML = `
     <form class="confirm-sheet add-sheet">
-      <p class="confirm-msg">قديش راتبك بالشهر؟</p>
+      ${sheetHead('money', 'قديش راتبك بالشهر؟', 'منه بنحسب قديش باقي معك.')}
       <label class="add-amount"><input inputmode="decimal" dir="ltr" placeholder="0" value="${S.budget > 0 ? S.budget : ''}"><span>JOD</span></label>
       <label class="add-payday"><span>بينزل يوم</span><select><option value="0" ${S.payDates ? 'selected' : ''}>بيتغيّر كل شهر</option>${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}" ${!S.payDates && i + 1 === FlowanceCore.payDay(S) ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>
       <label class="add-payday pay-date" ${S.payDates ? '' : 'hidden'}><span>آخر راتب نزل</span><input type="date" max="${todayKey()}" value="${S.payDates?.at(-1) ?? todayKey()}"></label>
@@ -688,7 +706,7 @@ function salaryArrived() {
   overlay.className = 'confirm-overlay';
   overlay.innerHTML = `
     <form class="confirm-sheet add-sheet">
-      <p class="confirm-msg">نزل الراتب؟ مبروك</p>
+      ${sheetHead('calendar', 'نزل الراتب؟ مبروك', 'الشهر اللي خلص بينحفظ بالسجل.')}
       <label class="add-amount"><input inputmode="decimal" dir="ltr" placeholder="0" aria-label="الراتب" value="${S.budget > 0 ? S.budget : ''}"><span>JOD</span></label>
       <label class="add-payday"><span>نزل بتاريخ</span><input type="date" max="${todayKey()}" value="${todayKey()}"></label>
       <button class="scan-apply-btn" type="submit">بلّش شهر الراتب الجديد</button>
@@ -1569,7 +1587,7 @@ function closeHistorySheet() {
 
 async function deleteHistorySnap(key, e) {
   e.stopPropagation();
-  showConfirm(`حذف سجل ${monthKeyToLabel(key)}؟`, 'حذف', async () => {
+  showConfirm(`تحذف سجل ${monthKeyToLabel(key)}؟`, 'حذف', async () => {
     await HISTORY_DB.deleteSnapshot(key);
     toast('انحذف السجل', 'var(--c-danger)');
     openHistorySheet();
@@ -2388,7 +2406,7 @@ function _qaPickGroup(itemName, suggestedId, onPick, cancelLabel = 'إلغاء',
   overlay.className = 'confirm-overlay';
   overlay.innerHTML = `
     <div class="confirm-sheet" style="padding-bottom:env(safe-area-inset-bottom,12px)">
-      <p class="confirm-msg" style="margin-bottom:4px">«${esc(itemName)}» على أي بند؟</p>
+      ${sheetHead('folder', `«${esc(itemName)}» على أي بند؟`, 'اختار بند، أو اعمل واحد جديد.')}
       <div class="move-cats-list"></div>
       <div class="qa-newgroup" style="display:flex;gap:6px;margin-top:8px">
         <input class="qa-newgroup-inp" placeholder="اسم بند جديد" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--c-border,#2b2b45);background:transparent;color:inherit;font:inherit">
