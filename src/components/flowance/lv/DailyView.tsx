@@ -56,6 +56,7 @@ function DailyRow({ item }: { item: DailyItem }) {
         />
         <input
           className="daily-item-amt"
+        placeholder="0"
           type="number"
           inputMode="decimal"
           step="0.001"

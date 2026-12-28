@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Pencil, Trash2 } from "lucide-react";
 import { LvCategory, type LvCatData } from "./LvCategory";
 import { SpendRows, type SpendRow } from "./SpendRows";
 import { money } from "@/core/ledger";
@@ -62,6 +64,27 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
   const open = sections.some((s) => s.id === picked) ? picked : sections[0]?.id;
   const bar = useRef<HTMLDivElement>(null);
   const seen = useRef(sections.map((s) => s.id));
+  // holding a section (or a right click) offers what can be done with it
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  const hold = useRef<{ timer?: ReturnType<typeof setTimeout>; x: number; y: number; done: boolean }>(
+    { x: 0, y: 0, done: false },
+  );
+  const letGo = () => clearTimeout(hold.current.timer);
+  const openMenu = (id: string, tab: Element) => {
+    letGo();
+    hold.current.done = true;
+    navigator.vibrate?.(12);
+    const r = tab.getBoundingClientRect();
+    setMenu({
+      id,
+      x: Math.min(Math.max(12, r.left + r.width / 2 - 92), window.innerWidth - 196),
+      y: r.bottom + 120 > window.innerHeight ? r.top - 118 : r.bottom + 8,
+    });
+  };
+  const choose = (event: string) => {
+    window.dispatchEvent(new CustomEvent(event, { detail: menu!.id }));
+    setMenu(null);
+  };
   useEffect(() => {
     const added = sections.find((s) => !seen.current.includes(s.id));
     if (added && seen.current.length) {
@@ -108,6 +131,24 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
     <>
       {!sections.length && <FirstSection />}
 
+      {menu &&
+        createPortal(
+          <>
+            <div className="hold-shade" onClick={() => setMenu(null)} />
+            <div className="hold-menu" role="menu" style={{ left: menu.x, top: menu.y }}>
+              <button type="button" role="menuitem" onClick={() => choose("flowance:section")}>
+                عدّل القسم
+                <Pencil aria-hidden="true" />
+              </button>
+              <button type="button" role="menuitem" onClick={() => choose("flowance:section-delete")}>
+                احذف القسم
+                <Trash2 aria-hidden="true" />
+              </button>
+            </div>
+          </>,
+          document.body,
+        )}
+
       <div
         ref={bar}
         className="sec-tabs"
@@ -126,7 +167,31 @@ export function ListView({ sections, cats, loose, budget }: ListData) {
               aria-selected={s.id === open}
               className={over ? "over" : ""}
               style={{ ["--sec" as any]: colors.get(s.id) }}
-              onClick={() => setPicked(s.id)}
+              onPointerDown={(e) => {
+                const tab = e.currentTarget;
+                letGo();
+                hold.current = {
+                  x: e.clientX,
+                  y: e.clientY,
+                  done: false,
+                  timer: setTimeout(() => openMenu(s.id, tab), 450),
+                };
+              }}
+              onPointerMove={(e) => {
+                // a finger sliding the row along is not holding
+                if (Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > 10) letGo();
+              }}
+              onPointerUp={letGo}
+              onPointerLeave={letGo}
+              onPointerCancel={letGo}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                openMenu(s.id, e.currentTarget);
+              }}
+              onClick={() => {
+                if (!hold.current.done) setPicked(s.id);
+                hold.current.done = false;
+              }}
             >
               <b>{s.name}</b>
               <span>

@@ -539,10 +539,30 @@ html[data-cardlayout] .summary-card .budget-card:not(.has-budget) :is(.budget-ri
 .welcome.signin .wl-form .si-field > button { left: 4px; right: auto; bottom: 6px; }
 @media (max-height: 720px) { .welcome.signin .wl-form:has(.si-field) > h1 + p { display: none; } }
 
-/* ── back buttons: tinted glass, never a white disc ── */
-.page-head .icon-btn.head-back, .history-view-back, .search-back-btn {
-  background: color-mix(in srgb, var(--brand) 11%, transparent) !important;
-  border: 1px solid color-mix(in srgb, var(--brand) 24%, transparent) !important;
-  color: var(--brand);
-  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+/* ── header buttons (back, search): neutral grey glass, whatever colour the page is ── */
+.page-head .icon-btn, .history-view-back, .search-back-btn {
+  background: rgba(128, 128, 134, 0.26) !important;
+  border: 1px solid rgba(160, 160, 168, 0.24) !important;
+  color: var(--t-hi);
+  -webkit-backdrop-filter: blur(20px) saturate(20%); backdrop-filter: blur(20px) saturate(20%);
 }
+html[data-theme="light"] :is(.page-head .icon-btn, .history-view-back, .search-back-btn) {
+  background: rgba(128, 128, 134, 0.13) !important;
+  border-color: rgba(128, 128, 134, 0.18) !important;
+}
+
+/* off screen, but by the + button so the phone's own menu opens next to it */
+.fab-file { position: fixed; right: 40px; bottom: 90px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.welcome.signin .si-field input::placeholder { color: color-mix(in srgb, var(--t-hi) 42%, transparent); font-weight: 500; }
+
+/* ── holding a section: what can be done with it ── */
+.sec-tabs button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.hold-shade { position: fixed; inset: 0; z-index: 9990; background: rgba(5, 8, 16, 0.4); animation: fab-fade 0.2s ease; }
+[data-theme="light"] .hold-shade { background: rgba(40, 50, 80, 0.18); }
+.hold-menu { position: fixed; z-index: 9991; width: 184px; padding: 6px; border: 1px solid var(--border); border-radius: calc(20px * var(--r, 1)); background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); animation: hold-pop 0.26s cubic-bezier(0.3, 1.3, 0.5, 1); transform-origin: 50% 0; }
+.hold-menu button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-radius: calc(14px * var(--r, 1)); background: none; color: var(--t-hi); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.hold-menu button:active { background: var(--bg-hover); }
+.hold-menu button + button { color: var(--c-danger); }
+.hold-menu svg { width: 18px; height: 18px; }
+@keyframes hold-pop { from { opacity: 0; scale: 0.7; } }
+@media (prefers-reduced-motion: reduce) { .hold-menu, .hold-shade { animation: none; } }

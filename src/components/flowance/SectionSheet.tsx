@@ -28,9 +28,24 @@ export function SectionSheet() {
       setByShare(fixed === null);
       setAmount(String(fixed ?? share ?? ""));
     };
+    // held on a tab: delete it straight away, after asking
+    const drop = (e: Event) => confirmRemove((e as CustomEvent<string>).detail);
     window.addEventListener("flowance:section", open);
-    return () => window.removeEventListener("flowance:section", open);
+    window.addEventListener("flowance:section-delete", drop);
+    return () => {
+      window.removeEventListener("flowance:section", open);
+      window.removeEventListener("flowance:section-delete", drop);
+    };
   }, [sections]);
+
+  function confirmRemove(gone: string | null) {
+    const engine = window as any;
+    const label = sections.find((s) => s.id === gone)?.name ?? "";
+    engine.showConfirm(`تحذف قسم «${engine.esc(label)}»؟ بنوده ومصاريفك بتضل.`, "احذف", () => {
+      engine.setSections(sections.filter((s) => s.id !== gone));
+      setId(null);
+    });
+  }
 
   if (id === null) return null;
   const isNew = id === "";
@@ -64,14 +79,6 @@ export function SectionSheet() {
             },
           ]
         : sections.map((s) => (s.id === id ? { ...s, ...changed } : s)),
-    );
-  };
-
-  const remove = () => {
-    const engine = window as any;
-    const label = sections.find((s) => s.id === id)?.name ?? "";
-    engine.showConfirm(`تحذف قسم «${engine.esc(label)}»؟ بنوده ومصاريفك بتضل.`, "احذف", () =>
-      save(sections.filter((s) => s.id !== id)),
     );
   };
 
@@ -140,7 +147,7 @@ export function SectionSheet() {
           {isNew ? "ضيف القسم" : "احفظ"}
         </button>
         {!isNew && (
-          <button type="button" className="sec-del" onClick={remove}>
+          <button type="button" className="sec-del" onClick={() => confirmRemove(id)}>
             احذف القسم
           </button>
         )}

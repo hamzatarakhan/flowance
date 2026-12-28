@@ -75,7 +75,12 @@ function Field({ label, ...input }: { label: string } & InputHTMLAttributes<HTML
 }
 
 /** A password box that can show what was typed. Nothing typed here is stored or sent. */
-function Secret(props: { label: string; value: string; onValue: (v: string) => void }) {
+function Secret(props: {
+  label: string;
+  hint: string;
+  value: string;
+  onValue: (v: string) => void;
+}) {
   const [shown, setShown] = useState(false);
   return (
     <label className="si-field">
@@ -85,6 +90,7 @@ function Secret(props: { label: string; value: string; onValue: (v: string) => v
         dir="ltr"
         autoComplete="off"
         value={props.value}
+        placeholder={props.hint}
         onChange={(e) => props.onValue(e.target.value)}
       />
       <button
@@ -350,9 +356,9 @@ export function Welcome() {
             >
               <h1>اعمل حسابك</h1>
               <p>عشان مصاريفك ما تضيع لو غيّرت موبايلك.</p>
-              <Field label="اسمك" value={name} onChange={(e) => setName(e.target.value.slice(0, 30))} />
+              <Field label="اسمك" placeholder="مثلاً: أحمد" value={name} onChange={(e) => setName(e.target.value.slice(0, 30))} />
               {address}
-              <Secret label="كلمة السر (8 خانات أو أكتر)" value={pass} onValue={setPass} />
+              <Secret label="كلمة السر (8 خانات أو أكتر)" hint="اختار كلمة سر" value={pass} onValue={setPass} />
               <button
                 type="submit"
                 className="wl-primary"
@@ -384,7 +390,7 @@ export function Welcome() {
               <h1>أهلاً برجعتك</h1>
               <p>سجّل دخول وكمّل من وين ما وقفت.</p>
               {address}
-              <Secret label="كلمة السر" value={pass} onValue={setPass} />
+              <Secret label="كلمة السر" hint="اكتب كلمة السر" value={pass} onValue={setPass} />
               <button type="button" className="si-forgot" onClick={() => go("forgot")}>
                 نسيت كلمة السر؟
               </button>
@@ -467,8 +473,8 @@ export function Welcome() {
             <form className="wl-form" onSubmit={submit(() => go("changed"))}>
               <h1>كلمة سر جديدة</h1>
               <p>اختار وحدة ما بتستعملها بمكان تاني.</p>
-              <Secret label="كلمة السر (8 خانات أو أكتر)" value={pass} onValue={setPass} />
-              <Secret label="كمان مرة" value={pass2} onValue={setPass2} />
+              <Secret label="كلمة السر (8 خانات أو أكتر)" hint="كلمة سر جديدة" value={pass} onValue={setPass} />
+              <Secret label="كمان مرة" hint="نفس كلمة السر كمان مرة" value={pass2} onValue={setPass2} />
               <button type="submit" className="wl-primary" disabled={pass.length < 8 || pass !== pass2}>
                 غيّرها
               </button>

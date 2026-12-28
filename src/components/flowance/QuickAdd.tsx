@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Camera, Mic, Pencil } from "lucide-react";
+import { FileText, Images, Camera, Mic, Pencil } from "lucide-react";
 
 // Name suggestions, not categories: anything can be typed. These only fill the gap for a new user.
 const COMMON = ["قهوة", "أكل", "بنزين", "سوبرماركت", "مواصلات", "فواتير"];
@@ -26,15 +26,32 @@ const dayKey = (back: number) => {
 const focus = (el: HTMLInputElement | null) => el?.focus({ preventScroll: true });
 
 // The + button: every way of recording money fans out of it. The sheet here opens from a group's own +.
+const onIPhone = () =>
+  /iP(hone|ad|od)/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
 export function QuickAdd() {
   const [open, setOpen] = useState(false);
   const [fan, setFan] = useState<"" | "open" | "closing">("");
+  // «صوّر الفاتورة» opens a second set: where the picture comes from
+  const [photo, setPhoto] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
   const fold = useRef<ReturnType<typeof setTimeout> | null>(null);
   // the ways stay on screen long enough to fold back into the button
   const toggleFan = (next: boolean) => {
     if (fold.current) clearTimeout(fold.current);
+    if (next) setPhoto(false);
     setFan(next ? "open" : "closing");
     if (!next) fold.current = setTimeout(() => setFan(""), 280);
+  };
+  // the input has to be clicked inside the tap itself, or the phone refuses
+  const pick = (accept: string, camera = false) => {
+    const input = picker.current!;
+    input.accept = accept;
+    if (camera) input.setAttribute("capture", "environment");
+    else input.removeAttribute("capture");
+    toggleFan(false);
+    input.click();
   };
   const [amount, setAmount] = useState("");
   const [name, setName] = useState("");
@@ -69,9 +86,20 @@ export function QuickAdd() {
   // top to bottom, so the voice sits nearest the thumb
   const ways = [
     ["اكتب بإيدك شو صرفت", Pencil, () => window.dispatchEvent(new CustomEvent("flowance:capture", { detail: "write" }))],
-    ["صوّر الفاتورة", Camera, () => w().openScanSheet("img")],
+    [
+      "صوّر الفاتورة",
+      Camera,
+      // an iPhone answers a photo box with its own menu (photos, camera, files): ours would ask twice
+      () => (onIPhone() ? pick("image/*") : setPhoto(true)),
+    ],
     ["احكي المصروف", Mic, () => window.dispatchEvent(new Event("flowance:capture"))],
   ] as const;
+  const sources = [
+    ["اختار ملف", FileText, () => pick(".jpg,.jpeg,.png,.webp,.heic,.heif")],
+    ["من الصور", Images, () => pick("image/*")],
+    ["صوّر بالكاميرا", Camera, () => pick("image/*", true)],
+  ] as const;
+  const shown = photo ? sources : ways;
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,21 +108,34 @@ export function QuickAdd() {
 
   return (
     <>
+      <input
+        ref={picker}
+        type="file"
+        className="fab-file"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => w().scanPicked(e.target)}
+      />
       {fan && (
         <>
           <div
             className={"fab-shade" + (fan === "closing" ? " closing" : "")}
             onClick={() => toggleFan(false)}
           />
-          <div className={"fab-fan" + (fan === "closing" ? " closing" : "")} role="menu">
-            {ways.map(([label, Icon, run], i) => (
+          <div
+            key={photo ? "photo" : "ways"}
+            className={"fab-fan" + (fan === "closing" ? " closing" : "")}
+            role="menu"
+          >
+            {shown.map(([label, Icon, run], i) => (
               <button
                 type="button"
                 role="menuitem"
                 key={label}
-                style={{ "--i": ways.length - 1 - i } as CSSProperties}
+                style={{ "--i": shown.length - 1 - i } as CSSProperties}
                 onClick={() => {
-                  toggleFan(false);
+                  // the photo entry keeps the menu up, or closes it itself once a source is picked
+                  if (label !== "صوّر الفاتورة" && !photo) toggleFan(false);
                   run();
                 }}
               >

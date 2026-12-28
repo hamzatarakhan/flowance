@@ -1011,7 +1011,7 @@ function clearVoiceRecording(reRecord) {
   if (reRecord) toggleVoiceRecording();
 }
 
-function onScanFileSelected(input) {
+function onScanFileSelected(input, then) {
   const file = input.files[0];
   if (!file) return;
   const reader = new FileReader();
@@ -1023,6 +1023,7 @@ function onScanFileSelected(input) {
     img._base64 = url.split(',')[1];
     img._mime  = mime;
     updateScanBtn();
+    then?.();
   };
   reader.onload = e => {
     // Vercel rejects request bodies over 4.5MB, so phone photos are scaled down first.
@@ -1040,6 +1041,14 @@ function onScanFileSelected(input) {
     src.src = e.target.result;
   };
   reader.readAsDataURL(file);
+}
+
+// a photo picked straight from the + button: show it and read it, no sheet to go through first
+function scanPicked(input) {
+  if (!input.files[0]) return;
+  openScanSheet('img');
+  onScanFileSelected(input, () => runScan());
+  input.value = ''; // the same photo can be picked again
 }
 
 function clearScanImage() {

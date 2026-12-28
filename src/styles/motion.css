@@ -168,16 +168,16 @@ html[data-theme] .sec-tabs .sec-tab-add { border-color: var(--cta-line); backgro
 .sheet-ghost::before { animation: m-dim-out 0.28s ease forwards !important; }
 @keyframes m-dim-out { to { opacity: 0; } }
 
-/* the way into the app: blue glass you can find at once, with one even edge all round */
+/* the way into the app: tinted glass, a soft tint and a hair of an even edge */
 .night .capture-skip:not(.done) {
-  height: 56px; font-size: 17px; color: #fff !important;
-  background: color-mix(in srgb, var(--a) 46%, transparent) !important;
-  border: 1.5px solid color-mix(in srgb, var(--a) 62%, #fff) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  height: 52px; color: #fff !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 60%), color-mix(in srgb, var(--a) 22%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--a) 36%, transparent) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
 }
 html[data-theme="light"] .night .capture-skip:not(.done) {
-  color: color-mix(in srgb, var(--a) 78%, #000) !important;
-  background: color-mix(in srgb, var(--a) 18%, transparent) !important;
-  border-color: color-mix(in srgb, var(--a) 58%, transparent) !important;
+  color: color-mix(in srgb, var(--a) 80%, #000) !important;
+  background: color-mix(in srgb, var(--a) 11%, transparent) !important;
+  border-color: color-mix(in srgb, var(--a) 22%, transparent) !important;
 }
 .night .capture-skip:not(.done):active { transform: scale(0.97); }
