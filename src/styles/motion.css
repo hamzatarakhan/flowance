@@ -155,7 +155,7 @@ html[data-look="plain"][data-theme="light"] .night { --pane: #fff; }
 /* ── main buttons: a light see-through blue, the same everywhere; the round + stays solid over the list ── */
 :root { --cta-bg: rgba(143, 176, 255, 0.18); --cta-line: rgba(143, 176, 255, 0.3); --cta-ink: #c3d5ff; }
 [data-theme="light"] { --cta-bg: rgba(47, 95, 216, 0.12); --cta-line: rgba(47, 95, 216, 0.22); --cta-ink: #2450bd; }
-html :is(.in-go, .scan-apply-btn:not(.alt), .scan-analyze-btn, .qa-newgroup-go, .tour-main, .capture-skip, .capture-draft button:first-child, .capture-line button, .wl-primary, .sample-note button, .daily-composer .dc-add) {
+html :is(.in-go, .scan-apply-btn:not(.alt), .scan-analyze-btn, .qa-newgroup-go, .tour-main, .capture-skip, .capture-draft button:first-child, .capture-line button, .wl-primary, .video-sheet .wl-ghost, .sample-note button, .daily-composer .dc-add) {
   background: var(--cta-bg) !important; border: 1px solid var(--cta-line) !important; color: var(--cta-ink) !important;
 }
 /* this one is pinned over the sheet, so it must not show what scrolls under it */

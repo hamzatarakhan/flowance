@@ -74,6 +74,12 @@ const SKY_COLOURS = [
   ["sunset", "غروب", "linear-gradient(135deg, #e07a24, #c94a78)"],
   ["forest", "غابة", "linear-gradient(135deg, #2c8f55, #0e8f8c)"],
 ] as const;
+const NAV_SHAPES = [
+  ["float", "عايم"],
+  ["dock", "ملزوق"],
+  ["capsule", "كبسولة"],
+  ["split", "منفصلة"],
+] as const;
 const CARD_DESIGNS = [
   ["classic", "كلاسيك"],
   ["ring", "دائرة"],
@@ -389,6 +395,7 @@ const DEFAULTS = {
   radius: "1",
   edge: "thin",
   edgec: "soft",
+  navstyle: "float",
 };
 type View = typeof DEFAULTS;
 const read = (): View => ({
@@ -481,6 +488,7 @@ export function Customize() {
       "pattern",
       "edge",
       "edgec",
+      "navstyle",
       "card",
       "cardlayout",
       "cardc",
@@ -519,6 +527,22 @@ export function Customize() {
           <Arrange page="home" />
           <Arrange page="report" />
           <Arrange page="nav" />
+          <section>
+            <h2>شكل الشريط</h2>
+            <div className="card-styles navs" role="group" aria-label="شكل الشريط">
+              {NAV_SHAPES.map(([key, name]) => (
+                <button
+                  type="button"
+                  key={key}
+                  aria-pressed={view.navstyle === key}
+                  onClick={() => pick("navstyle", key)}
+                >
+                  <i data-nav={key} aria-hidden="true" />
+                  {name}
+                </button>
+              ))}
+            </div>
+          </section>
           <div className="set-group">
             <button
               type="button"

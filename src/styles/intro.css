@@ -665,3 +665,34 @@ html:root[data-edge="none"][data-edge] :is(.sec-tabs button, .sec-tabs button[ro
 .welcome.signin .wl-form .si-field input[dir="ltr"] { text-align: right; padding-right: 17px; padding-left: 48px; }
 .si-field input::placeholder { direction: rtl; text-align: right; }
 .confirm-sheet > .confirm-no { width: 100%; }
+
+/* «سكّر» under the video is the same button as «ادخل التطبيق» */
+.video-sheet .wl-ghost { min-height: 52px; font-size: 14px; font-weight: 700; }
+
+/* ── the bar's other shapes; the + stays on the right in all of them ── */
+/* docked: one bar across the bottom edge, the + inside it */
+html[data-navstyle="dock"] .bottom-nav { bottom: 0; left: max(0px, calc(50% - 215px)); width: min(100%, 430px); height: calc(68px + max(0px, var(--safe-b) - 12px)); padding: 6px 82px calc(6px + max(0px, var(--safe-b) - 12px)) 8px; border-width: 1px 0 0; border-radius: calc(24px * var(--r, 1)) calc(24px * var(--r, 1)) 0 0; }
+html[data-navstyle="dock"] .bottom-nav::before { top: 6px; bottom: calc(6px + max(0px, var(--safe-b) - 12px)); right: 82px; width: calc((100% - 90px) / var(--n, 4)); }
+html[data-navstyle="dock"] .quickadd-fab { bottom: calc(max(0px, var(--safe-b) - 12px) + 6px); right: max(12px, calc(50% - 203px)); width: 56px; height: 56px; }
+
+/* capsule: the chosen tab widens and says its name, the others are icons */
+html[data-navstyle="capsule"] .bottom-nav { display: flex; }
+html[data-navstyle="capsule"] .bottom-nav::before { display: none; }
+html[data-navstyle="capsule"] .nav-tab { flex: 1 1 0; min-width: 0; flex-direction: row; gap: 6px; font-size: 0; white-space: nowrap; transition: flex-grow 0.4s cubic-bezier(0.3, 1.25, 0.5, 1), background-color 0.25s, color 0.25s; }
+html[data-navstyle="capsule"] .nav-tab.on { flex-grow: 2.6; font-size: 12.5px; font-weight: 700; background: color-mix(in srgb, var(--brand) 18%, transparent); }
+html[data-navstyle="capsule"] .nav-tab[hidden] { display: none; }
+
+/* separate: no bar, each tab is its own glass button */
+html[data-navstyle="split"] .bottom-nav { display: flex; align-items: center; justify-content: space-between; gap: 2px; padding: 0; background: none; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-navstyle="split"] .bottom-nav::before { display: none; }
+html[data-navstyle="split"] .nav-tab { flex: 0 1 60px; min-width: 0; aspect-ratio: 1; font-size: 0; background: color-mix(in srgb, var(--bg) 70%, transparent); border: 1px solid var(--border-md); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
+html[data-navstyle="split"] .nav-tab.on { background: var(--brand-solid); border-color: transparent; color: #fff; }
+html[data-navstyle="split"] .nav-tab[hidden] { display: none; }
+
+/* the shapes, small, to choose from */
+.card-styles.navs { grid-template-columns: repeat(4, 1fr); }
+.card-styles.navs i { display: block; width: 100%; height: 56px; border-radius: calc(10px * var(--r, 1)); --bar: color-mix(in srgb, var(--t-hi) 18%, transparent); }
+.card-styles.navs i[data-nav="float"] { background: radial-gradient(circle at calc(100% - 13px) calc(100% - 13px), var(--brand) 7px, transparent 7.5px), linear-gradient(var(--bar), var(--bar)) 8px calc(100% - 7px) / calc(100% - 36px) 12px no-repeat, var(--bg-card); }
+.card-styles.navs i[data-nav="dock"] { background: radial-gradient(circle at calc(100% - 13px) calc(100% - 10px), var(--brand) 7px, transparent 7.5px), linear-gradient(var(--bar), var(--bar)) bottom / 100% 20px no-repeat, var(--bg-card); }
+.card-styles.navs i[data-nav="capsule"] { background: radial-gradient(circle at calc(100% - 13px) calc(100% - 13px), var(--brand) 7px, transparent 7.5px), linear-gradient(var(--brand), var(--brand)) calc(100% - 32px) calc(100% - 9px) / 18px 8px no-repeat, linear-gradient(var(--bar), var(--bar)) 8px calc(100% - 7px) / calc(100% - 36px) 12px no-repeat, var(--bg-card); }
+.card-styles.navs i[data-nav="split"] { background: radial-gradient(circle at calc(100% - 13px) calc(100% - 13px), var(--brand) 7px, transparent 7.5px), radial-gradient(circle at 12px calc(100% - 13px), var(--bar) 6px, transparent 6.5px), radial-gradient(circle at 27px calc(100% - 13px), var(--bar) 6px, transparent 6.5px), radial-gradient(circle at 42px calc(100% - 13px), var(--brand) 6px, transparent 6.5px), var(--bg-card); }
