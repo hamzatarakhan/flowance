@@ -8,7 +8,6 @@
    page colour. The very top stays --top, so the phone's status bar has no seam. Sizes are in px, so a
    page's header lines up with the page under it */
 :root { --grid: rgba(160, 185, 255, 0.06); --glow: rgba(66, 108, 255, 0.36); --dot: rgba(225, 233, 255, 0.55); }
-html[data-sky="grid"] { --windows: var(--grid); }
 [data-theme="light"] { --grid: rgba(47, 99, 214, 0.08); --glow: rgba(80, 130, 255, 0.24); --dot: transparent; }
 body, .report, .settings, .welcome, .capture, .history-view, .history-view-header, .search-overlay {
   background:
@@ -146,7 +145,7 @@ html[data-navtext="off"] .nav-tab { font-size: 0; }
 html[data-look="plain"] { --glass: var(--bg-card); --glass-edge: var(--border); --glass-shadow: none; }
 html[data-look="plain"], html[data-look="plain"] .night { --rim: var(--border); --sheen: linear-gradient(transparent, transparent); --gloss: linear-gradient(transparent, transparent); }
 html[data-look="plain"] *, html[data-look="plain"] *::before, html[data-look="plain"] *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-html:is([data-look="plain"], [data-sky="plain"]) :is(body, .report, .settings, .history-view, .history-view-header, .search-overlay) { background: linear-gradient(180deg, var(--top) 0, var(--bg) 320px) var(--top); }
+html:is([data-look="plain"]:not([data-sky]), [data-sky="plain"]) :is(body, .report, .settings, .history-view, .history-view-header, .search-overlay) { background: linear-gradient(180deg, var(--top) 0, var(--bg) 320px) var(--top); }
 html[data-look="plain"] :is(.report-total, .report-chart, .report ul li, .set-group, .chart-card, .wl-video, .wl-account, .wl-ways li, .capture-saved li, .capture-line, .capture-due button, .report-links button) { background-color: var(--bg-card); }
 html[data-look="plain"] .sec-tabs.stuck { background: var(--top); }
 html[data-look="plain"] .in-sky { background: none; }

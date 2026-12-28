@@ -591,3 +591,47 @@ input:not([type="range"]):focus, textarea:focus, select:focus { border-color: va
 @keyframes sub-out { to { opacity: 0; scale: 0.6; translate: 0 30px; } }
 @media (prefers-reduced-motion: reduce) { .fab-sub, .fab-sub button { animation: none; } }
 .night.capture .capture-skip { height: 52px; font-size: 14px; }
+
+/* ── the background, as the user chose it: a shape, two colours, a strength and a pattern ── */
+html:root { --sky-a: var(--pick, #3f6fd8); --sky-b: var(--sky-a); --sky-dose: 58%; --pat: linear-gradient(transparent, transparent); }
+html:root[data-theme="light"] { --sky-dose: 42%; }
+html:root[data-skyc="sea"] { --sky-a: #2f7cf6; --sky-b: #12b5a5; }
+html:root[data-skyc="lilac"] { --sky-a: #7656e8; --sky-b: #d4508c; }
+html:root[data-skyc="sunset"] { --sky-a: #e07a24; --sky-b: #c94a78; }
+html:root[data-skyc="forest"] { --sky-a: #2c8f55; --sky-b: #0e8f8c; }
+html:root[data-skyc="custom"] { --sky-a: var(--sky-custom); }
+html:root[data-sky] { --ink-a: color-mix(in srgb, var(--sky-a) calc(var(--sky-dose) * var(--sky-k, 1)), transparent); --ink-b: color-mix(in srgb, var(--sky-b) calc(var(--sky-dose) * var(--sky-k, 1)), transparent); }
+/* the strip behind the clock takes the background's colour */
+html:root[data-skyc][data-theme="dark"] { --top: color-mix(in srgb, var(--sky-a) 30%, var(--bg)); }
+html:root[data-skyc][data-theme="light"] { --top: color-mix(in srgb, var(--sky-a) 18%, #fff); }
+html:root[data-sky="plain"][data-theme] { --top: var(--bg); }
+
+html:root[data-sky="glow"] { --shape: radial-gradient(430px 340px at 86% 110px, var(--ink-a), transparent 70%), radial-gradient(380px 320px at 0 420px, color-mix(in srgb, var(--ink-b) 45%, transparent), transparent 70%), linear-gradient(180deg, var(--top) 0, transparent 460px); }
+html:root[data-sky="fade"] { --shape: linear-gradient(180deg, var(--top) 40px, var(--ink-a) 160px, color-mix(in srgb, var(--ink-b) 50%, transparent) 420px, transparent 680px); }
+html:root[data-sky="corners"] { --shape: radial-gradient(100vw 46vh at 100% 8vh, var(--ink-a), transparent 72%), radial-gradient(100vw 46vh at 0 86vh, var(--ink-b), transparent 72%); }
+html:root[data-sky="blobs"] { --shape: radial-gradient(62vw 27vh at 6% 24vh, var(--ink-a), transparent 72%), radial-gradient(58vw 25vh at 98% 48vh, var(--ink-b), transparent 72%), radial-gradient(70vw 28vh at 26% 86vh, var(--ink-a), transparent 72%); }
+html:root[data-sky="bottom"] { --shape: radial-gradient(130vw 54vh at 50% 104vh, var(--ink-a), transparent 74%), radial-gradient(70vw 30vh at 0 96vh, var(--ink-b), transparent 72%); }
+html:root[data-sky="center"] { --shape: radial-gradient(84vw 40vh at 50% 42vh, var(--ink-a), transparent 72%), radial-gradient(46vw 22vh at 62% 52vh, var(--ink-b), transparent 74%); }
+html:root[data-sky="aurora"] { --shape: radial-gradient(120vw 13vh at 18% 24vh, var(--ink-a), transparent 72%), radial-gradient(120vw 11vh at 88% 40vh, var(--ink-b), transparent 72%), radial-gradient(120vw 12vh at 30% 58vh, color-mix(in srgb, var(--ink-a) 70%, transparent), transparent 72%); }
+html:root[data-sky="rings"] { --shape: radial-gradient(90vw 40vh at 100% 0, var(--ink-a), transparent 75%), repeating-radial-gradient(circle at 100% 0, transparent 0 46px, color-mix(in srgb, var(--ink-b) 55%, transparent) 46px 47.5px); }
+
+html:root[data-pattern="grid"] { --pat: repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 65px), repeating-linear-gradient(180deg, var(--grid) 0 1px, transparent 1px 65px); }
+html:root[data-pattern="dots"] { --pat: radial-gradient(circle, color-mix(in srgb, var(--t-hi) 14%, transparent) 1px, transparent 1.7px) 0 0 / 22px 22px; }
+
+html:root[data-sky]:not([data-sky="plain"]) :is(body, .report, .settings:not(.night), .history-view, .history-view-header, .search-overlay) { background: var(--pat), linear-gradient(180deg, var(--top) 0, transparent 90px), var(--shape), var(--bg); }
+
+/* one more step each way for how dark and how light */
+html[data-theme="dark"][data-dark="black"] { --bg: #000000; --bg-card: #12161f; --bg-row: #12161f; --bg-hover: #1d2330; --bg-input: #0b0e15; --border: #232a39; --border-md: #2e3648; --border-hi: #3e485e; --seg-on: #333d54; --top: #0e1630; --night-bg: #000000; }
+html[data-theme="light"][data-light="warm"] { --bg: #f4efe6; --bg-card: #fffaf2; --bg-row: #fffaf2; --bg-hover: #ebe4d7; --bg-input: #fffdf9; --border: #e3dac9; --border-md: #d9cfbb; --border-hi: #c6baa2; --t-low: #6b604d; --t-dim: #6b604d; --top: #eadfcb; --night-bg: #f4efe6; }
+
+/* the shapes, small, to choose from */
+.card-styles.skies { grid-template-columns: repeat(4, 1fr); }
+.card-styles.skies i { display: block; width: 100%; height: 66px; border-radius: calc(10px * var(--r, 1)); background: var(--bg); --a: color-mix(in srgb, var(--sky-a) 80%, transparent); --b: color-mix(in srgb, var(--sky-b) 80%, transparent); }
+.card-styles.skies i[data-shape="glow"] { background: radial-gradient(130% 80% at 85% 8%, var(--a), transparent 72%), var(--bg); }
+.card-styles.skies i[data-shape="fade"] { background: linear-gradient(180deg, var(--a), transparent 80%), var(--bg); }
+.card-styles.skies i[data-shape="corners"] { background: radial-gradient(90% 60% at 100% 0, var(--a), transparent 75%), radial-gradient(90% 60% at 0 100%, var(--b), transparent 75%), var(--bg); }
+.card-styles.skies i[data-shape="blobs"] { background: radial-gradient(55% 35% at 15% 25%, var(--a), transparent 75%), radial-gradient(55% 35% at 90% 55%, var(--b), transparent 75%), radial-gradient(55% 35% at 30% 90%, var(--a), transparent 75%), var(--bg); }
+.card-styles.skies i[data-shape="bottom"] { background: radial-gradient(120% 70% at 50% 105%, var(--a), transparent 75%), var(--bg); }
+.card-styles.skies i[data-shape="center"] { background: radial-gradient(75% 45% at 50% 50%, var(--a), transparent 75%), var(--bg); }
+.card-styles.skies i[data-shape="aurora"] { background: radial-gradient(120% 18% at 20% 28%, var(--a), transparent 75%), radial-gradient(120% 16% at 85% 52%, var(--b), transparent 75%), radial-gradient(120% 17% at 30% 78%, var(--a), transparent 75%), var(--bg); }
+.card-styles.skies i[data-shape="rings"] { background: repeating-radial-gradient(circle at 100% 0, transparent 0 9px, var(--a) 9px 10.5px), var(--bg); }

@@ -653,7 +653,7 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .set-seg button svg { width: 15px; height: 15px; }
 .set-shade { animation: set-shade 0.25s ease-out; }
 @keyframes set-shade { from { opacity: 0; translate: 0 4px; } }
-.set-swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.set-swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .settings .set-swatches button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font-size: 13px; font-weight: 600; color: var(--t-low); }
 .settings .set-swatches button[aria-pressed="true"] { color: var(--t-hi); }
 /* a tiny page in that shade: two cards and the blue of a button */

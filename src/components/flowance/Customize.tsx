@@ -49,7 +49,29 @@ const CARDS = [
   ["glass", "زجاجي"],
   ["plain", "سادة"],
 ] as const;
-const CARD_COLOURS = [["app", "لون التطبيق", "var(--pick, #3f6fd8)"], ...ACCENTS, ["black", "أسود", "#2b3445"]] as const;
+const CARD_COLOURS = [
+  ["app", "لون التطبيق", "var(--pick, #3f6fd8)"],
+  ...ACCENTS,
+  ["black", "أسود", "#2b3445"],
+] as const;
+// the gradient's shape, its two colours, and what is drawn over it
+const SKIES = [
+  ["glow", "ضو"],
+  ["fade", "من فوق"],
+  ["corners", "قطري"],
+  ["blobs", "هالات"],
+  ["bottom", "من تحت"],
+  ["center", "من النص"],
+  ["aurora", "شفق"],
+  ["rings", "دوائر"],
+] as const;
+const SKY_COLOURS = [
+  ["app", "لون التطبيق", "var(--pick, #3f6fd8)"],
+  ["sea", "بحر", "linear-gradient(135deg, #2f7cf6, #12b5a5)"],
+  ["lilac", "ليلك", "linear-gradient(135deg, #7656e8, #d4508c)"],
+  ["sunset", "غروب", "linear-gradient(135deg, #e07a24, #c94a78)"],
+  ["forest", "غابة", "linear-gradient(135deg, #2c8f55, #0e8f8c)"],
+] as const;
 const CARD_DESIGNS = [
   ["classic", "كلاسيك"],
   ["ring", "دائرة"],
@@ -117,8 +139,8 @@ function Colours({
 }
 
 /** A colour by its name, or one of the user's own, which the stylesheet reads from a variable. */
-function paint(name: "accent" | "cardc", value: string) {
-  const custom = name === "accent" ? "--pick" : "--card-custom";
+function paint(name: "accent" | "cardc" | "skyc", value: string) {
+  const custom = { accent: "--pick", cardc: "--card-custom", skyc: "--sky-custom" }[name];
   root().style.removeProperty(custom);
   if (value === DEFAULTS[name]) {
     delete root().dataset[name];
@@ -138,6 +160,13 @@ function corners(r: number) {
   localStorage.setItem("fradius", String(r));
 }
 
+/** How strong the gradient is, 1 being as it came. */
+function strength(k: string) {
+  root().style.setProperty("--sky-k", k);
+  root().dataset["skyk"] = k;
+  localStorage.setItem("fskyk", k);
+}
+
 /** A row being carried: where it started, where it would land, and how far the finger has gone. */
 type Drag = {
   id: string;
@@ -154,11 +183,13 @@ const SHADES: Record<"dark" | "light", [key: string, label: string, bg: string, 
     ["soft", "أفتح", "#222b3d", "#2e384d"],
     ["mid", "وسط", "#161d2b", "#212a3b"],
     ["deep", "أغمق", "#0b101a", "#151d2b"],
+    ["black", "أسود", "#000000", "#12161f"],
   ],
   light: [
     ["white", "أفتح", "#ffffff", "#f1f4fa"],
     ["mid", "وسط", "#e9edf5", "#f7f9fc"],
     ["dim", "أغمق", "#d9dfea", "#e9edf5"],
+    ["warm", "دافي", "#f4efe6", "#fffaf2"],
   ],
 };
 
@@ -203,7 +234,8 @@ function Arrange({ page }: { page: PageId }) {
   const tops = useRef(new Map<string, number>());
   const dropped = useRef(false);
   const names = Object.fromEntries(PAGES[page].blocks) as Record<string, string>;
-  const locked: string[] = "locked" in PAGES[page] ? (PAGES[page] as { locked: string[] }).locked : [];
+  const locked: string[] =
+    "locked" in PAGES[page] ? (PAGES[page] as { locked: string[] }).locked : [];
 
   // a row moved by an arrow glides to its new place; a dropped one is already there
   useLayoutEffect(() => {
@@ -344,6 +376,9 @@ const DEFAULTS = {
   light: "white",
   accent: "blue",
   sky: "glow",
+  skyc: "app",
+  skyk: "1",
+  pattern: "none",
   card: "solid",
   cardlayout: "classic",
   cardc: "app",
@@ -360,6 +395,10 @@ const read = (): View => ({
   accent: localStorage.getItem("faccent") ?? DEFAULTS.accent,
   cardc: localStorage.getItem("fcardc") ?? DEFAULTS.cardc,
   radius: localStorage.getItem("fradius") ?? DEFAULTS.radius,
+  skyc: localStorage.getItem("fskyc") ?? DEFAULTS.skyc,
+  skyk: localStorage.getItem("fskyk") ?? DEFAULTS.skyk,
+  // the plain look comes without a glow until a background is chosen
+  sky: root().dataset["sky"] ?? (root().dataset["look"] === "plain" ? "fade" : DEFAULTS.sky),
 });
 
 /** Everything about how the app looks and what sits where, opened from the settings or the home. */
@@ -398,10 +437,18 @@ export function Customize() {
     setView((v) => ({ ...v, theme }));
   };
   const pick = (name: Exclude<keyof View, "theme">, value: string) => {
+    // a colour, a strength or a pattern needs a background to sit on
+    if (["skyc", "skyk", "pattern"].includes(name)) {
+      const sky = view.sky === "plain" ? DEFAULTS.sky : view.sky;
+      root().dataset["sky"] = sky;
+      localStorage.setItem("fsky", sky);
+      setView((v) => ({ ...v, sky }));
+    }
     if (name === "radius") corners(+value);
-    else if (name === "accent" || name === "cardc") paint(name, value);
+    else if (name === "skyk") strength(value);
+    else if (name === "accent" || name === "cardc" || name === "skyc") paint(name, value);
     // what came with the app is not written down, so it can change with the app
-    else if (value === DEFAULTS[name] && !["look", "dark", "light"].includes(name)) {
+    else if (value === DEFAULTS[name] && !["look", "dark", "light", "sky"].includes(name)) {
       delete root().dataset[name];
       localStorage.removeItem("f" + name);
     } else {
@@ -412,23 +459,29 @@ export function Customize() {
     recolour();
   };
   const reset = () =>
-    w().showConfirm(
-      "تعديلاتك على الشكل رح تروح، وبيناتك ما بنلمسها.",
-      "رجّع الأصلي",
-      restore,
-      {
-        art: "reset",
-        title: "نرجّع الشكل الأصلي؟",
-        goes: ["الترتيب", "الألوان", "شكل الكرت"],
-        stays: ["مصاريفك", "أقسامك", "راتبك"],
-      },
-    );
+    w().showConfirm("تعديلاتك على الشكل رح تروح، وبيناتك ما بنلمسها.", "رجّع الأصلي", restore, {
+      art: "reset",
+      title: "نرجّع الشكل الأصلي؟",
+      goes: ["الترتيب", "الألوان", "الخلفية", "شكل الكرت"],
+      stays: ["مصاريفك", "أقسامك", "راتبك"],
+    });
   const restore = () => {
     localStorage.removeItem("ftheme_ar");
     for (const name of Object.keys(DEFAULTS)) localStorage.removeItem("f" + name);
-    for (const name of ["accent", "sky", "card", "cardlayout", "cardc", "cardoff", "navtext"])
+    for (const name of [
+      "accent",
+      "sky",
+      "skyc",
+      "skyk",
+      "pattern",
+      "card",
+      "cardlayout",
+      "cardc",
+      "cardoff",
+      "navtext",
+    ])
       delete root().dataset[name];
-    for (const name of ["--pick", "--card-custom", "--r", "--pill"])
+    for (const name of ["--pick", "--card-custom", "--sky-custom", "--sky-k", "--r", "--pill"])
       root().style.removeProperty(name);
     Object.assign(root().dataset, { look: "glass", dark: "mid", light: "white" });
     saveNav(null);
@@ -588,69 +641,137 @@ export function Customize() {
           </section>
 
           <section>
-        <h2>المظهر</h2>
-        <div className="set-group">
-          <Pick
-            label="المظهر"
-            picked={view.theme}
-            options={(
-              [
-                ["light", "فاتح", Sun],
-                ["dark", "غامق", Moon],
-                ["auto", "حسب الجهاز", SunMoon],
-              ] as const
-            ).map(([key, name, Icon]) => [
-              key,
-              <>
-                <Icon aria-hidden="true" />
-                {name}
-              </>,
-            ])}
-            onPick={pickTheme}
-          />
-          {/* a new mode is a new box, so it fades in */}
-          <div className="set-pick set-shade" key={mode}>
-            <span>{mode === "dark" ? "درجة الغامق" : "درجة الفاتح"}</span>
-            <div className="set-swatches" role="group" aria-label="الدرجة">
-              {SHADES[mode].map(([key, name, bg, card]) => (
-                <button
-                  type="button"
-                  key={key}
-                  aria-pressed={view[mode] === key}
-                  onClick={() => pick(mode, key)}
-                >
-                  <i style={{ "--sw": bg, "--sw-card": card } as CSSProperties} aria-hidden="true">
-                    <b />
-                    <b />
-                  </i>
-                  {name}
-                </button>
-              ))}
+            <h2>المظهر</h2>
+            <div className="set-group">
+              <Pick
+                label="المظهر"
+                picked={view.theme}
+                options={(
+                  [
+                    ["light", "فاتح", Sun],
+                    ["dark", "غامق", Moon],
+                    ["auto", "حسب الجهاز", SunMoon],
+                  ] as const
+                ).map(([key, name, Icon]) => [
+                  key,
+                  <>
+                    <Icon aria-hidden="true" />
+                    {name}
+                  </>,
+                ])}
+                onPick={pickTheme}
+              />
+              <Pick
+                icon={Layers}
+                label="الأزرار والكروت"
+                picked={view.look}
+                options={[
+                  ["glass", "زجاجي"],
+                  ["plain", "عادي"],
+                ]}
+                onPick={(v) => pick("look", v)}
+              />
             </div>
-          </div>
-          <Pick
-            icon={Layers}
-            label="الأزرار والكروت"
-            picked={view.look}
-            options={[
-              ["glass", "زجاجي"],
-              ["plain", "عادي"],
-            ]}
-            onPick={(v) => pick("look", v)}
-          />
-          <Pick
-            icon={Sky}
-            label="الخلفية"
-            picked={view.sky}
-            options={[
-              ["glow", "ضو"],
-              ["grid", "ضو وشبكة"],
-              ["plain", "سادة"],
-            ]}
-            onPick={(v) => pick("sky", v)}
-          />
-        </div>
-      </section>
+          </section>
+
+          <section>
+            <h2>الخلفية</h2>
+            <div className="set-group">
+              {/* a new mode is a new box, so it fades in */}
+              <div className="set-pick set-shade" key={mode}>
+                <span>{mode === "dark" ? "درجة الغامق" : "درجة الفاتح"}</span>
+                <div className="set-swatches" role="group" aria-label="الدرجة">
+                  {SHADES[mode].map(([key, name, bg, card]) => (
+                    <button
+                      type="button"
+                      key={key}
+                      aria-pressed={view[mode] === key}
+                      onClick={() => pick(mode, key)}
+                    >
+                      <i
+                        style={{ "--sw": bg, "--sw-card": card } as CSSProperties}
+                        aria-hidden="true"
+                      >
+                        <b />
+                        <b />
+                      </i>
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <Pick
+                icon={Sky}
+                label="التدرّج"
+                picked={view.sky === "plain" ? "plain" : "gradient"}
+                options={[
+                  ["gradient", "متدرّجة"],
+                  ["plain", "سادة"],
+                ]}
+                onPick={(v) => pick("sky", v === "plain" ? "plain" : DEFAULTS.sky)}
+              />
+            </div>
+          </section>
+
+          {view.sky !== "plain" && (
+            <>
+              <section>
+                <h2>شكل التدرّج</h2>
+                <div className="card-styles skies" role="group" aria-label="شكل التدرّج">
+                  {SKIES.map(([key, name]) => (
+                    <button
+                      type="button"
+                      key={key}
+                      aria-pressed={view.sky === key}
+                      onClick={() => pick("sky", key)}
+                    >
+                      <i data-shape={key} aria-hidden="true" />
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              </section>
+              <section>
+                <h2>ألوانه وقوّته</h2>
+                <div className="set-group">
+                  <Colours
+                    label="لون التدرّج"
+                    picked={view.skyc}
+                    options={SKY_COLOURS}
+                    onPick={(v) => pick("skyc", v)}
+                  />
+                  <label className="set-range">
+                    <span>خفيف</span>
+                    <input
+                      type="range"
+                      min="0.3"
+                      max="1.8"
+                      step="0.1"
+                      value={view.skyk}
+                      aria-label="قوة التدرّج"
+                      onChange={(e) => pick("skyk", e.target.value)}
+                    />
+                    <span>قوي</span>
+                  </label>
+                </div>
+              </section>
+              <section>
+                <h2>نقشة فوقه</h2>
+                <div className="set-group">
+                  <Pick
+                    label="نقشة"
+                    picked={view.pattern}
+                    options={[
+                      ["none", "بدون"],
+                      ["grid", "شبكة"],
+                      ["dots", "نقاط"],
+                    ]}
+                    onPick={(v) => pick("pattern", v)}
+                  />
+                </div>
+              </section>
+            </>
+          )}
         </>
       )}
 
