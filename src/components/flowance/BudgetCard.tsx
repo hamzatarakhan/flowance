@@ -1,5 +1,15 @@
 import type { CSSProperties } from "react";
-import { dailyAllowance, homeSummary, money, payDay, salaryLabel } from "@/core/ledger";
+import {
+  cycleKey,
+  dailyAllowance,
+  dayKey,
+  homeSummary,
+  money,
+  payDay,
+  salaryLabel,
+  sectionSummary,
+  spentIn,
+} from "@/core/ledger";
 import { daysText } from "@/core/nudges";
 import { h } from "@/lib/flowance-runtime";
 import { useMonth } from "@/lib/month-store";
@@ -39,8 +49,44 @@ export function BudgetCard() {
 
   const number = money(useTween(amount));
 
+  // the last seven days, today last
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const at = new Date();
+    at.setDate(at.getDate() - (6 - i));
+    return {
+      name: at.toLocaleDateString("ar", { weekday: "narrow" }),
+      spent: spentIn(state?.daily ?? [], dayKey(at)),
+    };
+  });
+  const tallest = Math.max(1, day, ...week.map((d) => d.spent));
+  // up to three sections as rings; with none, the salary is the one ring
+  const sections = state
+    ? sectionSummary(
+        state,
+        state.daily ?? [],
+        cycleKey(new Date(), payDay(state)),
+      )
+        .filter((x) => x.amount > 0)
+        .slice(0, 3)
+    : [];
+  const rings = sections.length
+    ? sections.map((x) => ({
+        name: x.name,
+        percent: Math.min(100, (x.used / x.amount) * 100),
+        over: x.used > x.amount,
+        note: `${x.used > x.amount ? "زدت" : "باقي"} ${money(Math.abs(x.amount - x.used))}`,
+      }))
+    : [{ name: "انصرف", percent: home?.usedPercent ?? 0, over, note: `باقي ${number}` }];
+  const sum = [
+    ["راتبك", home?.budget ?? 0, ""],
+    ["صرفت", home?.paidOut ?? 0, "−"],
+    ["لسا عليك", home?.owed ?? 0, "−"],
+    ["للادخار", home?.reserved ?? 0, "−"],
+  ] as const;
+  const full = home?.budget ? Math.max(0, ((home.left ?? 0) / home.budget) * 100) : 0;
+
   return (
-    <div className="budget-card" style={{ "--used": home?.paidPercent ?? 0 } as CSSProperties}>
+    <div className={"budget-card" + (home?.budget ? " has-budget" : "")} style={{ "--used": home?.paidPercent ?? 0 } as CSSProperties}>
       <div className="budget-top">
         <span className="budget-title">
           راتب <span>{state?.month_key ? salaryLabel(state.month_key, payDay(state)) : ""}</span>
@@ -97,12 +143,82 @@ export function BudgetCard() {
         </div>
       </div>
       <div className="budget-day">
-        <span>بتقدر تصرف اليوم</span>
+        <span>بتقدر تصرف باليوم</span>
         <b>{money(day)}</b>
         <span>
           {over ? "صرفت زيادة عن راتبك" : `باقي معك ${number}`}
           {days > 0 && ` · ${daysText(days)}`}
         </span>
+      </div>
+
+      <div className="budget-rings">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          {rings.map((ring, i) => (
+            <g key={ring.name} className={"ring-" + i + (ring.over ? " over" : "")}>
+              <circle cx="60" cy="60" r={52 - i * 15} />
+              <circle
+                cx="60"
+                cy="60"
+                r={52 - i * 15}
+                pathLength="100"
+                strokeDasharray={`${ring.percent} 100`}
+              />
+            </g>
+          ))}
+        </svg>
+        <ul>
+          {rings.map((ring, i) => (
+            <li key={ring.name} className={"ring-" + i + (ring.over ? " over" : "")}>
+              <span>{ring.name}</span>
+              <b>{ring.note}</b>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className={"budget-gauge" + (over ? " over" : "")}>
+        <i aria-hidden="true" />
+        <div>
+          <span>{over ? "صرفت زيادة" : "باقي معك"}</span>
+          <b>{number}</b>
+          <span>انصرف {Math.round(home?.paidPercent ?? 0)}% من راتبك</span>
+        </div>
+      </div>
+      <div className="budget-week">
+        <p>
+          بتقدر تصرف باليوم <b>{money(day)}</b>
+        </p>
+        <ol style={{ "--day": day / tallest } as CSSProperties}>
+          {week.map((d, i) => (
+            <li key={i} className={day > 0 && d.spent > day ? "over" : ""}>
+              <b>{d.spent > 0 ? Math.round(d.spent * 10) / 10 : ""}</b>
+              <i style={{ "--h": d.spent / tallest } as CSSProperties} />
+              <span>{d.name}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <dl className="budget-sum">
+        {sum
+          .filter(([, value, sign]) => !sign || value > 0)
+          .map(([name, value, sign]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd dir="ltr">
+                {sign}
+                {money(value)}
+              </dd>
+            </div>
+          ))}
+        <div className="total">
+          <dt>{over ? "زيادة عن راتبك" : "باقي معك"}</dt>
+          <dd dir="ltr">{number}</dd>
+        </div>
+      </dl>
+      <div className={"budget-tank" + (over ? " over" : "")}>
+        <i style={{ "--full": full } as CSSProperties} aria-hidden="true" />
+        <span>{over ? "صرفت زيادة" : "باقي معك"}</span>
+        <b>{number}</b>
+        <span>{over ? "الخزان فاضي" : `${Math.round(full)}% من راتبك`}</span>
       </div>
 
       <div className="track">

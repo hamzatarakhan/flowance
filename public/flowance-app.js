@@ -344,12 +344,27 @@ function initTheme() {
 /* ════════════════════════════════════════
    Confirm Sheet
    ════════════════════════════════════════ */
-function showConfirm(msg, label, onYes) {
+// drawn for «رجّع كل إشي»: three cards fanned out, and an arrow going back
+const RESET_ART = `<svg class="confirm-art" viewBox="0 0 168 116" aria-hidden="true">
+  <rect class="art-card back" x="40" y="22" width="88" height="60" rx="13"/>
+  <rect class="art-card mid" x="40" y="22" width="88" height="60" rx="13"/>
+  <g class="art-card front"><rect x="40" y="22" width="88" height="60" rx="13"/><path d="M104 40H84M112 54H76M112 66H96"/></g>
+  <g class="art-back"><circle cx="124" cy="84" r="22"/><path transform="translate(112 72)" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8M3 3v5h5"/></g>
+</svg>`;
+
+// more: { art, title, goes, stays } for a question worth more than a line
+function showConfirm(msg, label, onYes, more) {
   const overlay = document.createElement('div');
   overlay.className = 'confirm-overlay';
   overlay.innerHTML = `
-    <div class="confirm-sheet">
-      <p class="confirm-msg">${msg}</p>
+    <div class="confirm-sheet${more ? ' confirm-rich' : ''}">
+      ${more ? `${more.art === 'reset' ? RESET_ART : ''}
+      <p class="confirm-msg">${more.title}</p>
+      <p class="confirm-note">${msg}</p>
+      <div class="confirm-lists">
+        <div><b>بيرجع متل أول</b><ul>${more.goes.map(x => `<li>${x}</li>`).join('')}</ul></div>
+        <div class="stays"><b>بيضل زي ما هو</b><ul>${more.stays.map(x => `<li>${x}</li>`).join('')}</ul></div>
+      </div>` : `<p class="confirm-msg">${msg}</p>`}
       <div class="confirm-btns">
         <button class="confirm-yes">${label}</button>
         <button class="confirm-no">إلغاء</button>

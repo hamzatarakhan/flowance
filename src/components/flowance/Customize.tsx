@@ -56,6 +56,11 @@ const CARD_DESIGNS = [
   ["split", "ميزان"],
   ["daily", "اليومي"],
   ["compact", "مختصر"],
+  ["rings", "حلقات"],
+  ["gauge", "عدّاد"],
+  ["week", "أسبوعك"],
+  ["sum", "الحسبة"],
+  ["tank", "خزان"],
 ] as const;
 const CARD_PARTS = [
   ["daily", "كم بتقدر تصرف باليوم"],
@@ -408,9 +413,15 @@ export function Customize() {
   };
   const reset = () =>
     w().showConfirm(
-      "ترجّع كل إشي للوضع الأصلي؟ ترتيبك وألوانك وكل تعديلاتك على الشكل رح تروح. مصاريفك وأقسامك بتضل.",
+      "تعديلاتك على الشكل رح تروح، وبيناتك ما بنلمسها.",
       "رجّع الأصلي",
       restore,
+      {
+        art: "reset",
+        title: "نرجّع الشكل الأصلي؟",
+        goes: ["الترتيب", "الألوان", "شكل الكرت"],
+        stays: ["مصاريفك", "أقسامك", "راتبك"],
+      },
     );
   const restore = () => {
     localStorage.removeItem("ftheme_ar");

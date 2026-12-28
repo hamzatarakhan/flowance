@@ -430,3 +430,102 @@ html[data-cardlayout="compact"] .summary-card .budget-hero-num { font-size: 32px
 .card-styles i[data-design="split"] { background: linear-gradient(var(--brand), var(--brand)) 18% 36% / 30% 10px no-repeat, linear-gradient(var(--line), var(--line)) 82% 36% / 30% 10px no-repeat, linear-gradient(var(--brand), var(--brand)) center 76% / calc(100% - 14px) 7px no-repeat, var(--bg-card); }
 .card-styles i[data-design="daily"] { background: linear-gradient(var(--line), var(--line)) center 20% / 44% 4px no-repeat, linear-gradient(var(--brand), var(--brand)) center 52% / 66% 15px no-repeat, linear-gradient(var(--line), var(--line)) center 82% / 34% 4px no-repeat, var(--bg-card); }
 .card-styles i[data-design="compact"] { background: linear-gradient(var(--brand), var(--brand)) right 8px center / 46% 10px no-repeat, linear-gradient(var(--line), var(--line)) left 8px center / 24% 5px no-repeat, var(--bg-card); }
+
+.budget-rings, .budget-gauge, .budget-week, .budget-sum, .budget-tank { display: none; color: var(--ink-on); }
+html:is([data-cardlayout="rings"], [data-cardlayout="gauge"], [data-cardlayout="week"], [data-cardlayout="sum"], [data-cardlayout="tank"]) .summary-card :is(.budget-hero, .track, .budget-of) { display: none; }
+
+html[data-cardlayout="rings"] .summary-card .budget-rings { display: flex; align-items: center; gap: 16px; margin: 6px 0 14px; }
+.budget-rings svg { flex: none; width: 136px; height: 136px; rotate: -90deg; }
+.budget-rings circle { fill: none; stroke-width: 11; stroke: color-mix(in srgb, var(--ink-on) 16%, transparent); }
+.budget-rings circle + circle { stroke: var(--arc); stroke-linecap: round; transition: stroke-dasharray 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.budget-rings ul { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.budget-rings li { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; }
+.budget-rings li::before { content: ""; grid-row: span 2; width: 8px; height: 30px; border-radius: 4px; background: var(--arc); }
+.budget-rings li span { font-size: 12px; opacity: 0.82; }
+.budget-rings li b { font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.budget-rings .ring-0 { --arc: var(--ink-on); }
+.budget-rings .ring-1 { --arc: #ffc457; }
+.budget-rings .ring-2 { --arc: #5ee0a8; }
+.budget-rings .over { --arc: #ff9d9d; }
+
+html[data-cardlayout="gauge"] .summary-card .budget-gauge { display: grid; justify-items: center; margin: 6px 0 14px; }
+.budget-gauge > * { grid-area: 1 / 1; }
+.budget-gauge > i { --arc: var(--ink-on); width: 250px; max-width: 100%; aspect-ratio: 2; border-radius: 250px 250px 0 0; background: conic-gradient(from -90deg at 50% 100%, var(--arc) calc(var(--used) * 0.5%), color-mix(in srgb, var(--ink-on) 18%, transparent) 0 50%, transparent 0); -webkit-mask: radial-gradient(circle farthest-side at 50% 100%, #0000 calc(100% - 17px), #000 calc(100% - 16px)); mask: radial-gradient(circle farthest-side at 50% 100%, #0000 calc(100% - 17px), #000 calc(100% - 16px)); }
+.budget-gauge.over > i { --arc: #ff9d9d; }
+.budget-gauge > div { align-self: end; display: flex; flex-direction: column; align-items: center; line-height: 1.3; }
+.budget-gauge span { font-size: 12px; opacity: 0.85; }
+.budget-gauge b { font-size: 34px; font-variant-numeric: tabular-nums; }
+
+html[data-cardlayout="week"] .summary-card .budget-week { display: block; margin: 4px 0 14px; }
+.budget-week p { margin: 0 0 10px; font-size: 14px; }
+.budget-week p b { font-size: 26px; margin-inline-start: 6px; font-variant-numeric: tabular-nums; }
+.budget-week ol { --rows: 96px; position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+/* the line is what can be spent in a day */
+.budget-week ol::after { content: ""; position: absolute; inset-inline: 0; bottom: calc(22px + var(--day) * var(--rows)); border-top: 2px dashed color-mix(in srgb, var(--ink-on) 55%, transparent); }
+.budget-week li { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; height: calc(var(--rows) + 40px); }
+.budget-week li b { font-size: 11px; font-variant-numeric: tabular-nums; }
+.budget-week li i { width: 100%; max-width: 26px; height: max(5px, calc(var(--h) * var(--rows))); border-radius: calc(8px * var(--r, 1)); background: color-mix(in srgb, var(--ink-on) 45%, transparent); }
+.budget-week li:last-child i { background: var(--ink-on); }
+.budget-week li.over i { background: #ffc457; }
+.budget-week li span { height: 14px; font-size: 11px; line-height: 14px; opacity: 0.82; }
+
+html[data-cardlayout="sum"] .summary-card .budget-sum { display: block; margin: 4px 0 0; }
+html[data-cardlayout="sum"] .summary-card .sticky-bar { display: none; }
+.budget-sum > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; }
+.budget-sum dt { font-size: 14px; opacity: 0.85; }
+.budget-sum dd { margin: 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.budget-sum .total { margin-top: 6px; padding-top: 12px; border-top: 2px dashed color-mix(in srgb, var(--ink-on) 40%, transparent); }
+.budget-sum .total dt { font-size: 15px; font-weight: 700; opacity: 1; }
+.budget-sum .total dd { font-size: 30px; font-weight: 700; }
+
+html[data-cardlayout="tank"] .summary-card .budget-tank { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 170px; margin: 6px 0 14px; border: 1px solid color-mix(in srgb, var(--ink-on) 28%, transparent); border-radius: calc(22px * var(--r, 1)); }
+.budget-tank i { --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12' preserveAspectRatio='none'%3E%3Cpath d='M0 6Q30 -4 60 6T120 6V12H0Z'/%3E%3C/svg%3E"); position: absolute; inset-inline: 0; bottom: 0; z-index: -1; height: calc(var(--full) * 1%); background: color-mix(in srgb, var(--water, #7fd4ff) 42%, transparent); -webkit-mask: var(--wave) repeat-x 0 0 / 120px 12px, linear-gradient(#000 0 0) bottom / 100% calc(100% - 11px) no-repeat; mask: var(--wave) repeat-x 0 0 / 120px 12px, linear-gradient(#000 0 0) bottom / 100% calc(100% - 11px) no-repeat; animation: tank-wave 3s linear infinite; }
+@keyframes tank-wave { to { -webkit-mask-position: 120px 0, bottom; mask-position: 120px 0, bottom; } }
+@media (prefers-reduced-motion: reduce) { .budget-tank i { animation: none; } }
+.budget-tank.over { border-color: #ff9d9d; }
+.budget-tank span { font-size: 13px; opacity: 0.9; }
+.budget-tank b { font-size: 40px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+
+/* on a card with no colour of its own, the marks take the app's colour */
+html:is([data-card="glass"], [data-card="plain"]) .summary-card :is(.budget-gauge > i, .budget-rings .ring-0) { --arc: var(--cc); }
+html:is([data-card="glass"], [data-card="plain"]) .summary-card .budget-tank i { --water: var(--cc); }
+html[data-theme="light"]:is([data-card="glass"], [data-card="plain"]) .summary-card .budget-rings .ring-1 { --arc: #d98e04; }
+html[data-theme="light"]:is([data-card="glass"], [data-card="plain"]) .summary-card .budget-rings .ring-2 { --arc: #159a68; }
+
+/* with no salary yet, every design is the one that asks for it */
+html[data-cardlayout] .summary-card .budget-card:not(.has-budget) .budget-hero { display: block; }
+html[data-cardlayout] .summary-card .budget-card:not(.has-budget) :is(.budget-ring, .budget-split, .budget-day, .budget-rings, .budget-gauge, .budget-week, .budget-sum, .budget-tank) { display: none; }
+
+/* the drawings */
+.card-styles i[data-design="rings"] { background: radial-gradient(circle at 50% 50%, transparent 5px, #30c48d 6px 8px, transparent 9px 10px, #f5a524 11px 13px, transparent 14px 15px, var(--brand) 16px 18px, transparent 19px), var(--bg-card); }
+.card-styles i[data-design="gauge"] { background: radial-gradient(circle at 50% 78%, transparent 15px, var(--brand) 16px 21px, transparent 22px) top / 100% 78% no-repeat, linear-gradient(var(--line), var(--line)) center bottom 8px / 44% 4px no-repeat, var(--bg-card); }
+.card-styles i[data-design="week"] { background: linear-gradient(var(--line), var(--line)) 14% 100% / 4px 34% no-repeat, linear-gradient(var(--line), var(--line)) 30% 100% / 4px 58% no-repeat, linear-gradient(var(--line), var(--line)) 46% 100% / 4px 28% no-repeat, linear-gradient(var(--line), var(--line)) 62% 100% / 4px 70% no-repeat, linear-gradient(var(--brand), var(--brand)) 82% 100% / 6px 48% no-repeat, var(--bg-card); }
+.card-styles i[data-design="sum"] { background: linear-gradient(var(--line), var(--line)) center 22% / 74% 4px no-repeat, linear-gradient(var(--line), var(--line)) center 40% / 74% 4px no-repeat, linear-gradient(var(--line), var(--line)) center 58% / 74% 4px no-repeat, linear-gradient(var(--brand), var(--brand)) center 80% / 74% 7px no-repeat, var(--bg-card); }
+.card-styles i[data-design="tank"] { background: radial-gradient(50% 100% at 50% 100%, color-mix(in srgb, var(--brand) 70%, transparent) 97%, transparent 100%) left 0 bottom 50% / 22px 6px repeat-x, linear-gradient(color-mix(in srgb, var(--brand) 70%, transparent) 0 0) bottom / 100% 48% no-repeat, var(--bg-card); }
+
+/* ── a question with a picture ── */
+.confirm-rich { text-align: center; }
+.confirm-rich .confirm-msg { margin: 4px 0 6px; font-size: 20px; font-weight: 700; }
+.confirm-note { margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: var(--t-low); }
+.confirm-art { display: block; width: 176px; height: 122px; margin: 0 auto 6px; overflow: visible; }
+.art-card { transform-box: fill-box; transform-origin: 50% 100%; }
+.art-card.back { fill: color-mix(in srgb, var(--brand) 20%, transparent); transform: translateX(-20px) rotate(-12deg); animation: art-fan 0.7s cubic-bezier(0.3, 1.3, 0.5, 1) backwards; }
+.art-card.mid { fill: color-mix(in srgb, var(--brand) 38%, transparent); transform: translateX(-9px) rotate(-5deg); animation: art-fan 0.7s cubic-bezier(0.3, 1.3, 0.5, 1) backwards; }
+.art-card.front rect { fill: var(--brand-solid); }
+.art-card.front path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; opacity: 0.8; }
+.art-back circle { fill: var(--bg); stroke: color-mix(in srgb, var(--brand) 40%, transparent); stroke-width: 2; }
+.art-back path { fill: none; stroke: var(--brand); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.art-back path { transform-box: view-box; }
+.art-back { transform-box: fill-box; transform-origin: center; animation: art-turn 0.9s 0.15s cubic-bezier(0.3, 1.2, 0.5, 1) backwards; }
+@keyframes art-fan { from { transform: none; } }
+@keyframes art-turn { from { rotate: 300deg; scale: 0.4; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .art-card, .art-back { animation: none !important; } }
+.confirm-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.confirm-lists > div { padding: 12px; border: 1px solid var(--border); border-radius: calc(18px * var(--r, 1)); background: var(--bg-card); text-align: start; }
+.confirm-lists b { display: block; margin-bottom: 8px; font-size: 12px; color: var(--t-low); }
+.confirm-lists ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.confirm-lists li::before { content: "↺"; display: inline-block; width: 18px; color: var(--brand); }
+.confirm-lists .stays li::before { content: "✓"; color: #1f9d6b; }
+.confirm-rich .confirm-btns { flex-direction: column; gap: 8px; }
+.confirm-rich .confirm-btns button { flex: none; width: 100%; }
+.confirm-rich .confirm-yes { background: var(--cta-bg) !important; border: 1px solid var(--cta-line) !important; color: var(--brand) !important; font-weight: 700; }
