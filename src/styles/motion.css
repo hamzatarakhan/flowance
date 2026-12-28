@@ -72,8 +72,8 @@ html[data-navtext="off"] .nav-tab { font-size: 0; }
 @media (prefers-reduced-motion: no-preference) {
   /* ── Press: sink on touch, spring back on release ── (:where keeps any class rule in charge) */
   :where(button, label, [role="button"], [role="tab"]) { transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s, color 0.25s, border-color 0.25s, opacity 0.2s; }
-  :where(button, label, [role="button"], [role="tab"]):active:not(:disabled) { transform: scale(0.95); transition-duration: 0.08s; }
-  :is(.set-row, .report-group, .lv-cat-text, .recent-row, .daily-item):active { transform: scale(0.98); }
+  :where(button, label:not(:has(input, textarea, select)), [role="button"], [role="tab"]):active:not(:disabled) { transform: scale(0.95); transition-duration: 0.08s; }
+  :is(.set-row, .report-group, .lv-cat-text, .recent-row, .daily-item):active:not(:has(input:active, textarea:active, select:active)) { transform: scale(0.98); }
   .lv-chk { transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s, border-color 0.25s; }
   .lv-chk:active { transform: scale(0.8); }
   .bottom-nav::before { transition: transform 0.5s cubic-bezier(0.34, 1.4, 0.64, 1); }

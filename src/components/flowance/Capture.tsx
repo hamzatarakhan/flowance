@@ -30,8 +30,6 @@ const w = () => window as any;
 const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 // stable, so it runs once
 const focusArea = (el: HTMLTextAreaElement | null) => el?.focus({ preventScroll: true });
-// iOS scrolls the screen to where the field was before it moved to the top
-const toTop = (e: React.FocusEvent) => e.currentTarget.closest(".capture")?.scrollTo(0, 0);
 
 /** "أكل وشرب · قسم أساسيات" for the بند a spend was filed under. */
 function groupLine(month: ReturnType<typeof useMonth>, key: string) {
@@ -405,7 +403,6 @@ export function Capture() {
         <div className="capture-draft">
           <textarea
             ref={write ? focusArea : undefined}
-            onFocus={toTop}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             rows={Math.min(
@@ -570,7 +567,6 @@ export function Capture() {
         <>
           <form className="capture-line" onSubmit={submit}>
             <input
-              onFocus={toTop}
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="أو اكتب شو صرفت هون"

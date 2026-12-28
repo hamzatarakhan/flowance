@@ -173,7 +173,6 @@ html[data-theme="light"]:has(.night) { --top: var(--night-bg, #f4f6fc) !importan
 .night .capture-salary .add-amount input::placeholder { color: rgba(var(--ink), 0.4); }
 .night .capture-salary .add-amount span { color: rgba(var(--ink), 0.6); }
 /* with the keyboard up, the amount and the button are what matter */
-.capture-salary:has(input[inputmode]:focus) :is(.in-split, .in-range, .salary-head p, .in-link) { display: none; }
 
 @keyframes in-fill { from { transform: scaleX(0); } }
 @keyframes in-rise { from { opacity: 0; transform: translateY(26px); filter: blur(8px); } }
@@ -566,3 +565,11 @@ html[data-theme="light"] :is(.page-head .icon-btn, .history-view-back, .search-b
 .hold-menu svg { width: 18px; height: 18px; }
 @keyframes hold-pop { from { opacity: 0; scale: 0.7; } }
 @media (prefers-reduced-motion: reduce) { .hold-menu, .hold-shade { animation: none; } }
+
+/* ── a field with the cursor in it gets a coloured border, and nothing else happens ── */
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
+input:not([type="range"]):focus, textarea:focus, select:focus { border-color: var(--brand) !important; }
+.capture-line:focus-within { border-color: var(--brand); }
+/* the example shows while typing, in room it already has, so nothing shifts */
+.capture .capture-hint { display: block; visibility: hidden; }
+.capture:has(.capture-line input:focus) .capture-hint { visibility: visible; }
