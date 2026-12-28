@@ -608,7 +608,7 @@ html { background: var(--top); } /* Safari 26 paints the status bar from this, n
 .capture:has(.capture-line input:focus, .capture-draft textarea:focus) .capture-saved { flex: none; min-height: 0; }
 .capture .capture-hint { display: none; flex: none; padding: 0 10px; font-size: 13px; line-height: 1.7; color: var(--t-mid); }
 .capture:has(.capture-line input:focus) .capture-hint { display: block; order: -1; }
-.capture-salary:focus-within { justify-content: flex-start; padding-top: 24px; }
+.capture-salary:has(input[inputmode]:focus) { justify-content: flex-start; padding-top: 24px; }
 
 /* ── erase everything ── */
 .erase-note { margin: 0; text-align: center; font-size: 13.5px; line-height: 1.7; color: var(--t-mid, var(--t-low)); }

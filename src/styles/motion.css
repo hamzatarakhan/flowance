@@ -168,15 +168,16 @@ html[data-theme] .sec-tabs .sec-tab-add { border-color: var(--cta-line); backgro
 .sheet-ghost::before { animation: m-dim-out 0.28s ease forwards !important; }
 @keyframes m-dim-out { to { opacity: 0; } }
 
+/* the way into the app: blue glass you can find at once, with one even edge all round */
 .night .capture-skip:not(.done) {
-  height: 54px; color: var(--t-hi) !important;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.035) 50%, rgba(255, 255, 255, 0.07)) !important;
-  border-color: rgba(255, 255, 255, 0.13) !important; border-top-color: rgba(255, 255, 255, 0.34) !important; border-bottom-color: rgba(255, 255, 255, 0.2) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(200%); backdrop-filter: blur(18px) saturate(200%);
+  height: 56px; font-size: 17px; color: #fff !important;
+  background: color-mix(in srgb, var(--a) 46%, transparent) !important;
+  border: 1.5px solid color-mix(in srgb, var(--a) 62%, #fff) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
 }
 html[data-theme="light"] .night .capture-skip:not(.done) {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.32) 50%, rgba(255, 255, 255, 0.55)) !important;
-  border-color: rgba(120, 140, 190, 0.24) !important; border-top-color: #fff !important;
+  color: color-mix(in srgb, var(--a) 78%, #000) !important;
+  background: color-mix(in srgb, var(--a) 18%, transparent) !important;
+  border-color: color-mix(in srgb, var(--a) 58%, transparent) !important;
 }
 .night .capture-skip:not(.done):active { transform: scale(0.97); }
-.capture > .in-sky::after { content: ""; position: absolute; inset-inline: 16%; bottom: -46px; height: 130px; border-radius: 50%; background: color-mix(in srgb, var(--a) 24%, transparent); filter: blur(56px); }

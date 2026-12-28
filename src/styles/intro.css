@@ -529,3 +529,20 @@ html[data-cardlayout] .summary-card .budget-card:not(.has-budget) :is(.budget-ri
 .confirm-rich .confirm-btns { flex-direction: column; gap: 8px; }
 .confirm-rich .confirm-btns button { flex: none; width: 100%; }
 .confirm-rich .confirm-yes { background: var(--cta-bg) !important; border: 1px solid var(--cta-line) !important; color: var(--brand) !important; font-weight: 700; }
+
+/* ── account forms: every box sits above the keyboard, so tapping one moves nothing ── */
+.welcome.signin .wl-step:has(.si-field) { gap: 6px; }
+.welcome.signin .wl-form:has(.si-field) { gap: 10px; }
+.welcome.signin .wl-form:has(.si-field) h1 { font-size: 22px; }
+.welcome.signin .wl-form .si-field > span { position: absolute; top: 8px; inset-inline-start: 17px; z-index: 1; font-size: 11px; line-height: 1.3; pointer-events: none; }
+.welcome.signin .wl-form .si-field input { height: 56px; padding-top: 18px; }
+.welcome.signin .wl-form .si-field > button { left: 4px; right: auto; bottom: 6px; }
+@media (max-height: 720px) { .welcome.signin .wl-form:has(.si-field) > h1 + p { display: none; } }
+
+/* ── back buttons: tinted glass, never a white disc ── */
+.page-head .icon-btn.head-back, .history-view-back, .search-back-btn {
+  background: color-mix(in srgb, var(--brand) 11%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--brand) 24%, transparent) !important;
+  color: var(--brand);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+}
