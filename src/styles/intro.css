@@ -573,3 +573,21 @@ input:not([type="range"]):focus, textarea:focus, select:focus { border-color: va
 /* the example shows while typing, in room it already has, so nothing shifts */
 .capture .capture-hint { display: block; visibility: hidden; }
 .capture:has(.capture-line input:focus) .capture-hint { visibility: visible; }
+
+/* ── a float over the float: where the bill's picture comes from ── */
+.fab-fan.picking button:not(:first-child) { opacity: 0.4; }
+.fab-fan button { transition: opacity 0.2s; }
+.fab-fan button[aria-expanded="true"] i { border-color: transparent; background: var(--brand-solid); color: #fff; }
+.fab-sub { position: fixed; z-index: 101; right: max(20px, calc(50% - 195px)); bottom: calc(max(8px, calc(var(--safe-b) - 12px)) + 80px + 204px); display: grid; grid-template-columns: repeat(3, 76px); gap: 6px; padding: 10px; border: 1px solid var(--border); border-radius: calc(24px * var(--r, 1)); background: color-mix(in srgb, var(--bg) 84%, transparent); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); transform-origin: calc(100% - 28px) 100%; animation: sub-pop 0.32s cubic-bezier(0.3, 1.35, 0.5, 1); }
+/* the little point that says which button it belongs to */
+.fab-sub::after { content: ""; position: absolute; right: 20px; bottom: -8px; width: 14px; height: 14px; border: solid var(--border); border-width: 0 1px 1px 0; background: color-mix(in srgb, var(--bg) 92%, transparent); rotate: 45deg; }
+.fab-sub button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0 6px; border: 0; border-radius: calc(16px * var(--r, 1)); background: none; color: var(--t-hi); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; animation: sub-item 0.3s cubic-bezier(0.3, 1.3, 0.5, 1) backwards; animation-delay: calc(var(--i) * 0.05s + 0.06s); }
+.fab-sub i { display: grid; place-items: center; width: 50px; height: 50px; border: 1px solid var(--cta-line); border-radius: 50%; background: var(--cta-bg); color: var(--cta-ink); }
+.fab-sub svg { width: 22px; height: 22px; }
+.fab-sub button:active i { transform: scale(0.92); }
+.fab-sub.closing { pointer-events: none; animation: sub-out 0.2s ease-in forwards; }
+@keyframes sub-pop { from { opacity: 0; scale: 0.5; translate: 0 24px; } }
+@keyframes sub-item { from { opacity: 0; translate: 0 12px; } }
+@keyframes sub-out { to { opacity: 0; scale: 0.6; translate: 0 30px; } }
+@media (prefers-reduced-motion: reduce) { .fab-sub, .fab-sub button { animation: none; } }
+.night.capture .capture-skip { height: 52px; font-size: 14px; }

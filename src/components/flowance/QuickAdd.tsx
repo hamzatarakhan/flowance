@@ -26,10 +26,6 @@ const dayKey = (back: number) => {
 const focus = (el: HTMLInputElement | null) => el?.focus({ preventScroll: true });
 
 // The + button: every way of recording money fans out of it. The sheet here opens from a group's own +.
-const onIPhone = () =>
-  /iP(hone|ad|od)/.test(navigator.userAgent) ||
-  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-
 export function QuickAdd() {
   const [open, setOpen] = useState(false);
   const [fan, setFan] = useState<"" | "open" | "closing">("");
@@ -85,21 +81,16 @@ export function QuickAdd() {
   };
   // top to bottom, so the voice sits nearest the thumb
   const ways = [
+    ["صوّر الفاتورة", Camera, () => setPhoto(!photo)],
     ["اكتب بإيدك شو صرفت", Pencil, () => window.dispatchEvent(new CustomEvent("flowance:capture", { detail: "write" }))],
-    [
-      "صوّر الفاتورة",
-      Camera,
-      // an iPhone answers a photo box with its own menu (photos, camera, files): ours would ask twice
-      () => (onIPhone() ? pick("image/*") : setPhoto(true)),
-    ],
     ["احكي المصروف", Mic, () => window.dispatchEvent(new Event("flowance:capture"))],
   ] as const;
+  // where the picture comes from
   const sources = [
-    ["اختار ملف", FileText, () => pick(".jpg,.jpeg,.png,.webp,.heic,.heif")],
-    ["من الصور", Images, () => pick("image/*")],
-    ["صوّر بالكاميرا", Camera, () => pick("image/*", true)],
+    ["كاميرا", Camera, () => pick("image/*", true)],
+    ["الصور", Images, () => pick("image/*")],
+    ["ملف", FileText, () => pick(".jpg,.jpeg,.png,.webp,.heic,.heif")],
   ] as const;
-  const shown = photo ? sources : ways;
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();
@@ -123,19 +114,18 @@ export function QuickAdd() {
             onClick={() => toggleFan(false)}
           />
           <div
-            key={photo ? "photo" : "ways"}
-            className={"fab-fan" + (fan === "closing" ? " closing" : "")}
+            className={"fab-fan" + (fan === "closing" ? " closing" : "") + (photo ? " picking" : "")}
             role="menu"
           >
-            {shown.map(([label, Icon, run], i) => (
+            {ways.map(([label, Icon, run], i) => (
               <button
                 type="button"
                 role="menuitem"
                 key={label}
-                style={{ "--i": shown.length - 1 - i } as CSSProperties}
+                style={{ "--i": ways.length - 1 - i } as CSSProperties}
+                aria-expanded={i === 0 ? photo : undefined}
                 onClick={() => {
-                  // the photo entry keeps the menu up, or closes it itself once a source is picked
-                  if (label !== "صوّر الفاتورة" && !photo) toggleFan(false);
+                  if (i > 0) toggleFan(false);
                   run();
                 }}
               >
@@ -146,6 +136,28 @@ export function QuickAdd() {
               </button>
             ))}
           </div>
+          {photo && (
+            <div
+              className={"fab-sub" + (fan === "closing" ? " closing" : "")}
+              role="menu"
+              aria-label="من وين الصورة"
+            >
+              {sources.map(([label, Icon, run], i) => (
+                <button
+                  type="button"
+                  role="menuitem"
+                  key={label}
+                  style={{ "--i": i } as CSSProperties}
+                  onClick={run}
+                >
+                  <i>
+                    <Icon aria-hidden="true" />
+                  </i>
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </>
       )}
 

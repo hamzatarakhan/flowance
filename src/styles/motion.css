@@ -43,7 +43,7 @@ body, .report, .settings, .welcome, .capture, .history-view, .history-view-heade
 
 /* quiet buttons, as iOS draws them: a clear tinted pane that blurs what is behind, with a hair of
    light along the top edge and no sheen */
-.capture-skip:not(.done), .wl-ghost, .sec-add .sec-add-new {
+.wl-ghost, .sec-add .sec-add-new {
   background: color-mix(in srgb, var(--brand) 10%, transparent) !important;
   border: 1px solid color-mix(in srgb, var(--brand) 13%, transparent) !important;
   border-top-color: color-mix(in srgb, var(--brand) 30%, var(--rim)) !important;
@@ -156,7 +156,7 @@ html[data-look="plain"][data-theme="light"] .night { --pane: #fff; }
 /* ── main buttons: a light see-through blue, the same everywhere; the round + stays solid over the list ── */
 :root { --cta-bg: rgba(143, 176, 255, 0.18); --cta-line: rgba(143, 176, 255, 0.3); --cta-ink: #c3d5ff; }
 [data-theme="light"] { --cta-bg: rgba(47, 95, 216, 0.12); --cta-line: rgba(47, 95, 216, 0.22); --cta-ink: #2450bd; }
-html :is(.in-go, .scan-apply-btn:not(.alt), .scan-analyze-btn, .qa-newgroup-go, .tour-main, .capture-skip.done, .capture-draft button:first-child, .capture-line button, .wl-primary, .sample-note button, .daily-composer .dc-add) {
+html :is(.in-go, .scan-apply-btn:not(.alt), .scan-analyze-btn, .qa-newgroup-go, .tour-main, .capture-skip, .capture-draft button:first-child, .capture-line button, .wl-primary, .sample-note button, .daily-composer .dc-add) {
   background: var(--cta-bg) !important; border: 1px solid var(--cta-line) !important; color: var(--cta-ink) !important;
 }
 /* this one is pinned over the sheet, so it must not show what scrolls under it */
@@ -168,16 +168,4 @@ html[data-theme] .sec-tabs .sec-tab-add { border-color: var(--cta-line); backgro
 .sheet-ghost::before { animation: m-dim-out 0.28s ease forwards !important; }
 @keyframes m-dim-out { to { opacity: 0; } }
 
-/* the way into the app: tinted glass, a soft tint and a hair of an even edge */
-.night .capture-skip:not(.done) {
-  height: 52px; color: #fff !important;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 60%), color-mix(in srgb, var(--a) 22%, transparent) !important;
-  border: 1px solid color-mix(in srgb, var(--a) 36%, transparent) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
-}
-html[data-theme="light"] .night .capture-skip:not(.done) {
-  color: color-mix(in srgb, var(--a) 80%, #000) !important;
-  background: color-mix(in srgb, var(--a) 11%, transparent) !important;
-  border-color: color-mix(in srgb, var(--a) 22%, transparent) !important;
-}
 .night .capture-skip:not(.done):active { transform: scale(0.97); }
