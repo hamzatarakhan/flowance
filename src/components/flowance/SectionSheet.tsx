@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState } from "react";
+import { SheetHead } from "@/components/flowance/SheetHead";
 import { createPortal } from "react-dom";
 
 import { DEFAULT_SECTIONS, sectionsOf, shareOf, toWestern, type Section } from "@/core/ledger";
@@ -41,10 +42,15 @@ export function SectionSheet() {
   function confirmRemove(gone: string | null) {
     const engine = window as any;
     const label = sections.find((s) => s.id === gone)?.name ?? "";
-    engine.showConfirm(`تحذف قسم «${engine.esc(label)}»؟ بنوده ومصاريفك بتضل.`, "احذف", () => {
-      engine.setSections(sections.filter((s) => s.id !== gone));
-      setId(null);
-    });
+    engine.showConfirm(
+      `تحذف قسم «${engine.esc(label)}»؟ بتقدر تعمله من جديد وقت ما بدك.`,
+      "احذف",
+      () => {
+        engine.setSections(sections.filter((s) => s.id !== gone));
+        setId(null);
+      },
+      { goes: ["القسم", "حصته من الراتب"], stays: ["بنوده", "مصاريفك"] },
+    );
   }
 
   if (id === null) return null;
@@ -85,7 +91,15 @@ export function SectionSheet() {
   return createPortal(
     <div className="confirm-overlay" onClick={(e) => e.target === e.currentTarget && close()}>
       <form className="confirm-sheet add-sheet" onSubmit={submit}>
-        <p className="confirm-msg">{isNew ? "قسم جديد" : "تعديل القسم"}</p>
+        <SheetHead
+          art="folder"
+          title={isNew ? "قسم جديد" : "تعديل القسم"}
+          note={
+            isNew
+              ? "كل قسم إله حصة من راتبك، وبنحسبلك الباقي فيها."
+              : "غيّر اسمه أو حصته وقت ما بدك."
+          }
+        />
         {isNew && missing.length > 0 && (
           <div className="add-chips">
             {missing.map((d) => (

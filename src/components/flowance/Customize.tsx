@@ -15,6 +15,8 @@ import {
   GripVertical,
   Layers,
   Moon,
+  Palette,
+  Square,
   RotateCcw,
   Sun,
   SunMoon,
@@ -385,6 +387,8 @@ const DEFAULTS = {
   cardoff: "",
   navtext: "on",
   radius: "1",
+  edge: "thin",
+  edgec: "soft",
 };
 type View = typeof DEFAULTS;
 const read = (): View => ({
@@ -461,6 +465,7 @@ export function Customize() {
   const reset = () =>
     w().showConfirm("تعديلاتك على الشكل رح تروح، وبيناتك ما بنلمسها.", "رجّع الأصلي", restore, {
       art: "reset",
+      goesTitle: "بيرجع متل أول",
       title: "نرجّع الشكل الأصلي؟",
       goes: ["الترتيب", "الألوان", "الخلفية", "شكل الكرت"],
       stays: ["مصاريفك", "أقسامك", "راتبك"],
@@ -474,6 +479,8 @@ export function Customize() {
       "skyc",
       "skyk",
       "pattern",
+      "edge",
+      "edgec",
       "card",
       "cardlayout",
       "cardc",
@@ -637,6 +644,34 @@ export function Customize() {
                 />
                 <span>مدوّرة</span>
               </label>
+            </div>
+          </section>
+
+          <section>
+            <h2>حدود الأقسام</h2>
+            <div className="set-group">
+              <Pick
+                icon={Square}
+                label="سماكتها"
+                picked={view.edge}
+                options={[
+                  ["none", "بدون"],
+                  ["thin", "رفيعة"],
+                  ["thick", "عريضة"],
+                ]}
+                onPick={(v) => pick("edge", v)}
+              />
+              <Pick
+                icon={Palette}
+                label="لونها"
+                picked={view.edgec}
+                options={[
+                  ["soft", "هادي"],
+                  ["section", "لون القسم"],
+                  ["app", "لون التطبيق"],
+                ]}
+                onPick={(v) => pick("edgec", v)}
+              />
             </div>
           </section>
 

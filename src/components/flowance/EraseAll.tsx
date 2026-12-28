@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SheetHead } from "@/components/flowance/SheetHead";
 import { createPortal } from "react-dom";
 
 import { wipe } from "@/core/data";
@@ -27,7 +28,7 @@ export function EraseAll({ onClose }: { onClose: () => void }) {
   return createPortal(
     <div className="confirm-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <form className="confirm-sheet add-sheet" onSubmit={erase}>
-        <p className="confirm-msg">امسح كل بياناتي</p>
+        <SheetHead art="trash" title="امسح كل بياناتي" note="خطوة ما فيها رجعة." />
         <p className="erase-note">
           راتبك وأقسامك ومصاريفك والشهور المحفوظة بتنمسح من هالجهاز، <b>وما بترجع</b>.
         </p>

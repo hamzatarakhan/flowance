@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { SheetHead } from "@/components/flowance/SheetHead";
 import { FileText, Images, Camera, Mic, Pencil } from "lucide-react";
 
 // Name suggestions, not categories: anything can be typed. These only fill the gap for a new user.
@@ -82,7 +83,11 @@ export function QuickAdd() {
   // top to bottom, so the voice sits nearest the thumb
   const ways = [
     ["صوّر الفاتورة", Camera, () => setPhoto(!photo)],
-    ["اكتب بإيدك شو صرفت", Pencil, () => window.dispatchEvent(new CustomEvent("flowance:capture", { detail: "write" }))],
+    [
+      "اكتب بإيدك شو صرفت",
+      Pencil,
+      () => window.dispatchEvent(new CustomEvent("flowance:capture", { detail: "write" })),
+    ],
     ["احكي المصروف", Mic, () => window.dispatchEvent(new Event("flowance:capture"))],
   ] as const;
   // where the picture comes from
@@ -114,7 +119,9 @@ export function QuickAdd() {
             onClick={() => toggleFan(false)}
           />
           <div
-            className={"fab-fan" + (fan === "closing" ? " closing" : "") + (photo ? " picking" : "")}
+            className={
+              "fab-fan" + (fan === "closing" ? " closing" : "") + (photo ? " picking" : "")
+            }
             role="menu"
           >
             {ways.map(([label, Icon, run], i) => (
@@ -182,6 +189,11 @@ export function QuickAdd() {
       {open && (
         <div className="confirm-overlay" onClick={(e) => e.target === e.currentTarget && close()}>
           <form className="confirm-sheet add-sheet" onSubmit={save}>
+            <SheetHead
+              art="money"
+              title={due ? "إشي لسا عليك" : "سجّل مصروف"}
+              note={due ? "بنحسبه من الباقي، وبتعلّم عليه لما تدفعه." : "بينخصم من راتبك على طول."}
+            />
             <div className="scan-tabs">
               <button
                 type="button"

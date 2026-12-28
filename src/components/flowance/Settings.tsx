@@ -203,8 +203,8 @@ export function Settings() {
             <Row icon={FileText} label="تصدير PDF" onClick={() => w().exportPDF()} />
           </div>
           <p className="set-note">
-            محفوظة على هالجهاز بس. اللي بتسجّله بالصوت أو الصورة أو الكتابة بيروح لـ Google، ومعه أسماء بنودك، عشان
-            ينقرأ.
+            محفوظة على هالجهاز بس. اللي بتسجّله بالصوت أو الصورة أو الكتابة بيروح لـ Google، ومعه
+            أسماء بنودك، عشان ينقرأ.
           </p>
         </section>
 
@@ -246,7 +246,10 @@ export function Settings() {
                   icon={LogOut}
                   label="تسجيل خروج"
                   onClick={() =>
-                    w().showConfirm("تسجّل خروج؟ بياناتك بتضل على هالموبايل", "خروج", signOut)
+                    w().showConfirm("تسجّل خروج؟ بياناتك بتضل على هالموبايل", "خروج", signOut, {
+                      goes: ["دخولك للحساب"],
+                      stays: ["مصاريفك", "أقسامك", "راتبك"],
+                    })
                   }
                 />
                 <Row
@@ -254,7 +257,10 @@ export function Settings() {
                   label="احذف حسابي"
                   danger
                   onClick={() =>
-                    w().showConfirm("تحذف حسابك؟ بياناتك على هالموبايل بتضل", "احذف", signOut)
+                    w().showConfirm("تحذف حسابك؟ بياناتك على هالموبايل بتضل", "احذف", signOut, {
+                      goes: ["حسابك"],
+                      stays: ["مصاريفك", "أقسامك", "راتبك"],
+                    })
                   }
                 />
               </>

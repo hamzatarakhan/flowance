@@ -524,10 +524,11 @@ html[data-cardlayout] .summary-card .budget-card:not(.has-budget) :is(.budget-ri
 .confirm-lists b { display: block; margin-bottom: 8px; font-size: 12px; color: var(--t-low); }
 .confirm-lists ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
 .confirm-lists li::before { content: "↺"; display: inline-block; width: 18px; color: var(--brand); }
+.confirm-lists .gone li::before { content: "✕"; color: var(--c-danger); }
 .confirm-lists .stays li::before { content: "✓"; color: #1f9d6b; }
 .confirm-rich .confirm-btns { flex-direction: column; gap: 8px; }
 .confirm-rich .confirm-btns button { flex: none; width: 100%; }
-.confirm-rich .confirm-yes { background: var(--cta-bg) !important; border: 1px solid var(--cta-line) !important; color: var(--brand) !important; font-weight: 700; }
+.confirm-rich:is(.ask-reset, .ask-calendar, .ask-exit) .confirm-yes { background: var(--cta-bg) !important; border: 1px solid var(--cta-line) !important; color: var(--brand) !important; font-weight: 700; }
 
 /* ── account forms: every box sits above the keyboard, so tapping one moves nothing ── */
 .welcome.signin .wl-step:has(.si-field) { gap: 6px; }
@@ -635,3 +636,32 @@ html[data-theme="light"][data-light="warm"] { --bg: #f4efe6; --bg-card: #fffaf2;
 .card-styles.skies i[data-shape="center"] { background: radial-gradient(75% 45% at 50% 50%, var(--a), transparent 75%), var(--bg); }
 .card-styles.skies i[data-shape="aurora"] { background: radial-gradient(120% 18% at 20% 28%, var(--a), transparent 75%), radial-gradient(120% 16% at 85% 52%, var(--b), transparent 75%), radial-gradient(120% 17% at 30% 78%, var(--a), transparent 75%), var(--bg); }
 .card-styles.skies i[data-shape="rings"] { background: repeating-radial-gradient(circle at 100% 0, transparent 0 9px, var(--a) 9px 10.5px), var(--bg); }
+
+/* ── a form sheet's head: the same drawing, small, beside what the sheet is for ── */
+.sheet-head { display: flex; align-items: center; gap: 12px; }
+.sheet-head .confirm-art { width: 86px; height: 60px; margin: 0; flex: none; }
+.sheet-head > span { display: block; flex: none; }
+.sheet-head > div { flex: 1; min-width: 0; text-align: start; }
+.confirm-sheet .sheet-head .confirm-msg { margin: 0 0 2px; font-size: 18px; font-weight: 700; text-align: start; }
+.confirm-sheet .sheet-head .confirm-note { margin: 0; font-size: 13px; line-height: 1.55; }
+.confirm-sheet > .sheet-head { margin-bottom: 4px; }
+
+/* ── the corners setting reaches the round buttons too: round as they came, squarer as the slider says ── */
+html:root :is(.quickadd-fab, .fab-fan i, .fab-sub i, .lv-cat-add, .lv-cat-head > .lv-more, .page-head .icon-btn, .history-view-back, .search-back-btn, .avatar, .avatar-btn, .in-back, .report-month button, .ya-yr-btn, .nudge button, .wl-account i) { border-radius: var(--pill, 50%) !important; }
+
+/* ── the sections' border, as chosen ── */
+html:root[data-edge="thick"] :is(.sec-tabs button, .lv-cat) { border-width: 2.5px !important; }
+html:root[data-edge="thick"]:not([data-edgec]) :is(.sec-tabs button, .lv-cat) { border-color: var(--border-hi) !important; }
+html:root[data-edgec="section"] .sec-tabs button[role="tab"] { border-color: color-mix(in srgb, var(--sec) 75%, transparent) !important; }
+html:root[data-edgec="section"] .lv-cat { border-color: color-mix(in srgb, var(--cat-color, #4f7bf0) 75%, transparent) !important; }
+html:root[data-edgec="app"] :is(.sec-tabs button, .lv-cat) { border-color: color-mix(in srgb, var(--brand) 70%, transparent) !important; }
+html:root[data-edge="none"][data-edge] :is(.sec-tabs button, .sec-tabs button[role="tab"], .lv-cat) { border-color: transparent !important; }
+
+/* ── account screens: in the middle of the page ── */
+.welcome.signin .wl-step > .wl-form { justify-content: center; padding-top: 0; padding-bottom: 48px; }
+
+/* ── account boxes read from the right, Latin or not; the eye sits on the left ── */
+.welcome.signin .wl-form .si-field input { padding-inline: 17px; }
+.welcome.signin .wl-form .si-field input[dir="ltr"] { text-align: right; padding-right: 17px; padding-left: 48px; }
+.si-field input::placeholder { direction: rtl; text-align: right; }
+.confirm-sheet > .confirm-no { width: 100%; }
