@@ -6,7 +6,7 @@ export function LoadScreen() {
         <path pathLength="1" d="M41 16h15v15" />
       </svg>
       <span className="sp-name">تحويشتي</span>
-      <span className="sp-tag">أموالك، بوضوح</span>
+      <span className="sp-tag">خليك عارف فلوسك وين بتروح</span>
     </div>
   );
 }
