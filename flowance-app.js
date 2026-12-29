@@ -795,9 +795,10 @@ async function aiRequest(path, init) {
   return d.text || '';
 }
 
-async function transcribeVoice(blob, signal) {
+async function transcribeVoice(blob, signal, live) {
   const form = new FormData();
   form.append('file', blob, 'voice');
+  if (live) form.append('live', '1'); // a preview while talking: speed over care
   return aiRequest('/api/transcribe', { body: form, ...(signal && { signal }) });
 }
 
@@ -2704,7 +2705,7 @@ function _liveWords(onText) {
     try {
       // sent as it is: a phone often cannot read back half a recording, the server can
       const blob = new Blob(_voiceChunks.slice(0, pieces), { type: take.media.mimeType });
-      const text = (await transcribeVoice(blob, _capAbort.signal)).trim();
+      const text = (await transcribeVoice(blob, _capAbort.signal, true)).trim();
       if (text && take.state === 'recording') onText(text);
     } catch (e) { /* the whole take is written out at the end anyway */ }
     busy = false;
