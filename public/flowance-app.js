@@ -790,7 +790,7 @@ async function aiRequest(path, init) {
     .catch(() => { throw new Error('النت بطيء وما وصل رد. جرّب كمان مرة'); });
   const d = await r.json().catch(() => ({}));
   // Static hosting (GitHub Pages) has no /api routes.
-  if (r.status === 404 || r.status === 405) throw new Error('الذكاء الاصطناعي متوفر بنسخة Vercel: flowance-mocha.vercel.app');
+  if (r.status === 404 || r.status === 405) throw new Error('الذكاء الاصطناعي متوفر على tahweeshti.hamzatarakhan.work');
   if (!r.ok) throw new Error(d.error || `صار خطأ (${r.status})`);
   return d.text || '';
 }
