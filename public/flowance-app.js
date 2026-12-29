@@ -923,7 +923,7 @@ async function toggleVoiceRecording() {
   _voiceChunks = [];
   // the phone's own recorder: it holds up take after take, where reading raw samples went silent on iPhone
   const recorder = new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
-  recorder.ondataavailable = e => _voiceChunks.push(e.data);
+  recorder.ondataavailable = e => e.data.size && _voiceChunks.push(e.data);
   recorder.start(1000); // a piece a second, so the words can be written out while you talk
   _voiceRecorder = { state: 'recording', media: recorder, stop: stopVoiceRecording };
   // only so the orb can move with the voice: recording does not depend on it
@@ -2696,7 +2696,8 @@ function _liveWords(onText) {
   _capAbort = new AbortController();
   let rounds = 0, busy = false, sent = 0;
   _capWords = setInterval(async () => {
-    if (busy || rounds >= 10 || take.state !== 'recording') return;
+    // under two seconds is too little to go on: the model guesses a word nobody said
+    if (busy || rounds >= 10 || take.state !== 'recording' || Date.now() - _voiceStartTs < 1800) return;
     const pieces = _voiceChunks.length;
     take.media.requestData?.(); // some phones hold the sound back until they are asked for it
     // nothing new, or a working meter that has heard only silence: a sentence would be made up
