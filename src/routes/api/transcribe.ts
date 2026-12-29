@@ -31,6 +31,7 @@ export const Route = createFileRoute("/api/transcribe")({
             key,
             [{ role: "user", parts: [{ inlineData: { mimeType: mime, data: audioBase64 } }, { text: prompt }] }],
             { temperature: 0 },
+            incoming.get("live") ? "light" : "strong",
           );
 
           if (!res.ok) {

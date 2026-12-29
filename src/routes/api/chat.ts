@@ -38,7 +38,7 @@ export const Route = createFileRoute("/api/chat")({
             key,
             contents,
             { temperature: 0.1, maxOutputTokens: 2048 },
-            messages.every(m => typeof m.content === 'string'),
+            messages.every(m => typeof m.content === 'string') ? 'light' : 'pictures',
           );
 
           if (!res.ok) {
