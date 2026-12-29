@@ -33,12 +33,12 @@ import { SearchOverlay } from "@/components/flowance/SearchOverlay";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Flowance — أموالك، بوضوح" },
+      { title: "تحويشتي — أموالك، بوضوح" },
       {
         name: "description",
         content: "فلونس: سجّل مصاريفك بصوتك، واعرف قديش باقي من راتبك.",
       },
-      { property: "og:title", content: "Flowance — أموالك، بوضوح" },
+      { property: "og:title", content: "تحويشتي — أموالك، بوضوح" },
       {
         property: "og:description",
         content: "فلونس: سجّل مصاريفك بصوتك، واعرف قديش باقي من راتبك.",

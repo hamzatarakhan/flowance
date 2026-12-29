@@ -15,7 +15,7 @@ export async function saveBackup() {
   const store = appStore();
   const state = await store.load();
   if (!state) return;
-  const name = `flowance-${dayKey(new Date())}.json`;
+  const name = `tahweeshti-${dayKey(new Date())}.json`;
   const json = JSON.stringify(makeBackup(state, await store.months(), new Date()));
   const file = new File([json], name, { type: "application/json" });
   if (navigator.canShare?.({ files: [file] })) {
@@ -49,7 +49,7 @@ async function replaceWith(file: File) {
       },
     );
   } catch {
-    engine().toast("هاد مش ملف نسخة من Flowance", "var(--c-danger)");
+    engine().toast("هاد مش ملف نسخة من تحويشتي", "var(--c-danger)");
   }
 }
 

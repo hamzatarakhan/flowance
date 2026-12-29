@@ -251,11 +251,11 @@ export function Welcome() {
         {step === "welcome" && (
           <>
             <div className="si-top">
-              <span className="si-logo" dir="ltr">
+              <span className="si-logo">
                 <svg viewBox="0 0 64 64" aria-hidden="true">
                   <path d="M8 46 24 30l9 9 23-23M41 16h15v15" />
                 </svg>
-                Flowance
+                تحويشتي
               </span>
               <button type="button" className="si-skip" onClick={close}>
                 جرّب بدون حساب

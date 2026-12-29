@@ -1436,7 +1436,7 @@ function exportCSV() {
   const pct      = bgt > 0 ? ((grand + daily) / bgt * 100) : 0;
 
   const sumRows = [
-    [ C('Flowance — تقرير مالي شهري', true, '0D0D1C', 'EEEEF5'), C(''), C('') ],
+    [ C('تحويشتي — تقرير مالي شهري', true, '0D0D1C', 'EEEEF5'), C(''), C('') ],
     [ C(monthName, false, '171730', '9696C8'), C(''), C('') ],
     [ C(''), C(''), C('') ],
     [ C('البيان', true, '1A1A36', '9696C8'), C('المبلغ', true, '1A1A36', '9696C8'), C('العملة', true, '1A1A36', '9696C8') ],
@@ -1525,7 +1525,7 @@ function exportCSV() {
   XLSX.utils.book_append_sheet(wb, ws2, 'تفاصيل المصاريف');
 
   /* ── Export ── */
-  const fname = `flowance-${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}.xlsx`;
+  const fname = `tahweeshti-${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}.xlsx`;
   XLSX.writeFile(wb, fname);
   toast('جهز ملف Excel ✓', 'var(--c-day-bd)');
 }
@@ -2222,7 +2222,7 @@ function exportPDF() {
       rows += `<tr class="${it.paid?'paid':''}"><td style="color:${it.paid?'#17A880':'#bbb'}">${it.paid?'✓':'○'}</td><td>${it.name}${it.recurring?' <span style="color:#4F8EF7;font-size:10px">↺</span>':''}</td><td></td><td>${f(+it.amount||0,3)} JOD</td></tr>`;
     });
   });
-  const html=`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>Flowance — ${monthName}</title>
+  const html=`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>تحويشتي — ${monthName}</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
   <style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Cairo',sans-serif;color:#111;background:#fff;padding:28px;font-size:13px}
   h1{font-size:20px;font-weight:800;margin-bottom:3px}
@@ -2238,7 +2238,7 @@ function exportPDF() {
   tr.paid td{color:#17A880}
   @media print{body{padding:0}}</style>
   </head><body>
-  <h1>Flowance — تقرير مالي</h1><div class="sub">${monthName}</div>
+  <h1>تحويشتي — تقرير مالي</h1><div class="sub">${monthName}</div>
   <div class="summary">
     <div class="sum-box"><div class="sum-label">الإجمالي</div><div class="sum-val">${f(grand,3)} JOD</div></div>
     <div class="sum-box"><div class="sum-label">المدفوع</div><div class="sum-val" style="color:#17A880">${f(paid,3)} JOD</div></div>
