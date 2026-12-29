@@ -2277,7 +2277,7 @@ async function boot() {
   setInterval(checkMonthRollover, 5 * 60 * 1000); // catches rollover if tab stays open across midnight
 
   // let the splash finish its animation (time since the page opened, so slow loads add nothing)
-  await new Promise(r => setTimeout(r, Math.max(0, 2000 - performance.now())));
+  await new Promise(r => setTimeout(r, Math.max(0, 2500 - performance.now())));
   const ls = document.getElementById('loadScreen');
   window.dispatchEvent(new Event('flowance:capture')); // under the splash, so home never flashes
   ls.classList.add('hide');
