@@ -2685,27 +2685,30 @@ function _liveStart(onText, onFail) {
   _live = live;
 }
 
-// the words while you talk, without the phone's dictation: what was said so far is written out every few seconds
-// ponytail: the whole take is sent again each time, 8 times at most (the app allows 30 requests a minute)
+// the words while you talk, without the phone's dictation: what was said so far is written out as you go
+// ponytail: the whole take is sent again each time, 10 times at most (the app allows 30 requests a minute)
 let _capWords = null;
 let _capAbort = null;
+let _capPeak = 0; // the loudest the microphone has been in this take; 0 when the meter cannot tell
 function _liveWords(onText) {
   const take = _voiceRecorder;
   _capAbort = new AbortController();
-  let rounds = 0, busy = false;
+  let rounds = 0, busy = false, sent = 0;
   _capWords = setInterval(async () => {
-    if (busy || rounds >= 8 || take.state !== 'recording' || !_voiceChunks.length) return;
-    busy = true;
+    if (busy || rounds >= 10 || take.state !== 'recording') return;
+    const pieces = _voiceChunks.length;
+    take.media.requestData?.(); // some phones hold the sound back until they are asked for it
+    // nothing new, or a working meter that has heard only silence: a sentence would be made up
+    if (pieces === sent || (_capPeak > 0 && _capPeak < 0.02)) return;
+    busy = true; sent = pieces; rounds++;
     try {
-      const { blob, heard } = await _voiceTake([..._voiceChunks], take.media.mimeType);
-      if (heard && take.state === 'recording') {
-        rounds++;
-        const text = (await transcribeVoice(blob, _capAbort.signal)).trim();
-        if (text && take.state === 'recording') onText(text);
-      }
+      // sent as it is: a phone often cannot read back half a recording, the server can
+      const blob = new Blob(_voiceChunks.slice(0, pieces), { type: take.media.mimeType });
+      const text = (await transcribeVoice(blob, _capAbort.signal)).trim();
+      if (text && take.state === 'recording') onText(text);
     } catch (e) { /* the whole take is written out at the end anyway */ }
     busy = false;
-  }, 2500);
+  }, 900);
 }
 
 async function captureRecordStart(onText, onFail) {
@@ -2716,12 +2719,13 @@ async function captureRecordStart(onText, onFail) {
   await toggleVoiceRecording();
   if (_voiceRecorder?.state !== 'recording') return false;
   // the orb swells with the voice
+  _capPeak = 0;
   _capLevel = setInterval(() => {
     if (!_voiceMeter) return;
     const chunk = new Float32Array(_voiceMeter.fftSize);
     _voiceMeter.getFloatTimeDomainData(chunk);
     let sum = 0;
-    for (const v of chunk) sum += v * v;
+    for (const v of chunk) { sum += v * v; _capPeak = Math.max(_capPeak, Math.abs(v)); }
     document.documentElement.style.setProperty('--lvl', Math.min(1, Math.sqrt(sum / chunk.length) * 6).toFixed(2));
   }, 90);
   _liveWords(onText);
