@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { PayPanel, Sky } from "./Sky";
 import { groupName, sectionOf, sectionsOf } from "@/core/ledger";
 import { useMonth } from "@/lib/month-store";
@@ -41,16 +41,20 @@ function groupLine(month: ReturnType<typeof useMonth>, key: string) {
   return section ? `${name} · قسم ${section}` : name;
 }
 
-/** What it is doing while you wait, one line after another; the last one stays. */
+/** What it is doing while you wait, one line after another, each arriving word by word. */
 function Waiting({ lines }: { lines: string[] }) {
   const [at, setAt] = useState(0);
   useEffect(() => {
-    const timer = setInterval(() => setAt((n) => Math.min(n + 1, lines.length - 1)), 1600);
+    const timer = setInterval(() => setAt((n) => n + 1), 1500);
     return () => clearInterval(timer);
-  }, [lines.length]);
+  }, []);
   return (
     <span className="waiting" key={at}>
-      {lines[at]}
+      {(lines[at % lines.length] ?? "").split(" ").map((word, i) => (
+        <Fragment key={i}>
+          <span style={{ animationDelay: `${i * 90}ms` }}>{word}</span>{" "}
+        </Fragment>
+      ))}
     </span>
   );
 }
@@ -388,11 +392,11 @@ export function Capture() {
               lines={
                 sorting
                   ? [
-                      month && sectionsOf(month).length ? "بشوف أقسامك وبنودك…" : "بشوف بنودك…",
+                      "بحلل اللي حكيته…",
+                      month && sectionsOf(month).length ? "بقسمهم لأقسام وبنود…" : "بقسمهم لبنود…",
                       "بحط كل مصروف بمكانه…",
-                      "لحظة وبخلص…",
                     ]
-                  : ["عم بسمع تسجيلك…", "بكتب اللي حكيته…", "لحظة وبخلص…"]
+                  : ["لحظة بنسمعك…", "بحلل اللي حكيته…", "بكتبلك إياه…"]
               }
             />
           )}

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { refuse } from "@/lib/api-guard";
+import { generate } from '@/lib/gemini';
 
 type OAIPart = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
 type OAIMessage = { role: string; content: string | OAIPart[] };
@@ -31,19 +32,13 @@ export const Route = createFileRoute("/api/chat")({
             parts: toGeminiParts(m.content),
           }));
 
-          const res = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-              body: JSON.stringify({ contents, generationConfig: {
-                temperature: 0.1,
-                maxOutputTokens: 2048,
-                // text only: pulling items out of a sentence needs little thought, and the wait was up to 17s
-                ...(messages.every(m => typeof m.content === 'string') && { thinkingConfig: { thinkingLevel: 'low' } }),
-              },
-            }),
-            }
+          // text only: pulling items out of a sentence is light work, and someone is waiting.
+          // pictures keep the stronger model
+          const res = await generate(
+            key,
+            contents,
+            { temperature: 0.1, maxOutputTokens: 2048 },
+            messages.every(m => typeof m.content === 'string'),
           );
 
           if (!res.ok) {

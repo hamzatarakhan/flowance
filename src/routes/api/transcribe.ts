@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { refuse } from "@/lib/api-guard";
+import { generate } from "@/lib/gemini";
 
 export const Route = createFileRoute("/api/transcribe")({
   server: {
@@ -24,18 +25,12 @@ export const Route = createFileRoute("/api/transcribe")({
           const mime = (file.type || "audio/webm").split(";")[0];
           const audioBase64 = Buffer.from(await file.arrayBuffer()).toString("base64");
 
-          const prompt = "استمع إلى هذا التسجيل الصوتي وحوّله إلى نص بالعربية فقط. اكتب كل ما تسمعه بدقة دون أي تعليق إضافي.";
+          const prompt = "استمع إلى هذا التسجيل الصوتي وحوّله إلى نص بالعربية فقط. اكتب كل ما تسمعه بدقة دون أي تعليق إضافي. إذا ما في كلام، رجّع نص فاضي.";
 
-          const res = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-              body: JSON.stringify({
-                contents: [{ role: "user", parts: [{ inlineData: { mimeType: mime, data: audioBase64 } }, { text: prompt }] }],
-                generationConfig: { temperature: 0, thinkingConfig: { thinkingLevel: "low" } },
-              }),
-            }
+          const res = await generate(
+            key,
+            [{ role: "user", parts: [{ inlineData: { mimeType: mime, data: audioBase64 } }, { text: prompt }] }],
+            { temperature: 0 },
           );
 
           if (!res.ok) {
